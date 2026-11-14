@@ -6,7 +6,7 @@ namespace renderer
     struct PushConstantBlock
     {
         XMMATRIX WorldMatrix;
-        MaterialFactors MaterialFactors;
+        PhongFactors MaterialFactors;
     };
 
     enum class eShader : uint8_t

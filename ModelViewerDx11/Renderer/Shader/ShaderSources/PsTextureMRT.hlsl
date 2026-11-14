@@ -6,7 +6,7 @@ Texture2D txDiffuse;
 SamplerState texSampler;
 
 [[vk::binding(15, 1)]]
-cbuffer cbMaterialFactors
+cbuffer cbPhongFactors
 {
     float3 Diffuse;
     float Opacity;

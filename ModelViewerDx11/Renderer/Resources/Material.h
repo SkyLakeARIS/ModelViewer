@@ -6,7 +6,7 @@ namespace renderer
 {
     // 모델링 프로그램에서 미리 계산된 값으로 사용
     // MEMO: Shader에 바로 넘길 수 있도록 별도로 데이터 구조 분리.
-    struct MaterialFactors // 16 bytes align
+    struct PhongFactors // 16 bytes align
     {
         XMFLOAT3 Diffuse;
         float    Opacity;   // 알파값으로 사용
@@ -24,8 +24,7 @@ namespace renderer
     struct SemiMaterial
     {
         // MEMO: 재질
-        // MEMO: 네이밍을 glTF 표준 관례로 따름.
-        MaterialFactors Factors;
+        PhongFactors PhongFactors;
         float OutlineWidth;
         // MEMO: 텍스처
         HashID TextureHashes[static_cast<uint8_t>(eTextureType::TextureTypeCount)];

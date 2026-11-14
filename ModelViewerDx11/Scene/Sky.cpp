@@ -19,7 +19,7 @@ namespace scene
         auto descriptorSet = descriptorSetIt->second.begin();
         for (const auto& subMesh : mMesh.SubMeshes)
         {
-            renderer::PushConstantBlock pushConstantBlock{ mWorld, subMesh.Material.Factors };
+            renderer::PushConstantBlock pushConstantBlock{ mWorld, subMesh.Material.PhongFactors };
             renderer.UploadPushConstant(pushConstantBlock, renderer::eShader::Skybox);
             const auto& pipelineIt = subMesh.Pipelines.find(renderer::eRenderPass::Main);
             renderer.BindPipeline(pipelineIt->second);

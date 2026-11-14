@@ -88,8 +88,8 @@ namespace renderer
             newSubMesh.MinBound = std::move(subMesh.MinBound);
             newSubMesh.MaxBound = std::move(subMesh.MaxBound);
 
-            newSubMesh.Material.Factors = std::move(subMesh.MaterialParam);
-            newSubMesh.Material.Factors.IsLitOn = static_cast<float>(true);
+            newSubMesh.Material.PhongFactors = std::move(subMesh.MaterialParam);
+            newSubMesh.Material.PhongFactors.IsLitOn = static_cast<float>(true);
 
             // MEMO: configure DescriptorSet
             eLayoutType layoutType = DescriptorLayout::GetLayoutTypeByShaderType(eShader::BasicWithShadow);
@@ -187,7 +187,7 @@ namespace renderer
 
         ASSERT(mesh.SubMeshes.empty() == false, "skybox의 subMesh가 비어 있습니다. CreateSphere가 실패한 것 같습니다.");
         SubMesh& subMesh = mesh.SubMeshes.front();
-        subMesh.Material.Factors.IsLitOn = static_cast<float>(false);
+        subMesh.Material.PhongFactors.IsLitOn = static_cast<float>(false);
         mResourceManager->AddBufferData(vertices.data(), sizeof(VertexP), vertices.size(), mesh.MeshHash, subMesh.VertexRange, true);
         mResourceManager->AddBufferData(indices.data(), sizeof(uint32_t), indices.size(), mesh.MeshHash, subMesh.IndexRange, false);
 
@@ -251,7 +251,7 @@ namespace renderer
 
         ASSERT(mesh.SubMeshes.empty() == false, "billboard의 subMesh가 비어 있습니다. CreateSphere가 실패한 것 같습니다.");
         SubMesh& subMesh = mesh.SubMeshes.front();
-        subMesh.Material.Factors.IsLitOn = static_cast<float>(false);
+        subMesh.Material.PhongFactors.IsLitOn = static_cast<float>(false);
         mResourceManager->AddBufferData(vertices.data(), sizeof(VertexPT), vertices.size(), mesh.MeshHash, subMesh.VertexRange, true);
         mResourceManager->AddBufferData(indices.data(), sizeof(uint32_t), indices.size(), mesh.MeshHash, subMesh.IndexRange, false);
 
@@ -317,12 +317,12 @@ namespace renderer
 
         ASSERT(mesh.SubMeshes.empty() == false, "floor의 subMesh가 비어 있습니다. CreateSphere가 실패한 것 같습니다.");
         SubMesh& subMesh = mesh.SubMeshes.front();
-        subMesh.Material.Factors.Diffuse = XMFLOAT3(0.80f, 0.72f, 0.56f);
-        subMesh.Material.Factors.Opacity = 1.0f;
-        subMesh.Material.Factors.IsLitOn = static_cast<float>(true);
-        subMesh.Material.Factors.Ambient = XMFLOAT3(0.2f, 0.2f, 0.2f);
-        subMesh.Material.Factors.Shininess = 8;
-        subMesh.Material.Factors.Specular = XMFLOAT3(0.16f, 0.144f, 0.112f);
+        subMesh.Material.PhongFactors.Diffuse = XMFLOAT3(0.80f, 0.72f, 0.56f);
+        subMesh.Material.PhongFactors.Opacity = 1.0f;
+        subMesh.Material.PhongFactors.IsLitOn = static_cast<float>(true);
+        subMesh.Material.PhongFactors.Ambient = XMFLOAT3(0.2f, 0.2f, 0.2f);
+        subMesh.Material.PhongFactors.Shininess = 8;
+        subMesh.Material.PhongFactors.Specular = XMFLOAT3(0.16f, 0.144f, 0.112f);
 
         mResourceManager->AddBufferData(vertices.data(), sizeof(VertexPTN), vertices.size(), mesh.MeshHash, subMesh.VertexRange, true);
         mResourceManager->AddBufferData(indices.data(), sizeof(uint32_t), indices.size(), mesh.MeshHash, subMesh.IndexRange, false);

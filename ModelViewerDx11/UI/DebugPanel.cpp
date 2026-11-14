@@ -6,7 +6,7 @@ namespace ui
     DebugPanel::DebugPanel(int16_t originX, int16_t originY, int16_t width, int16_t height)
     {
         renderer::MeshGenerator::CreateScreenPlane(originX, originY, width, height, mMesh);
-        mMesh.SubMeshes.front().Material.Factors.IsLitOn = static_cast<float>(false);
+        mMesh.SubMeshes.front().Material.PhongFactors.IsLitOn = static_cast<float>(false);
     }
 
     DebugPanel::~DebugPanel()

@@ -30,7 +30,7 @@ namespace renderer
         auto descriptorSet = descriptorSetIt->second.begin();
         for (const auto& subMesh : mMesh.SubMeshes)
         {
-            PushConstantBlock pushConstantBlock{ mMatWorld, subMesh.Material.Factors };
+            PushConstantBlock pushConstantBlock{ mMatWorld, subMesh.Material.PhongFactors };
             renderer.UploadPushConstant(pushConstantBlock, eShader::BasicWithShadow);
             const auto& pipelineIt = subMesh.Pipelines.find(eRenderPass::Main);
             renderer.BindPipeline(pipelineIt->second);
@@ -46,7 +46,7 @@ namespace renderer
         auto descriptorSet = descriptorSetIt->second.begin();
         for (const auto& subMesh : mMesh.SubMeshes)
         {
-            PushConstantBlock pushConstantBlock{ mMatWorld, subMesh.Material.Factors };
+            PushConstantBlock pushConstantBlock{ mMatWorld, subMesh.Material.PhongFactors };
             renderer.UploadPushConstant(pushConstantBlock, eShader::Shadow);
             const auto& pipelineIt = subMesh.Pipelines.find(eRenderPass::Shadow);
             renderer.BindPipeline(pipelineIt->second);
