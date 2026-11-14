@@ -35,7 +35,7 @@ namespace renderer
         mDescriptorAllocator = nullptr;
     }
 
-    bool Loader::Load(const int8_t* const filePath, scene::Model** outModel) const
+    bool Loader::Load(const int8_t* const filePath, scene::ObjectBase** outModel) const
     {
         HashID modelHash = 0;
         renderer::ImportedModelContainer modelContainer;
@@ -178,7 +178,7 @@ namespace renderer
         return true;
     }
 
-    bool Loader::LoadSkybox(scene::Sky* const sky)
+    bool Loader::LoadSkybox(scene::ObjectBase* const sky)
     {
         std::vector<VertexP> vertices;
         std::vector<uint32_t> indices;
@@ -242,7 +242,7 @@ namespace renderer
         return true;
     }
 
-    bool Loader::LoadBillboard(scene::Billboard* const billboard)
+    bool Loader::LoadBillboard(scene::ObjectBase* const billboard)
     {
         std::vector<VertexPT> vertices;
         std::vector<uint32_t> indices;
@@ -308,7 +308,7 @@ namespace renderer
         return true;
     }
 
-    bool Loader::LoadFloor(scene::Floor* floor)
+    bool Loader::LoadFloor(scene::ObjectBase* floor)
     {
         std::vector<VertexPTN> vertices;
         std::vector<uint32_t> indices;

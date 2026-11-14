@@ -12,6 +12,8 @@
 #include "Scene/Camera.h"
 #include "Scene/Floor.h"
 #include "Scene/Light.h"
+#include "Scene/ObjectManager.h"
+#include "Scene/ObjectBase.h"
 #include "Scene/Sky.h"
 #include "Util/Macro.h"
 
@@ -28,12 +30,9 @@ Application::Application()
     , mCurSubMeshIndexFocusModel(0)
     , mVkRenderer(nullptr)
     , mImporter(nullptr)
-    , mCharacter(nullptr)
     , mCamera(nullptr)
-    , mSkybox(nullptr)
     , mLight(nullptr)
-    , mLightIcon(nullptr)
-    , mFloor(nullptr)
+    , mObjectManager(nullptr)
     , mDirectInput(nullptr)
 {
     mImporter = new renderer::ModelImporter();
@@ -42,16 +41,14 @@ Application::Application()
 Application::~Application()
 {
     mVkRenderer->WaitForDevice();
+    mObjectManager->RemoveObjects();
+    delete mObjectManager;
     delete mLoader;
     mDirectInput->Release();
     delete mDirectInput;
     mDirectInput = nullptr;
-    delete mFloor;
-    delete mSkybox;
     delete mImporter;
     delete mLight;
-    delete mLightIcon;
-    delete mCharacter;
     delete mCamera;
 
     delete mWindow;
@@ -181,20 +178,23 @@ bool Application::initializeScene()
         mWindowHeight);
 
     const int8_t* const modelFilePath = reinterpret_cast<int8_t*>("/AssetData/models/unagi.fbx");
-    if(mLoader->Load(modelFilePath, &mCharacter) == false)
+    scene::ObjectBase* character = nullptr;
+    if(mLoader->Load(modelFilePath, &character) == false)
     {
         return false;
     }
-    mCamera->ChangeFocus(mCharacter->GetCenterPoint(0));
+    mObjectManager->AddObject(character);
+    mCamera->ChangeFocus(character->GetCenterPoint(0));
 
-    mSkybox = new scene::Sky();
-    if(mLoader->LoadSkybox(mSkybox) == false)
+    scene::ObjectBase* skybox = new scene::Sky();
+    if(mLoader->LoadSkybox(skybox) == false)
     {
         return false;
     }
+    mObjectManager->AddObject(skybox);
 
     const XMFLOAT3 lightPosition = XMFLOAT3(30.0f, 20.0f, 50.0f);
-    const XMFLOAT3 lightLookAt = mCharacter->GetCenterPoint(0);
+    const XMFLOAT3 lightLookAt = character->GetCenterPoint(0);
     const XMVECTOR vLightPosition = XMLoadFloat3(&lightPosition);
     const XMVECTOR vLightLookAt = XMLoadFloat3(&lightLookAt);
     XMFLOAT3 lightDir;
@@ -202,25 +202,29 @@ bool Application::initializeScene()
     mLight = new scene::Light(lightPosition, lightDir, XMFLOAT3(1.0f, 1.0f, 1.0f), 0.1f, 500.0f);
     mLight->Update();
 
-    mLightIcon = new scene::Billboard();
-    if (mLoader->LoadBillboard(mLightIcon) == false)
+    scene::ObjectBase* lightIcon = new scene::Billboard();
+    if (mLoader->LoadBillboard(lightIcon) == false)
     {
         return false;
     }
+    mObjectManager->AddObject(lightIcon);
 
-    mLightIcon->SetPosition(lightPosition);
+    lightIcon->SetPosition(lightPosition);
 
-    mFloor = new scene::Floor();
-    if (mLoader->LoadFloor(mFloor) == false)
+    scene::ObjectBase* floor = new scene::Floor();
+    if (mLoader->LoadFloor(floor) == false)
     {
         return false;
     }
+    mObjectManager->AddObject(floor);
+
     return true;
 }
 
 bool Application::initializeManagers()
 {
     mLoader = new renderer::Loader(mImporter, mVkRenderer, mVkRenderer->GetDescriptorAllocator());
+    mObjectManager = new scene::ObjectManager(mVkRenderer->GetResourceManager());
     return true;
 }
 
@@ -318,23 +322,25 @@ void Application::updateScene()
     const XMMATRIX uiProjMat = XMMatrixOrthographicOffCenterLH(0.0, mWindowWidth, mWindowHeight, 0.0, 0.1f, 100.0f);
     perFrameUniformBlock.MatOrthographic = XMMatrixTranspose(uiProjMat);
 
-    mCharacter->Update();
-    mSkybox->Update(mCamera->GetCameraPositionFloat());
     mVkRenderer->UpdateScene(perFrameUniformBlock);
-    mLightIcon->UpdateScaleMatrix(mCamera->GetViewMatrix());
+    const XMFLOAT3 cameraPosition = mCamera->GetCameraPositionFloat();
+    const XMMATRIX cameraViewMatrix = mCamera->GetViewMatrix();
+    const scene::UpdateParam updateParam
+    {
+        &cameraPosition,
+        &cameraViewMatrix,
+    };
+    mObjectManager->UpdateObjects(updateParam);
 }
 
 void Application::renderScene()
 {
     mVkRenderer->RenderScene();
     mVkRenderer->BeginShadowPass();
-    mCharacter->DrawShadow(*mVkRenderer);
+    mObjectManager->SubmitCommands(*mVkRenderer, true);
     mVkRenderer->EndShadowPass();
 
     mVkRenderer->BeginMainPass();
-    mCharacter->Draw(*mVkRenderer);
-    mSkybox->SubmitCommand(*mVkRenderer);
-    mLightIcon->SubmitCommand(*mVkRenderer);
-    mFloor->SubmitCommand(*mVkRenderer);
+    mObjectManager->SubmitCommands(*mVkRenderer, false);
     mVkRenderer->EndMainPass();
 }

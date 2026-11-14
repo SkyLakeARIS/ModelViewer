@@ -16,6 +16,7 @@ class Window;
 
 namespace scene
 {
+    class ObjectManager;
     class Billboard;
     class Floor;
     class Light;
@@ -64,11 +65,12 @@ private:
     int32_t mCurSubMeshIndexFocusModel;
     renderer::Renderer* mVkRenderer;
     renderer::ModelImporter* mImporter;
-    scene::Model* mCharacter;
+    //scene::Model* mCharacter;
     scene::Camera* mCamera;
-    scene::Sky* mSkybox;
+    //scene::Sky* mSkybox;
     scene::Light* mLight;
-    scene::Billboard* mLightIcon;
-    scene::Floor* mFloor;
+    //scene::Billboard* mLightIcon;
+    //scene::Floor* mFloor;
+    scene::ObjectManager* mObjectManager;
     core::DirectInput* mDirectInput;
 };
