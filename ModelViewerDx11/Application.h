@@ -21,6 +21,7 @@ namespace scene
     class Light;
     class Sky;
     class Camera;
+    class Model;
 }
 
 namespace renderer
@@ -28,7 +29,6 @@ namespace renderer
     class ResourceManager;
     class Loader;
     class Renderer;
-    class Model;
     class ModelImporter;
 }
 
@@ -64,7 +64,7 @@ private:
     int32_t mCurSubMeshIndexFocusModel;
     renderer::Renderer* mVkRenderer;
     renderer::ModelImporter* mImporter;
-    renderer::Model* mCharacter;
+    scene::Model* mCharacter;
     scene::Camera* mCamera;
     scene::Sky* mSkybox;
     scene::Light* mLight;

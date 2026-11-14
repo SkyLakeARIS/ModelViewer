@@ -7,7 +7,7 @@
 #include "Renderer/Loader.h"
 #include "Renderer/Renderer.h"
 #include "Renderer/Importer/ModelImporter.h"
-#include "Renderer/Resources/Model.h"
+#include "Scene/Model.h"
 #include "Scene/Billboard.h"
 #include "Scene/Camera.h"
 #include "Scene/Floor.h"

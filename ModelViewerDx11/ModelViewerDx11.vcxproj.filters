@@ -51,7 +51,7 @@
     <ClInclude Include="Scene\Light.h">
       <Filter>헤더 파일</Filter>
     </ClInclude>
-    <ClInclude Include="Renderer\Resources\Model.h">
+    <ClInclude Include="Scene\Model.h">
       <Filter>헤더 파일</Filter>
     </ClInclude>
     <ClInclude Include="Renderer\Importer\ModelImporter.h">
@@ -184,7 +184,7 @@
     <ClCompile Include="Scene\Light.cpp">
       <Filter>소스 파일</Filter>
     </ClCompile>
-    <ClCompile Include="Renderer\Resources\Model.cpp">
+    <ClCompile Include="Scene\Model.cpp">
       <Filter>소스 파일</Filter>
     </ClCompile>
     <ClCompile Include="Renderer\Importer\ModelImporter.cpp">

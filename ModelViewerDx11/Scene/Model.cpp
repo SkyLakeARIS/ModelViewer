@@ -1,9 +1,8 @@
 #include "Model.h"
-#include "../Renderer.h"
-#include "../../Util/Macro.h"
-#include "../Shader/Shader.h"
+#include "../Renderer/Renderer.h"
+#include "../Util/Macro.h"
 
-namespace renderer
+namespace scene
 {
     Model::Model()
         : mMesh()
@@ -24,15 +23,15 @@ namespace renderer
     {
     }
 
-    void Model::Draw(Renderer& renderer)
+    void Model::Draw(renderer::Renderer& renderer)
     {
-        const auto& descriptorSetIt = mDescriptorSets.find(eShader::BasicWithShadow);
+        const auto& descriptorSetIt = mDescriptorSets.find(renderer::eShader::BasicWithShadow);
         auto descriptorSet = descriptorSetIt->second.begin();
         for (const auto& subMesh : mMesh.SubMeshes)
         {
-            PushConstantBlock pushConstantBlock{ mMatWorld, subMesh.Material.PhongFactors };
-            renderer.UploadPushConstant(pushConstantBlock, eShader::BasicWithShadow);
-            const auto& pipelineIt = subMesh.Pipelines.find(eRenderPass::Main);
+            renderer::PushConstantBlock pushConstantBlock{ mMatWorld, subMesh.Material.PhongFactors };
+            renderer.UploadPushConstant(pushConstantBlock, renderer::eShader::BasicWithShadow);
+            const auto& pipelineIt = subMesh.Pipelines.find(renderer::eRenderPass::Main);
             renderer.BindPipeline(pipelineIt->second);
             renderer.BindDescriptorSet(*descriptorSet);
             renderer.DrawIndexed(subMesh.IndexRange.Count, subMesh.VertexRange.StartIndex, subMesh.IndexRange.StartIndex);
@@ -40,15 +39,15 @@ namespace renderer
         }
     }
 
-    void Model::DrawShadow(Renderer& renderer)
+    void Model::DrawShadow(renderer::Renderer& renderer)
     {
-        const auto& descriptorSetIt = mDescriptorSets.find(eShader::Shadow);
+        const auto& descriptorSetIt = mDescriptorSets.find(renderer::eShader::Shadow);
         auto descriptorSet = descriptorSetIt->second.begin();
         for (const auto& subMesh : mMesh.SubMeshes)
         {
-            PushConstantBlock pushConstantBlock{ mMatWorld, subMesh.Material.PhongFactors };
-            renderer.UploadPushConstant(pushConstantBlock, eShader::Shadow);
-            const auto& pipelineIt = subMesh.Pipelines.find(eRenderPass::Shadow);
+            renderer::PushConstantBlock pushConstantBlock{ mMatWorld, subMesh.Material.PhongFactors };
+            renderer.UploadPushConstant(pushConstantBlock, renderer::eShader::Shadow);
+            const auto& pipelineIt = subMesh.Pipelines.find(renderer::eRenderPass::Shadow);
             renderer.BindPipeline(pipelineIt->second);
             renderer.DrawIndexed(subMesh.IndexRange.Count, subMesh.VertexRange.StartIndex, subMesh.IndexRange.StartIndex);
             ++descriptorSet;
@@ -61,12 +60,12 @@ namespace renderer
         mMatWorld = XMMatrixTranspose(XMMatrixIdentity());
     }
 
-    void Model::SetMesh(const Mesh& mesh)
+    void Model::SetMesh(const renderer::Mesh& mesh)
     {
         mMesh = std::move(mesh);
     }
 
-    void Model::SetDescriptorSets(renderer::eShader shaderType, std::vector<DescriptorSet*>& descriptorSets)
+    void Model::SetDescriptorSets(renderer::eShader shaderType, std::vector<renderer::DescriptorSet*>& descriptorSets)
     {
         auto descriptorSetIt = mDescriptorSets.find(shaderType);
         if (descriptorSetIt == mDescriptorSets.end())

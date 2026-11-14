@@ -9,7 +9,7 @@
 #include "Importer/ModelImporter.h"
 #include "Primitive/MeshGenerator.h"
 #include "Resources/Mesh.h"
-#include "Resources/Model.h"
+#include "../Scene/Model.h"
 #include "Resources/ResourceManager.h"
 #include "Resources/Texture.h"
 #include "Shader/DescriptorAllocator.h"
@@ -35,7 +35,7 @@ namespace renderer
         mDescriptorAllocator = nullptr;
     }
 
-    bool Loader::Load(const int8_t* const filePath, Model** outModel) const
+    bool Loader::Load(const int8_t* const filePath, scene::Model** outModel) const
     {
         HashID modelHash = 0;
         renderer::ImportedModelContainer modelContainer;
@@ -169,7 +169,7 @@ namespace renderer
         newMesh.IndexRange.StartIndex = newMesh.SubMeshes.front().IndexRange.StartIndex;
         newMesh.IndexRange.Count = totalIndexCount;
 
-        *outModel = new Model();
+        *outModel = new scene::Model();
         (*outModel)->SetMesh(newMesh);
         (*outModel)->SetDescriptorSets(eShader::BasicWithShadow, descriptorSets);
         (*outModel)->SetDescriptorSets(eShader::Shadow, shadowDescriptorSets);

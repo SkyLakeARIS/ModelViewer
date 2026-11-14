@@ -1,7 +1,7 @@
 #pragma once
 #include <unordered_map>
 
-#include "../Resources/Mesh.h"
+#include "../Renderer/Resources/Mesh.h"
 
 namespace renderer
 {
@@ -11,11 +11,6 @@ namespace renderer
 
 namespace scene
 {
-    class Camera;
-}
-
-namespace renderer
-{
     class Model
     {
     public:
@@ -23,22 +18,22 @@ namespace renderer
         ~Model();
 
         void SubmitCommand();
-        void Draw(Renderer& renderer);
-        void DrawShadow(Renderer& renderer);
+        void Draw(renderer::Renderer& renderer);
+        void DrawShadow(renderer::Renderer& renderer);
         void Update();
 
-        void SetMesh(const Mesh& mesh);
+        void SetMesh(const renderer::Mesh& mesh);
 
-        void SetDescriptorSets(renderer::eShader shaderType, std::vector<DescriptorSet*>& descriptorSets);
+        void SetDescriptorSets(renderer::eShader shaderType, std::vector<renderer::DescriptorSet*>& descriptorSets);
 
         int32_t  GetSubMeshCount() const;
         XMFLOAT3 GetCenterPoint(int32_t subMeshIndex) const;
 
     private:
 
-        Mesh mMesh;
+        renderer::Mesh mMesh;
         // MEMO: Layout 구조 정비가 되기 전까지, 셰이더마다 SetLayout이 다르므로 분리, 같은 Layout이어도 Mesh마다 리소스가 다르므로 분리.
-        std::unordered_map<eShader, std::vector<DescriptorSet*>> mDescriptorSets;
+        std::unordered_map<renderer::eShader, std::vector<renderer::DescriptorSet*>> mDescriptorSets;
 
         XMMATRIX mMatWorld;
         XMMATRIX mMatRotation;

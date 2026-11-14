@@ -218,7 +218,7 @@ call "compileShaders.bat"</Command>
     <ClInclude Include="framework.h" />
     <ClInclude Include="Core\Input.h" />
     <ClInclude Include="Scene\Light.h" />
-    <ClInclude Include="Renderer\Resources\Model.h" />
+    <ClInclude Include="Scene\Model.h" />
     <ClInclude Include="Renderer\Importer\ModelImporter.h" />
     <ClInclude Include="ModelViewerDx11.h" />
     <ClInclude Include="Renderer\Renderer.h" />
@@ -256,7 +256,7 @@ call "compileShaders.bat"</Command>
     <ClCompile Include="Scene\Floor.cpp" />
     <ClCompile Include="Core\Input.cpp" />
     <ClCompile Include="Scene\Light.cpp" />
-    <ClCompile Include="Renderer\Resources\Model.cpp" />
+    <ClCompile Include="Scene\Model.cpp" />
     <ClCompile Include="Renderer\Importer\ModelImporter.cpp" />
     <ClCompile Include="ModelViewerDx11.cpp" />
     <ClCompile Include="Renderer\Renderer.cpp" />
