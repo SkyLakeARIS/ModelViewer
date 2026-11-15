@@ -40,13 +40,8 @@ namespace renderer
         static constexpr uint16_t sMaxDescriptorSetCount = 32;
     private:
         VkDevice mDevice;
-        // TODO: 이 풀이 얼마만큼 할당되었는지도 알려줘야 함. 그래야 중간중간 Set이 반납되었을 때 재활용해 준다거나 해줄 수 있음.
         std::unordered_map<eLayoutType, std::vector<PoolInfo>> mDescriptorPools;
         std::unordered_map<eLayoutType, uint16_t> mNowPoolIndices;
-
-        //// MEMO: 할당된 DescriptorSet 관리
-        //std::unordered_map<eLayoutType, std::vector<DescriptorSet*>> mDescriptorSetPools;
-        //std::unordered_map<eLayoutType, std::vector<DescriptorSet*>> mRecycleSetPool;
     };
 
 }

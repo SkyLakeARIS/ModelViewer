@@ -1,7 +1,5 @@
 #pragma once
 #include "../GfxPrerequisites.h"
-#include "ShaderType.h"
-#include "../../Util/Type.h"
 #include "../Resources/VertexType.h"
 
 namespace renderer

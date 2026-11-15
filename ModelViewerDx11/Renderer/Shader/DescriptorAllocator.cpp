@@ -3,7 +3,6 @@
 #include "DescriptorSet.h"
 #include "../VkHelper.h"
 #include "../../Util/Macro.h"
-#include "../Shader/Shader.h"
 
 namespace renderer
 {
@@ -117,7 +116,6 @@ namespace renderer
                 *outDescriptorSet = poolInfo.AllocatedSets[setIndex].DescriptorSet;
                 ++poolInfo.AllocationCount;
                 ASSERT(poolInfo.AllocationCount <= sMaxDescriptorSetCount, "DescriptorSet 재활용 오류. Pool의 상태가 올바르지 않습니다.");
-                // TODO: 안전하게 반납할 때 OwnerInfo는 제거하고 다시 세팅해주기?
                 return true;
             }
         }
@@ -171,18 +169,6 @@ namespace renderer
         allocationInfo.bValid = true;
         poolIt->second[nowPoolIndex].AllocatedSets.push_back(allocationInfo);
 
-        //const auto descriptorSetPoolIt = mDescriptorSetPools.find(layoutType);
-        //if (descriptorSetPoolIt == mDescriptorSetPools.end())
-        //{
-        //    std::vector<DescriptorSet*> descriptorSetPools;
-        //    descriptorSetPools.reserve(4);
-        //    descriptorSetPools.push_back(*outDescriptorSet);
-        //    mDescriptorSetPools.insert({ layoutType, std::move(descriptorSetPools) });
-        //}
-        //else
-        //{
-        //    descriptorSetPoolIt->second.push_back(*outDescriptorSet);
-        //}
         return true;
     }
 
