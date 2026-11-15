@@ -1,6 +1,5 @@
 #include "Sky.h"
 #include "../Renderer/Renderer.h"
-#include "../Util/Macro.h"
 
 namespace scene
 {

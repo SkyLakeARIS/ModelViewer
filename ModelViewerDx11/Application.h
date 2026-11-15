@@ -65,12 +65,8 @@ private:
     int32_t mCurSubMeshIndexFocusModel;
     renderer::Renderer* mVkRenderer;
     renderer::ModelImporter* mImporter;
-    //scene::Model* mCharacter;
     scene::Camera* mCamera;
-    //scene::Sky* mSkybox;
     scene::Light* mLight;
-    //scene::Billboard* mLightIcon;
-    //scene::Floor* mFloor;
     scene::ObjectManager* mObjectManager;
     core::DirectInput* mDirectInput;
 };
