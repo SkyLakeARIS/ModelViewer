@@ -26,7 +26,7 @@ namespace scene
 
     private:
         std::vector<ObjectBase*> mObjects;
-        std::vector<ObjectBase*> mRecyclePool;
+        std::vector<ObjectBase*> mFreeObjects;
         renderer::ResourceManager* mResourceManager;
         renderer::DescriptorAllocator* mDescriptorAllocator;
     };

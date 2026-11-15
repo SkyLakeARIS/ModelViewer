@@ -21,13 +21,13 @@ namespace scene
         mObjects.clear();
         std::vector<ObjectBase*>().swap(mObjects);
 
-        for (auto& object : mRecyclePool)
+        for (auto& object : mFreeObjects)
         {
             delete object;
             object = nullptr;
         }
-        mRecyclePool.clear();
-        std::vector<ObjectBase*>().swap(mRecyclePool);
+        mFreeObjects.clear();
+        std::vector<ObjectBase*>().swap(mFreeObjects);
 
         mResourceManager = nullptr;
     }
@@ -66,7 +66,7 @@ namespace scene
                 }
             }
         }
-        mRecyclePool.insert(mRecyclePool.end(), mObjects.begin(), mObjects.end());
+        mFreeObjects.insert(mFreeObjects.end(), mObjects.begin(), mObjects.end());
         mObjects.clear();
     }
 }
