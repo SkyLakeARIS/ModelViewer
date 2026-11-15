@@ -63,4 +63,9 @@ namespace scene
         XMStoreFloat3(&centerPosition, mid);
         return centerPosition;
     }
+
+    const std::unordered_map<renderer::eShader, std::vector<renderer::DescriptorSet*>>& ObjectBase::GetDescriptorSets() const
+    {
+        return mDescriptorSets;
+    }
 }

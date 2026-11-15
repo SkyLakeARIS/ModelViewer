@@ -11,9 +11,10 @@ namespace renderer
     enum class eLayoutType : uint8_t;
     class Buffer;
 
-    struct PoolInfo
+    struct OwnerPoolInfo
     {
         uint16_t PoolIndex;
+        uint16_t SetIndex;
         eLayoutType LayoutType;
     };
 
@@ -27,7 +28,7 @@ namespace renderer
     class DescriptorSet
     {
     public:
-        DescriptorSet(const VkDevice& device, const std::vector<VkDescriptorSet>& descriptorSets, const PoolInfo& ownerInfo);
+        DescriptorSet(const VkDevice& device, const std::vector<VkDescriptorSet>& descriptorSets, const OwnerPoolInfo& ownerInfo);
         ~DescriptorSet();
 
         bool Create();
@@ -36,11 +37,13 @@ namespace renderer
         void UpdateUniformData(const void* const pData, uint32_t count, uint32_t elementSize, uint32_t inFlightIndex);
         VkDescriptorSet GetDescriptorSet(uint32_t inFlightIndex) const;
         eLayoutType GetLayoutType() const;
+        uint16_t GetSetIndex() const;
+        uint16_t GetOwnerPoolIndex() const;
     private:
         VkDevice mDevice;
         std::vector<Buffer*> mBuffers;
         std::vector<VkDescriptorSet> mDescriptorSets;
-        PoolInfo mOwnerInfo;
+        OwnerPoolInfo mOwnerInfo;
     };
 }
 

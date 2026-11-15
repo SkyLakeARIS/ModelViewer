@@ -224,7 +224,7 @@ bool Application::initializeScene()
 bool Application::initializeManagers()
 {
     mLoader = new renderer::Loader(mImporter, mVkRenderer, mVkRenderer->GetDescriptorAllocator());
-    mObjectManager = new scene::ObjectManager(mVkRenderer->GetResourceManager());
+    mObjectManager = new scene::ObjectManager(mVkRenderer);
     return true;
 }
 

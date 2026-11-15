@@ -31,6 +31,7 @@ namespace scene
 
         int32_t  GetSubMeshCount() const;
         XMFLOAT3 GetCenterPoint(int32_t subMeshIndex) const;
+        const std::unordered_map<renderer::eShader, std::vector<renderer::DescriptorSet*>>& GetDescriptorSets() const;
     protected:
         renderer::Mesh mMesh;
         // TODO: 정비 후 SubMesh로 이동

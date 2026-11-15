@@ -14,25 +14,27 @@ namespace renderer
 
     DescriptorAllocator::~DescriptorAllocator()
     {
-        for (auto& setPoolIt : mDescriptorSetPools)
-        {
-            for (const auto& set : setPoolIt.second)
-            {
-                delete set;
-            }
-            setPoolIt.second.clear();
-            std::vector<DescriptorSet*>().swap(setPoolIt.second);
-        }
-        mDescriptorSetPools.clear();
-
         for(auto& poolsIt : mDescriptorPools)
         {
-            for(const auto& pool : poolsIt.second)
+            for(auto& poolInfo : poolsIt.second)
             {
-                vkDestroyDescriptorPool(mDevice, pool, nullptr);
+                vkDestroyDescriptorPool(mDevice, poolInfo.Pool, nullptr);
+                for(auto& setInfo : poolInfo.AllocatedSets)
+                {
+                    ASSERT(setInfo.bValid == false, "제대로 반납되지 않은 DescriptorSet이 존재합니다. poolIndex(%u), setIndex(%u)", setInfo.PoolIndex, setInfo.SetIndex);
+                    delete setInfo.DescriptorSet;
+                    setInfo.DescriptorSet = nullptr;
+                }
+                poolInfo.AllocatedSets.clear();
+                std::vector<AllocationInfo>().swap(poolInfo.AllocatedSets);
+
+                while(!poolInfo.FreeSets.empty())
+                {
+                    poolInfo.FreeSets.pop();
+                }
             }
             poolsIt.second.clear();
-            std::vector<VkDescriptorPool>().swap(poolsIt.second);
+            std::vector<PoolInfo>().swap(poolsIt.second);
         }
         mDescriptorPools.clear();
 
@@ -65,15 +67,22 @@ namespace renderer
             return false;
         }
 
+        PoolInfo poolInfo{};
+        poolInfo.AllocatedSets.reserve(sMaxDescriptorSetCount);
+        poolInfo.AllocationCount = 0;
+        poolInfo.Pool = pool;
+
         const auto& poolIt = mDescriptorPools.find(layoutType);
         if (poolIt == mDescriptorPools.end())
         {
-            std::vector<VkDescriptorPool> pools(1, pool);
+            std::vector<PoolInfo> pools;
+            pools.reserve(4);
+            pools.push_back(poolInfo);
             mDescriptorPools.insert({ layoutType, std::move(pools) });
         }
         else
         {
-            poolIt->second.push_back(pool);
+            poolIt->second.push_back(poolInfo);
         }
 
         const auto& poolIndexIt = mNowPoolIndices.find(layoutType);
@@ -96,12 +105,28 @@ namespace renderer
             return false;
         }
         const auto& poolIt = mDescriptorPools.find(layoutType);
+ 
+        for(auto& poolInfo : poolIt->second)
+        {
+            if(poolInfo.FreeSets.empty() == false && poolInfo.AllocationCount < sMaxDescriptorSetCount)
+            {
+                const uint16_t setIndex = poolInfo.FreeSets.front();
+                poolInfo.FreeSets.pop();
+                ASSERT(poolInfo.AllocatedSets[setIndex].bValid == false, "DescriptorSet 재활용 오류. 사용되고 있는 DescriptorSet을 재사용하려 합니다.");
+                poolInfo.AllocatedSets[setIndex].bValid = true;
+                *outDescriptorSet = poolInfo.AllocatedSets[setIndex].DescriptorSet;
+                ++poolInfo.AllocationCount;
+                ASSERT(poolInfo.AllocationCount <= sMaxDescriptorSetCount, "DescriptorSet 재활용 오류. Pool의 상태가 올바르지 않습니다.");
+                // TODO: 안전하게 반납할 때 OwnerInfo는 제거하고 다시 세팅해주기?
+                return true;
+            }
+        }
         uint16_t nowPoolIndex = poolIndexIt->second;
         const uint32_t inFlightCount = VkHelper::GetFrameInFlightCount();
         std::vector<VkDescriptorSetLayout> descriptorSetLayouts(inFlightCount, DescriptorLayout::GetDescriptorSetLayout(layoutType));
         VkDescriptorSetAllocateInfo setAllocateInfo{};
         setAllocateInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-        setAllocateInfo.descriptorPool = poolIt->second[nowPoolIndex];
+        setAllocateInfo.descriptorPool = poolIt->second[nowPoolIndex].Pool;
         setAllocateInfo.descriptorSetCount = descriptorSetLayouts.size();
         setAllocateInfo.pSetLayouts = descriptorSetLayouts.data();
 
@@ -118,7 +143,7 @@ namespace renderer
             ++poolIndexIt->second;
             nowPoolIndex = poolIndexIt->second;
 
-            setAllocateInfo.descriptorPool = poolIt->second[nowPoolIndex];
+            setAllocateInfo.descriptorPool = poolIt->second[nowPoolIndex].Pool;
             result = vkAllocateDescriptorSets(mDevice, &setAllocateInfo, descriptorSets.data());
         }
 
@@ -128,7 +153,7 @@ namespace renderer
             return false;
         }
 
-        const PoolInfo ownerInfo{ nowPoolIndex, layoutType };
+        const OwnerPoolInfo ownerInfo{ nowPoolIndex, static_cast<uint16_t>(poolIt->second[nowPoolIndex].AllocatedSets.size()),layoutType };
         *outDescriptorSet = new DescriptorSet(mDevice, descriptorSets, ownerInfo);
         if ((*outDescriptorSet)->Create() == false)
         {
@@ -138,18 +163,44 @@ namespace renderer
             return false;
         }
 
-        const auto descriptorSetPoolIt = mDescriptorSetPools.find(layoutType);
-        if (descriptorSetPoolIt == mDescriptorSetPools.end())
-        {
-            std::vector<DescriptorSet*> descriptorSetPools;
-            descriptorSetPools.reserve(4);
-            descriptorSetPools.push_back(*outDescriptorSet);
-            mDescriptorSetPools.insert({ layoutType, std::move(descriptorSetPools) });
-        }
-        else
-        {
-            descriptorSetPoolIt->second.push_back(*outDescriptorSet);
-        }
+        ++poolIt->second[nowPoolIndex].AllocationCount;
+        AllocationInfo allocationInfo{};
+        allocationInfo.DescriptorSet = *outDescriptorSet;
+        allocationInfo.PoolIndex = nowPoolIndex;
+        allocationInfo.SetIndex = poolIt->second[nowPoolIndex].AllocatedSets.size();
+        allocationInfo.bValid = true;
+        poolIt->second[nowPoolIndex].AllocatedSets.push_back(allocationInfo);
+
+        //const auto descriptorSetPoolIt = mDescriptorSetPools.find(layoutType);
+        //if (descriptorSetPoolIt == mDescriptorSetPools.end())
+        //{
+        //    std::vector<DescriptorSet*> descriptorSetPools;
+        //    descriptorSetPools.reserve(4);
+        //    descriptorSetPools.push_back(*outDescriptorSet);
+        //    mDescriptorSetPools.insert({ layoutType, std::move(descriptorSetPools) });
+        //}
+        //else
+        //{
+        //    descriptorSetPoolIt->second.push_back(*outDescriptorSet);
+        //}
         return true;
+    }
+
+    void DescriptorAllocator::ReleaseSet(const DescriptorSet* const descriptorSet)
+    {
+        ASSERT(descriptorSet, "descriptorSet는 nullptr가 아니어야 합니다.");
+
+        const eLayoutType layoutType = descriptorSet->GetLayoutType();
+
+        auto poolIt = mDescriptorPools.find(layoutType);
+        ASSERT(poolIt != mDescriptorPools.end(), "존재하지 않는 Pool에 대한 Set을 반환하려 합니다.");
+
+        const uint16_t poolIndex = descriptorSet->GetOwnerPoolIndex();
+        const uint16_t setIndex = descriptorSet->GetSetIndex();
+        ASSERT(poolIt->second[poolIndex].AllocatedSets[setIndex].bValid, "유효하지 않은 상태 감지. DescriptorSet이 두 번 반납된 것 같습니다. poolIndex(%u), setIndex(%u)", poolIndex, setIndex);
+        poolIt->second[poolIndex].AllocatedSets[setIndex].bValid = false;
+        --poolIt->second[poolIndex].AllocationCount;
+
+        poolIt->second[poolIndex].FreeSets.push(setIndex);
     }
 }

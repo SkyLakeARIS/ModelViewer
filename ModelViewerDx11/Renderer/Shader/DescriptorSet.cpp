@@ -8,7 +8,7 @@
 
 namespace renderer
 {
-    DescriptorSet::DescriptorSet(const VkDevice& device, const std::vector<VkDescriptorSet>& descriptorSets, const PoolInfo& ownerInfo)
+    DescriptorSet::DescriptorSet(const VkDevice& device, const std::vector<VkDescriptorSet>& descriptorSets, const OwnerPoolInfo& ownerInfo)
         : mDevice(device)
         , mDescriptorSets(descriptorSets)
         , mOwnerInfo(ownerInfo)
@@ -136,5 +136,15 @@ namespace renderer
     eLayoutType DescriptorSet::GetLayoutType() const
     {
         return mOwnerInfo.LayoutType;
+    }
+
+    uint16_t DescriptorSet::GetSetIndex() const
+    {
+        return mOwnerInfo.SetIndex;
+    }
+
+    uint16_t DescriptorSet::GetOwnerPoolIndex() const
+    {
+        return mOwnerInfo.PoolIndex;
     }
 }

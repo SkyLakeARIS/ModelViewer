@@ -1,10 +1,13 @@
 #include "ObjectBase.h"
 #include "ObjectManager.h"
+#include "../Renderer/Renderer.h"
+#include "../Renderer/Shader/DescriptorAllocator.h"
 
 namespace scene
 {
-    ObjectManager::ObjectManager(renderer::ResourceManager* const resourceManager)
-        : mResourceManager(resourceManager)
+    ObjectManager::ObjectManager(renderer::Renderer* const renderer)
+        : mResourceManager(renderer->GetResourceManager())
+        , mDescriptorAllocator(renderer->GetDescriptorAllocator())
     {
     }
 
@@ -52,6 +55,17 @@ namespace scene
 
     void ObjectManager::RemoveObjects()
     {
+        for(const auto& object : mObjects)
+        {
+            const auto& descriptorSets = object->GetDescriptorSets();
+            for(const auto& descriptorSetIt : descriptorSets)
+            {
+                for(const auto& descriptorSet : descriptorSetIt.second)
+                {
+                    mDescriptorAllocator->ReleaseSet(descriptorSet);
+                }
+            }
+        }
         mRecyclePool.insert(mRecyclePool.end(), mObjects.begin(), mObjects.end());
         mObjects.clear();
     }

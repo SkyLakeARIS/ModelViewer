@@ -3,6 +3,7 @@
 
 namespace renderer
 {
+    class DescriptorAllocator;
     class ResourceManager;
 }
 
@@ -14,7 +15,7 @@ namespace scene
     class ObjectManager
     {
     public:
-        ObjectManager(renderer::ResourceManager* const resourceManager);
+        ObjectManager(renderer::Renderer* const renderer);
         ~ObjectManager();
 
         void UpdateObjects(const UpdateParam& updateInfo) const;
@@ -27,5 +28,6 @@ namespace scene
         std::vector<ObjectBase*> mObjects;
         std::vector<ObjectBase*> mRecyclePool;
         renderer::ResourceManager* mResourceManager;
+        renderer::DescriptorAllocator* mDescriptorAllocator;
     };
 }

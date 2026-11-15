@@ -3,6 +3,7 @@
 #include "Shader/DescriptorSet.h"
 #include "VkHelper.h"
 #include "Resources/Image.h"
+#include "Shader/DescriptorAllocator.h"
 #include "Shader/DescriptorLayout.h"
 
 namespace renderer
@@ -171,6 +172,11 @@ namespace renderer
     void FrameContext::UpdateUniformData(const void* const pData, uint32_t count, uint32_t elementSize) const
     {
         return mCommonDescriptorSet->UpdateUniformData(pData, count, elementSize, mNowInFlightIndex);
+    }
+
+    void FrameContext::ReleaseDescriptorSet(DescriptorAllocator* const descriptorAllocator) const
+    {
+        descriptorAllocator->ReleaseSet(mCommonDescriptorSet);
     }
 
     uint32_t FrameContext::GetNowInFlightIndex() const

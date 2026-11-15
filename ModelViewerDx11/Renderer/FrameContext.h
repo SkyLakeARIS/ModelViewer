@@ -5,6 +5,7 @@
 
 namespace renderer
 {
+    class DescriptorAllocator;
     class Sampler;
     class DescriptorSet;
     class Image;
@@ -32,6 +33,8 @@ namespace renderer
         void CountFrame();
 
         void UpdateUniformData(const void* const pData, uint32_t count, uint32_t elementSize) const;
+
+        void ReleaseDescriptorSet(DescriptorAllocator* const descriptorAllocator) const;
 
         uint32_t GetNowInFlightIndex() const;
         VkSemaphore GetImageReadySemaphoreInFlight() const;

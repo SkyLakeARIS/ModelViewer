@@ -48,7 +48,7 @@ namespace renderer
 
         DescriptorLayout::Release();
 
-
+        mFrameContext->ReleaseDescriptorSet(mDescriptorAllocator);
         delete mFrameContext;
         mFrameContext = nullptr;
         vkDestroyCommandPool(mDevice, mCommandPoolTransfer, nullptr);
