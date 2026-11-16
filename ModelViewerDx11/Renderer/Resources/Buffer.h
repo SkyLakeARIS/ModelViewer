@@ -27,6 +27,7 @@ namespace renderer
         void Release();
         void AddData(const void* const pData, uint32_t count, uint32_t elementSize, HashID hash, BufferRange& outRange);
         void AddDataOffset(const void* const pData, uint32_t count, uint32_t elementSize, uint32_t offset);
+        void RemoveData(HashID hash);
 
         VkBuffer GetBuffer() const;
     private:

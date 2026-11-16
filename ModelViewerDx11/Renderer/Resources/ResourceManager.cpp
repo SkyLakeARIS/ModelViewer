@@ -207,16 +207,54 @@ namespace renderer
         }
     }
 
+    void ResourceManager::RemoveBufferData(HashID hash, bool bVertexData)
+    {
+        if (bVertexData)
+        {
+            mVertexBuffer->RemoveData(hash);
+        }
+        else
+        {
+            mIndexBuffer->RemoveData(hash);
+        }
+    }
+
     void ResourceManager::AddTexture(HashID hash, Texture* const texture)
     {
         ASSERT(mTextures.find(hash) == mTextures.end(), "texture 개체가 중복 삽입 되었습니다. 릭 가능성이 있습니다. hash(%u)", hash);
         mTextures.insert({ hash, texture });
     }
 
+    void ResourceManager::RemoveTexture(HashID hash)
+    {
+        const auto textureIt = mTextures.find(hash);
+        ASSERT(textureIt != mTextures.end(), "존재하지 않는 texture를 제거하려고 합니다. hash(%u)", hash);
+        if (textureIt == mTextures.end())
+        {
+            return;
+        }
+        delete textureIt->second;
+        // TODO: refCount 도입
+        mTextures.erase(textureIt);
+    }
+
     void ResourceManager::AddPipeline(HashID hash, VkPipeline pipeline)
     {
         ASSERT(mPipelines.find(hash) == mPipelines.end(), "pipeline 개체가 중복 삽입 되었습니다. 릭 가능성이 있습니다. hash(%u)", hash);
         mPipelines.insert({ hash, pipeline });
+    }
+
+    void ResourceManager::RemovePipeline(HashID hash)
+    {
+        const auto pipelineIt = mPipelines.find(hash);
+        ASSERT(pipelineIt != mPipelines.end(), "존재하지 않는 pipeline을 제거하려고 합니다. hash(%u)", hash);
+        if(pipelineIt == mPipelines.end())
+        {
+            return;
+        }
+        vkDestroyPipeline(mDevice, pipelineIt->second, nullptr);
+        // TODO: refCount 도입
+        mPipelines.erase(pipelineIt);
     }
 
     Texture* ResourceManager::TryGetTexture(HashID hash)

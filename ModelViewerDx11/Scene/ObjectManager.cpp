@@ -1,6 +1,7 @@
 #include "ObjectBase.h"
 #include "ObjectManager.h"
 #include "../Renderer/Renderer.h"
+#include "../Renderer/Resources/ResourceManager.h"
 #include "../Renderer/Shader/DescriptorAllocator.h"
 
 namespace scene
@@ -63,6 +64,31 @@ namespace scene
                 for(const auto& descriptorSet : descriptorSetIt.second)
                 {
                     mDescriptorAllocator->ReleaseSet(descriptorSet);
+                }
+            }
+
+            const renderer::Mesh& mesh = object->GetMesh();
+            for(const auto& subMesh : mesh.SubMeshes)
+            {
+                for(const auto& pipelineIt : subMesh.Pipelines)
+                {
+                    // FIXME: 캐릭터는 모든 subMesh가 같은 pipeline을 사용하고 있으므로 중복 제거 - RefCount 반영하면 해결되므로 작업 메모
+                    mResourceManager->RemovePipeline(pipelineIt.second);
+                }
+                for(uint32_t tex = 0; tex < static_cast<EnumInt>(renderer::eTextureType::TextureTypeCount); ++tex)
+                {
+                    if(subMesh.Material.TextureHashes[tex] > 0)
+                    {
+                        mResourceManager->RemoveTexture(subMesh.Material.TextureHashes[tex]);
+                    }
+                }
+                if (subMesh.VertexRange.Count)
+                {
+                    mResourceManager->RemoveBufferData(subMesh.SubMeshHash, true);
+                }
+                if (subMesh.IndexRange.Count)
+                {
+                    mResourceManager->RemoveBufferData(subMesh.SubMeshHash, false);
                 }
             }
         }

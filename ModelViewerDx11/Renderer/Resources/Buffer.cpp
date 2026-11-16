@@ -115,6 +115,17 @@ namespace renderer
         Uploader::UploadBuffer(pData, vertexSizeInBytes, offset, mMemoryProperties, mMemory, mBuffer);
     }
 
+    void Buffer::RemoveData(HashID hash)
+    {
+        const auto& subResourceIt = mSubResources.find(hash);
+        ASSERT(subResourceIt != mSubResources.end(), "존재하지 않는 데이터(BufferData)를 제거하려고 합니다. hash(%u)", hash);
+
+        const BufferRange freeData = subResourceIt->second;
+        mSubResources.erase(subResourceIt);
+        // TODO: best-fit 재구현 필요
+        mRemovedSpaces.push_back(freeData);
+    }
+
     VkBuffer Buffer::GetBuffer() const
     {
         return mBuffer;

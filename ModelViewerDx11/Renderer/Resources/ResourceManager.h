@@ -24,8 +24,11 @@ namespace renderer
         bool CreateBuffers();
 
         void AddBufferData(const void* const pData, uint32_t elementSize, uint32_t count, HashID hash, BufferRange& outRange, bool bVertexData);
+        void RemoveBufferData(HashID hash, bool bVertexData);
         void AddTexture(HashID hash, Texture* const texture);
+        void RemoveTexture(HashID hash);
         void AddPipeline(HashID hash, VkPipeline pipeline);
+        void RemovePipeline(HashID hash);
 
         Texture* TryGetTexture(HashID hash);
         Shader* GetShaderByType(eShader type) const;

@@ -29,6 +29,7 @@ namespace scene
         void SetDescriptorSets(renderer::eShader shaderType, std::vector<renderer::DescriptorSet*>& descriptorSets);
         void SetPosition(const XMFLOAT3& position);
 
+        const renderer::Mesh& GetMesh() const;
         int32_t  GetSubMeshCount() const;
         XMFLOAT3 GetCenterPoint(int32_t subMeshIndex) const;
         const std::unordered_map<renderer::eShader, std::vector<renderer::DescriptorSet*>>& GetDescriptorSets() const;

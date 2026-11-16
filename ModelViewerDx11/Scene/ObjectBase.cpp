@@ -47,6 +47,11 @@ namespace scene
         mPosition = position;
     }
 
+    const renderer::Mesh& ObjectBase::GetMesh() const
+    {
+        return mMesh;
+    }
+
     int32_t ObjectBase::GetSubMeshCount() const
     {
         return mMesh.SubMeshes.size();
