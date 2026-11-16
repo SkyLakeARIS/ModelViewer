@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <stack>
 #include "Buffer.h"
 #include "VertexType.h"
 #include "../Uploader.h"
@@ -6,6 +8,11 @@
 
 namespace renderer
 {
+    bool CompareBufferDataIncrByIndex(const BufferRange& first, const BufferRange& second)
+    {
+        return first.StartIndex < second.StartIndex;
+    }
+
     Buffer::Buffer(const VkDevice& device)
         : mDevice(device)
         , mBuffer(nullptr)
@@ -95,13 +102,68 @@ namespace renderer
         if (mSubResources.find(hash) == mSubResources.end())
         {
             const uint32_t vertexSizeInBytes = count * elementSize;
-            mCursor = VkHelper::AlignedSize(mCursor, elementSize);
-            const BufferRange range{ (int32_t)mCursor, (int32_t)vertexSizeInBytes };
+            // 재활용
+            uint32_t writeCursor = VkHelper::AlignedSize(mCursor, elementSize);
+            uint32_t minRemainSpace = UINT32_MAX;
+            auto bestFitSpaceIt = mRemovedSpaces.end();
+            for (auto rangeIt = mRemovedSpaces.begin(); rangeIt != mRemovedSpaces.end(); ++rangeIt)
+            {
+                const uint32_t startIndexAligned = VkHelper::AlignedSize(rangeIt->StartIndex, elementSize);
+                const int32_t remainSpace = (rangeIt->Count - (startIndexAligned - rangeIt->StartIndex)) - vertexSizeInBytes;
+                if (remainSpace >= 0)
+                {
+                    // MEMO: save best-fit.
+                    if (remainSpace < minRemainSpace)
+                    {
+                        writeCursor = startIndexAligned;
+                        minRemainSpace = remainSpace;
+                        bestFitSpaceIt = rangeIt;
+                    }
+                }
+            }
 
-            Uploader::UploadBuffer(pData, vertexSizeInBytes, mCursor, mMemoryProperties, mMemory, mBuffer);
+            // MEMO: 병합 시 연속성 보장을 위해 Alignment하며 생긴 자그만 블록도 처리
+            BufferRange remain{ (int32_t)mCursor, (int32_t)(writeCursor - mCursor) };
+            // MEMO: bestFitSpaceIt 무효화 회피
+            const bool bIsFoundBestFit = bestFitSpaceIt != mRemovedSpaces.end();
+            if (bIsFoundBestFit)
+            {
+                remain.StartIndex = bestFitSpaceIt->StartIndex;
+                remain.Count = writeCursor - bestFitSpaceIt->StartIndex;
 
-            outRange = BufferRange{ static_cast<int32_t>(mCursor / elementSize) , static_cast<int32_t>(count) };
-            mCursor += vertexSizeInBytes;
+                if (minRemainSpace == 0)
+                {
+                    // MEMO: 딱맞는 공간이므로 제거
+                    *bestFitSpaceIt = mRemovedSpaces.back();
+                    mRemovedSpaces.pop_back();
+                }
+                else
+                {
+                    // MEMO: 재활용하고 남은 공간은 또 재활용을 하기 위함.
+                    bestFitSpaceIt->StartIndex = writeCursor + vertexSizeInBytes;
+                    bestFitSpaceIt->Count = minRemainSpace;
+                }
+            }
+
+            if(remain.Count > 0)
+            {
+                mRemovedSpaces.push_back(remain);
+            }
+
+            if(writeCursor + vertexSizeInBytes > mAllocationSize)
+            {
+                resize();
+            }
+
+            Uploader::UploadBuffer(pData, vertexSizeInBytes, writeCursor, mMemoryProperties, mMemory, mBuffer);
+            if (!bIsFoundBestFit)
+            {
+                mCursor = writeCursor + vertexSizeInBytes;
+            }
+
+            const BufferRange range{ (int32_t)writeCursor, (int32_t)vertexSizeInBytes };
+            outRange = BufferRange{ static_cast<int32_t>(writeCursor / elementSize) , static_cast<int32_t>(count) };
+
             mSubResources.insert({ hash, std::move(range) });
         }
     }
@@ -122,8 +184,38 @@ namespace renderer
 
         const BufferRange freeData = subResourceIt->second;
         mSubResources.erase(subResourceIt);
-        // TODO: best-fit 재구현 필요
+
         mRemovedSpaces.push_back(freeData);
+        if (mRemovedSpaces.size() >= 2)
+        {
+            std::sort(mRemovedSpaces.begin(), mRemovedSpaces.end(), CompareBufferDataIncrByIndex);
+            // MEMO: 순방향 제거하면 잘못된 인덱스 참조하는 문제를 해결
+            std::stack<int32_t> removeIndices;
+            int32_t pivot = 0;
+            int32_t cursor = 1;
+            while (cursor < static_cast<int32_t>(mRemovedSpaces.size()))
+            {
+                if ((mRemovedSpaces[pivot].StartIndex + mRemovedSpaces[pivot].Count) == mRemovedSpaces[cursor].StartIndex)
+                {
+                    mRemovedSpaces[pivot].Count += mRemovedSpaces[cursor].Count;
+                    removeIndices.push(cursor);
+                }
+                else
+                {
+                    pivot = cursor;
+                }
+                ++cursor;
+            }
+            // MEMO: 병합이 끝나고 필요 없어진 요소들 제거
+            while (removeIndices.empty() == false)
+            {
+                const int32_t removeIndex = removeIndices.top();
+                removeIndices.pop();
+
+                mRemovedSpaces[removeIndex] = mRemovedSpaces.back();
+                mRemovedSpaces.pop_back();
+            }
+        }
     }
 
     VkBuffer Buffer::GetBuffer() const
