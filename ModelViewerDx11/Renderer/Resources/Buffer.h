@@ -41,7 +41,7 @@ namespace renderer
         uint32_t mAllocationSize;
         uint32_t mCursor;
         std::unordered_map<HashID, BufferRange> mSubResources;
-        std::vector<BufferRange> mRemovedSpaces;
+        std::vector<BufferRange> mFreeSubResources;
         uint32_t mMemoryProperties;
     };
 }

@@ -28,8 +28,8 @@ namespace renderer
     {
         vkFreeMemory(mDevice, mMemory, nullptr);
         vkDestroyBuffer(mDevice, mBuffer, nullptr);
-        mRemovedSpaces.clear();
-        std::vector<BufferRange>().swap(mRemovedSpaces);
+        mFreeSubResources.clear();
+        std::vector<BufferRange>().swap(mFreeSubResources);
         mSubResources.clear();
     }
 
@@ -105,8 +105,8 @@ namespace renderer
             // 재활용
             uint32_t writeCursor = VkHelper::AlignedSize(mCursor, elementSize);
             uint32_t minRemainSpace = UINT32_MAX;
-            auto bestFitSpaceIt = mRemovedSpaces.end();
-            for (auto rangeIt = mRemovedSpaces.begin(); rangeIt != mRemovedSpaces.end(); ++rangeIt)
+            auto bestFitSpaceIt = mFreeSubResources.end();
+            for (auto rangeIt = mFreeSubResources.begin(); rangeIt != mFreeSubResources.end(); ++rangeIt)
             {
                 const uint32_t startIndexAligned = VkHelper::AlignedSize(rangeIt->StartIndex, elementSize);
                 const int32_t remainSpace = (rangeIt->Count - (startIndexAligned - rangeIt->StartIndex)) - vertexSizeInBytes;
@@ -125,7 +125,7 @@ namespace renderer
             // MEMO: 병합 시 연속성 보장을 위해 Alignment하며 생긴 자그만 블록도 처리
             BufferRange remain{ (int32_t)mCursor, (int32_t)(writeCursor - mCursor) };
             // MEMO: bestFitSpaceIt 무효화 회피
-            const bool bIsFoundBestFit = bestFitSpaceIt != mRemovedSpaces.end();
+            const bool bIsFoundBestFit = bestFitSpaceIt != mFreeSubResources.end();
             if (bIsFoundBestFit)
             {
                 remain.StartIndex = bestFitSpaceIt->StartIndex;
@@ -134,8 +134,8 @@ namespace renderer
                 if (minRemainSpace == 0)
                 {
                     // MEMO: 딱맞는 공간이므로 제거
-                    *bestFitSpaceIt = mRemovedSpaces.back();
-                    mRemovedSpaces.pop_back();
+                    *bestFitSpaceIt = mFreeSubResources.back();
+                    mFreeSubResources.pop_back();
                 }
                 else
                 {
@@ -147,7 +147,7 @@ namespace renderer
 
             if(remain.Count > 0)
             {
-                mRemovedSpaces.push_back(remain);
+                mFreeSubResources.push_back(remain);
             }
 
             if(writeCursor + vertexSizeInBytes > mAllocationSize)
@@ -185,19 +185,19 @@ namespace renderer
         const BufferRange freeData = subResourceIt->second;
         mSubResources.erase(subResourceIt);
 
-        mRemovedSpaces.push_back(freeData);
-        if (mRemovedSpaces.size() >= 2)
+        mFreeSubResources.push_back(freeData);
+        if (mFreeSubResources.size() >= 2)
         {
-            std::sort(mRemovedSpaces.begin(), mRemovedSpaces.end(), CompareBufferDataIncrByIndex);
+            std::sort(mFreeSubResources.begin(), mFreeSubResources.end(), CompareBufferDataIncrByIndex);
             // MEMO: 순방향 제거하면 잘못된 인덱스 참조하는 문제를 해결
             std::stack<int32_t> removeIndices;
             int32_t pivot = 0;
             int32_t cursor = 1;
-            while (cursor < static_cast<int32_t>(mRemovedSpaces.size()))
+            while (cursor < static_cast<int32_t>(mFreeSubResources.size()))
             {
-                if ((mRemovedSpaces[pivot].StartIndex + mRemovedSpaces[pivot].Count) == mRemovedSpaces[cursor].StartIndex)
+                if ((mFreeSubResources[pivot].StartIndex + mFreeSubResources[pivot].Count) == mFreeSubResources[cursor].StartIndex)
                 {
-                    mRemovedSpaces[pivot].Count += mRemovedSpaces[cursor].Count;
+                    mFreeSubResources[pivot].Count += mFreeSubResources[cursor].Count;
                     removeIndices.push(cursor);
                 }
                 else
@@ -212,8 +212,8 @@ namespace renderer
                 const int32_t removeIndex = removeIndices.top();
                 removeIndices.pop();
 
-                mRemovedSpaces[removeIndex] = mRemovedSpaces.back();
-                mRemovedSpaces.pop_back();
+                mFreeSubResources[removeIndex] = mFreeSubResources.back();
+                mFreeSubResources.pop_back();
             }
         }
     }
