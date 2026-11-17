@@ -161,7 +161,7 @@ namespace renderer
                 mCursor = writeCursor + vertexSizeInBytes;
             }
 
-            const BufferRange range{ (int32_t)writeCursor, (int32_t)vertexSizeInBytes };
+            BufferRange range{ (int32_t)writeCursor, (int32_t)vertexSizeInBytes };
             outRange = BufferRange{ static_cast<int32_t>(writeCursor / elementSize) , static_cast<int32_t>(count) };
 
             mSubResources.insert({ hash, std::move(range) });
