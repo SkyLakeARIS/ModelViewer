@@ -1,7 +1,6 @@
 #pragma once
 #include "GfxPrerequisites.h"
 #include "../Util/Type.h"
-#include "Shader/ShaderType.h"
 
 namespace renderer
 {

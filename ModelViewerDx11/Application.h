@@ -7,22 +7,13 @@ namespace core
     class DirectInput;
 }
 
-namespace ui
-{
-    class DebugPanel;
-}
-
 class Window;
 
 namespace scene
 {
     class ObjectManager;
-    class Billboard;
-    class Floor;
     class Light;
-    class Sky;
     class Camera;
-    class Model;
 }
 
 namespace renderer

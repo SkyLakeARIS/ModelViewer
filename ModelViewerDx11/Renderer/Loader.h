@@ -1,19 +1,13 @@
 #pragma once
-#include "../framework.h"
 #include "../Util/Type.h"
 
 namespace scene
 {
     class ObjectBase;
-    class Floor;
-    class Billboard;
-    class Sky;
-    class Model;
 }
 
 namespace renderer
 {
-    struct Mesh;
     class ModelImporter;
     class Renderer;
     class DescriptorAllocator;
@@ -32,7 +26,6 @@ namespace renderer
         bool LoadFloor(scene::ObjectBase* floor);
     private:
         ModelImporter* mImporter;
-        Renderer* mRenderer;
         ResourceManager* mResourceManager;
         DescriptorAllocator* mDescriptorAllocator;
     };

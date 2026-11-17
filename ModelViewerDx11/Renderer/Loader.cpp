@@ -1,8 +1,5 @@
 #include "Loader.h"
 #include "Renderer.h"
-#include "../Scene/Billboard.h"
-#include "../Scene/Floor.h"
-#include "../Scene/Sky.h"
 #include "../Util/Macro.h"
 #include "../Util/Util.h"
 #include "Importer/ImportedModelData.h"
@@ -20,7 +17,6 @@ namespace renderer
 {
     Loader::Loader(ModelImporter* const importer, Renderer* const renderer, DescriptorAllocator* const descriptorAllocator)
         : mImporter(importer)
-        , mRenderer(renderer)
         , mResourceManager(renderer->GetResourceManager())
         , mDescriptorAllocator(descriptorAllocator)
     {
@@ -30,7 +26,6 @@ namespace renderer
     Loader::~Loader()
     {
         mImporter = nullptr;
-        mRenderer = nullptr;
         mResourceManager = nullptr;
         mDescriptorAllocator = nullptr;
     }

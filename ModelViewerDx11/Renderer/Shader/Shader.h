@@ -21,10 +21,8 @@ namespace renderer
         const ShaderModule* GetVs() const;
         const ShaderModule* GetPs() const;
 
-        eLayoutType GetLayoutType() const;
     private:
         VkDevice mDevice;
-        eLayoutType mLayoutType;
         ShaderModule* mVs;
         ShaderModule* mPs;
         eShader mShaderType;

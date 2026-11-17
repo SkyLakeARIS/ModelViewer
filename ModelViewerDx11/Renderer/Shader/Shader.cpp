@@ -1,4 +1,3 @@
-#include "DescriptorLayout.h"
 #include "Shader.h"
 #include "ShaderType.h"
 
@@ -7,7 +6,6 @@ namespace renderer
 
     Shader::Shader(const VkDevice& device)
         : mDevice(device)
-        , mLayoutType()
         , mVs(nullptr)
         , mPs(nullptr)
         , mShaderType()
@@ -27,7 +25,6 @@ namespace renderer
         mVs = vs;
         mPs = ps;
 
-        mLayoutType = DescriptorLayout::GetLayoutTypeByShaderType(shaderType);
         return true;
     }
 
@@ -51,8 +48,4 @@ namespace renderer
         return mPs;
     }
 
-    eLayoutType Shader::GetLayoutType() const
-    {
-        return mLayoutType;
-    }
 }

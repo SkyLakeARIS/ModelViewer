@@ -1,5 +1,4 @@
 #include "Application.h"
-#include <algorithm>
 #include <string>
 #include "Window.h"
 #include "Core/Input.h"
@@ -7,7 +6,6 @@
 #include "Renderer/Loader.h"
 #include "Renderer/Renderer.h"
 #include "Renderer/Importer/ModelImporter.h"
-#include "Scene/Model.h"
 #include "Scene/Billboard.h"
 #include "Scene/Camera.h"
 #include "Scene/Floor.h"

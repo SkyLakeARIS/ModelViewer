@@ -7,7 +7,6 @@
 #include "../Util/Macro.h"
 #include "Resources/Buffer.h"
 #include "Resources/Image.h"
-#include "Resources/PipelineBuilder.h"
 #include "Resources/ResourceManager.h"
 #include "Shader/DescriptorAllocator.h"
 #include "Shader/DescriptorLayout.h"
