@@ -15,7 +15,6 @@ namespace renderer
         , mInFlightCount(0)
         , mNowInFlightIndex(0)
         , mCommonDescriptorSet(nullptr)
-        , mShadowImageFormat()
     {
     }
 
@@ -214,14 +213,9 @@ namespace renderer
         return mShadowImageViews[mNowInFlightIndex];
     }
 
-    VkExtent2D FrameContext::GetShadowMapResolution() const
+    VkExtent2D FrameContext::GetShadowMapResolution()
     {
         return { sShadowMapResolution, sShadowMapResolution };
-    }
-
-    VkFormat FrameContext::GetShadowImageFormat() const
-    {
-        return mShadowImageFormat;
     }
 
     bool FrameContext::createShadowMapResources()
@@ -229,19 +223,21 @@ namespace renderer
         mShadowImages.reserve(mInFlightCount);
         mShadowImageViews.reserve(mInFlightCount);
         const uint32_t graphicsQueueFamilyIndex = VkHelper::GetGraphicsQueueFamilyIndex();
-        mShadowImageFormat = VkHelper::GetSupportImageFormat({ VK_FORMAT_D32_SFLOAT , VK_FORMAT_D24_UNORM_S8_UINT, VK_FORMAT_D16_UNORM }, VK_IMAGE_TILING_OPTIMAL, VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT);
+        const VkFormat shadowImageFormat = VkHelper::GetSupportImageFormat({ VK_FORMAT_D32_SFLOAT , VK_FORMAT_D24_UNORM_S8_UINT, VK_FORMAT_D16_UNORM }, VK_IMAGE_TILING_OPTIMAL, VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT);
+        VkHelper::SetShadowImageFormat(shadowImageFormat);
+
         constexpr VkExtent3D SHADOW_IMAGE_EXTENT{ sShadowMapResolution, sShadowMapResolution, 1 };
         for (uint32_t frame = 0; frame < mInFlightCount; ++frame)
         {
             Image* shadowImage = new Image(mDevice);
 
-            shadowImage->Create({}, graphicsQueueFamilyIndex, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, SHADOW_IMAGE_EXTENT, 1, VK_IMAGE_TYPE_2D, mShadowImageFormat, {}, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+            shadowImage->Create({}, graphicsQueueFamilyIndex, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, SHADOW_IMAGE_EXTENT, 1, VK_IMAGE_TYPE_2D, shadowImageFormat, {}, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
 
             mShadowImages.push_back(shadowImage);
 
             VkImageViewCreateInfo imageCreateInfo{};
             imageCreateInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-            imageCreateInfo.format = mShadowImageFormat;
+            imageCreateInfo.format = shadowImageFormat;
             imageCreateInfo.components = {};
             imageCreateInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
             imageCreateInfo.subresourceRange = { VK_IMAGE_ASPECT_DEPTH_BIT, 0, 1, 0, 1 };

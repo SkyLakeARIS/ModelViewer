@@ -29,7 +29,6 @@ namespace renderer
         , mSwapChainExtent()
         , mDepthStencil(nullptr)
         , mDepthStencilView(nullptr)
-        , mDepthStencilFormat()
         , mFrameContext(nullptr)
         , mCurImageIndex(0)
         , mResourceManager(nullptr)
@@ -459,50 +458,6 @@ namespace renderer
         vkCmdBindPipeline(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
     }
 
-    bool Renderer::TryCreateGraphicsPipeline(HashID& outPipelineHash, eShader shader, eVertexFormat vertexFormat, ePrimitiveTopology topology, eRasterType rasterType, eBlendState blendState, eDepthStencilState depthStencilState, eRenderPass renderPass)
-    {
-        PipelineBuilder pipelineBuilder(mDevice);
-        const HashID peekHash = pipelineBuilder.PeekPipelineHash(shader, vertexFormat, topology, rasterType, blendState, depthStencilState, renderPass);
-        if(mResourceManager->TryGetPipeline(peekHash))
-        {
-            outPipelineHash = peekHash;
-            return true;
-        }
-        pipelineBuilder.SetRenderPass(renderPass);
-        pipelineBuilder.SetColorBlendState(blendState);
-        pipelineBuilder.SetDynamicState(true, true);
-        pipelineBuilder.SetDepthStencilState(depthStencilState);
-        pipelineBuilder.SetInputAssemblyState(topology);
-        pipelineBuilder.SetMultiSamplerState(false);
-        pipelineBuilder.SetRasterizationState(rasterType);
-        pipelineBuilder.SetVertexInputState(vertexFormat);
-        pipelineBuilder.SetShaderStage(*mResourceManager->GetShaderByType(shader));
-        const VkExtent2D resolution = renderPass == eRenderPass::Shadow ? mFrameContext->GetShadowMapResolution() : mSwapChainExtent;
-        pipelineBuilder.SetViewportState(resolution.width, resolution.height);
-        const eLayoutType layoutType = DescriptorLayout::GetLayoutTypeByShaderType(shader);
-        pipelineBuilder.SetPipelineLayout(DescriptorLayout::GetPipelineLayout(layoutType));
-
-        if(renderPass == eRenderPass::Shadow)
-        {
-            std::vector<VkFormat> formats;
-            pipelineBuilder.SetColorAttachInfo(formats, mFrameContext->GetShadowImageFormat());
-        }
-        else
-        {
-            std::vector<VkFormat> formats(1, mSurfaceFormat.format);
-            pipelineBuilder.SetColorAttachInfo(formats, mDepthStencilFormat);
-        }
-
-        VkPipeline pipeline;
-        if(pipelineBuilder.Create(pipeline, outPipelineHash) == false)
-        {
-            return false;
-        }
-
-        mResourceManager->AddPipeline(outPipelineHash, pipeline);
-        return true;
-    }
-
     ResourceManager* Renderer::GetResourceManager() const
     {
         return mResourceManager;
@@ -892,6 +847,7 @@ namespace renderer
             }
         }
         mSurfaceFormat.format = swapChainCreateInfo.imageFormat;
+        VkHelper::SetSwapchainImageFormat(swapChainCreateInfo.imageFormat);
         mSurfaceFormat.colorSpace = swapChainCreateInfo.imageColorSpace;
 
         swapChainCreateInfo.presentMode = VK_PRESENT_MODE_FIFO_KHR;
@@ -1057,7 +1013,7 @@ namespace renderer
             ASSERT(false, "DepthStencilView 생성 실패. result(%d)", result);
             return false;
         }
-        mDepthStencilFormat = depthStencilFormat;
+        VkHelper::SetDepthStencilImageFormat(depthStencilFormat);
         return true;
     }
 }

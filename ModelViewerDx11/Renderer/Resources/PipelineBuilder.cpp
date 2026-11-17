@@ -20,8 +20,6 @@ namespace renderer
 
     PipelineBuilder::PipelineBuilder(const VkDevice& device)
         : mDevice(device)
-        , mViewport()
-        , mScissorExtent()
         , mViewportState()
         , mDynamicState()
         , mShaderStageInfos{}
@@ -51,16 +49,13 @@ namespace renderer
         std::vector<VkVertexInputAttributeDescription>().swap(mVertexInputAttributeDescriptions);
     }
 
-    void PipelineBuilder::SetViewportState(uint32_t viewportWidth, uint32_t viewportHeight)
+    void PipelineBuilder::SetViewportState()
     {
-        mViewport = VkViewport{ 0.0f, 0.0f, static_cast<float>(viewportWidth), static_cast<float>(viewportHeight), 0.0f, 1.0f };
-        mScissorExtent = VkRect2D{ {0,0},{viewportWidth, viewportHeight} };
-
         mViewportState.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
         mViewportState.viewportCount = 1;
-        mViewportState.pViewports = &mViewport;
+        mViewportState.pViewports = nullptr;
         mViewportState.scissorCount = 1;
-        mViewportState.pScissors = &mScissorExtent;
+        mViewportState.pScissors = nullptr;
         mValidation.bViewportStateValid = true;
     }
 
@@ -305,6 +300,7 @@ namespace renderer
         const VkResult result = vkCreateGraphicsPipelines(mDevice, nullptr, 1, &pipelineCreateInfo, nullptr, &outPipeline);
         if (result != VK_SUCCESS)
         {
+            outPipelineHash = 0;
             ASSERT(false, "pipeline 생성 실패 resultCode(%d)", result);
             return false;
         }

@@ -57,8 +57,6 @@ namespace renderer
         void UploadPushConstant(const PushConstantBlock& dataBlock, eShader shaderType) const;
         void BindDescriptorSet(const DescriptorSet* const descriptorSet);
         void BindPipeline(HashID hash) const;
-        // pipeline
-        bool TryCreateGraphicsPipeline(HashID& outPipelineHash, eShader shader, eVertexFormat vertexFormat, ePrimitiveTopology topology, eRasterType rasterType, eBlendState blendState, eDepthStencilState depthStencilState, eRenderPass renderPass);
 
         ResourceManager* GetResourceManager() const;
         DescriptorAllocator* GetDescriptorAllocator() const;
@@ -95,7 +93,6 @@ namespace renderer
         std::vector<VkImageView> mImageViews;
         Image* mDepthStencil;
         VkImageView mDepthStencilView;
-        VkFormat mDepthStencilFormat;
 
         FrameContext* mFrameContext;
         std::vector<VkSemaphore> mRenderFinishedSemaphores;

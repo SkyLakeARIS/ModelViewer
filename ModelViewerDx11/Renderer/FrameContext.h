@@ -43,8 +43,8 @@ namespace renderer
         VkDescriptorSet GetCommandDescriptorSetInFlight() const;
         VkImage GetShadowImageInFlight() const;
         VkImageView GetShadowImageViewInFlight() const;
-        VkExtent2D GetShadowMapResolution() const;
-        VkFormat GetShadowImageFormat() const;
+    public:
+        static VkExtent2D GetShadowMapResolution();
     private:
         bool createShadowMapResources();
     private:
@@ -57,6 +57,5 @@ namespace renderer
         DescriptorSet* mCommonDescriptorSet;
         std::vector<Image*> mShadowImages;
         std::vector<VkImageView> mShadowImageViews;
-        VkFormat mShadowImageFormat;
     };
 }

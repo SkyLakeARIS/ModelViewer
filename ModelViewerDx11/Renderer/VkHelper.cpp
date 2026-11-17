@@ -9,6 +9,9 @@ namespace renderer
     bool VkHelper::sbSupportStagingUpload = false;
     uint32_t VkHelper::sFrameInFlightCount = 0;
     VkPhysicalDevice VkHelper::sPhysicalDevice = {};
+    VkFormat VkHelper::sSwapchainImageFormat = {};
+    VkFormat VkHelper::sDepthStencilImageFormat = {};
+    VkFormat VkHelper::sShadowImageFormat = {};
 
     bool VkHelper::AllocateMemory(const VkDevice& device, uint32_t allocSize, uint32_t memoryType, VkDeviceMemory& outMemory)
     {
@@ -88,6 +91,21 @@ namespace renderer
         sbSupportStagingUpload = bEnable;
     }
 
+    void VkHelper::SetSwapchainImageFormat(VkFormat format)
+    {
+        sSwapchainImageFormat = format;
+    }
+
+    void VkHelper::SetDepthStencilImageFormat(VkFormat format)
+    {
+        sDepthStencilImageFormat = format;
+    }
+
+    void VkHelper::SetShadowImageFormat(VkFormat format)
+    {
+        sShadowImageFormat = format;
+    }
+
     uint32_t VkHelper::GetFrameInFlightCount()
     {
         return sFrameInFlightCount;
@@ -101,6 +119,21 @@ namespace renderer
     uint32_t VkHelper::GetTransferQueueFamilyIndex()
     {
         return sTransferQueueFamilyIndex;
+    }
+
+    VkFormat VkHelper::GetSwapchainImageFormat()
+    {
+        return sSwapchainImageFormat;
+    }
+
+    VkFormat VkHelper::GetDepthStencilImageFormat()
+    {
+        return sDepthStencilImageFormat;
+    }
+
+    VkFormat VkHelper::GetShadowImageFormat()
+    {
+        return sShadowImageFormat;
     }
 
     bool VkHelper::IsSupportStagingUpload()

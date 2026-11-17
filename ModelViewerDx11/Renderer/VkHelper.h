@@ -17,10 +17,16 @@ namespace renderer
         static void SetPhysicalDevice(VkPhysicalDevice physicalDevice);
         static void SetPhysicalDeviceMemoryProperties(const VkPhysicalDeviceMemoryProperties& properties);
         static void SetSupportStagingUpload(bool bEnable);
+        static void SetSwapchainImageFormat(VkFormat format);
+        static void SetDepthStencilImageFormat(VkFormat format);
+        static void SetShadowImageFormat(VkFormat format);
 
         static uint32_t GetFrameInFlightCount();
         static uint32_t GetGraphicsQueueFamilyIndex();
         static uint32_t GetTransferQueueFamilyIndex();
+        static VkFormat GetSwapchainImageFormat();
+        static VkFormat GetDepthStencilImageFormat();
+        static VkFormat GetShadowImageFormat();
 
         static bool IsSupportStagingUpload();
     private:
@@ -33,5 +39,8 @@ namespace renderer
         static VkPhysicalDeviceMemoryProperties sDeviceMemoryProperties;
         static bool sbSupportStagingUpload;
         static VkPhysicalDevice sPhysicalDevice;
+        static VkFormat sSwapchainImageFormat;
+        static VkFormat sDepthStencilImageFormat;
+        static VkFormat sShadowImageFormat;
     };
 }

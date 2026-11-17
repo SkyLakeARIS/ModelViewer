@@ -146,19 +146,17 @@ namespace renderer
             shadowDescriptorSets.push_back(shadowDescriptorSet);
 
             HashID mainPassPipelineHash;
-            if (mRenderer->TryCreateGraphicsPipeline(mainPassPipelineHash, renderer::eShader::BasicWithShadow, renderer::eVertexFormat::PTN, renderer::ePrimitiveTopology::Triangles, renderer::eRasterType::Basic, renderer::Opaque, renderer::eDepthStencilState::DepthOnMaskAllCompLessEqual, renderer::eRenderPass::Main) == false)
-            {
-                ASSERT(false, "Model 로드 중 파이프라인 구성 실패(main). filePath(%s)", filePath);
-                return false;
-            }
+            mResourceManager->AddPipeline(mainPassPipelineHash, renderer::eShader::BasicWithShadow, renderer::eVertexFormat::PTN, renderer::ePrimitiveTopology::Triangles, renderer::eRasterType::Basic, renderer::Opaque, renderer::eDepthStencilState::DepthOnMaskAllCompLessEqual, renderer::eRenderPass::Main);
+
+            ASSERT(mainPassPipelineHash, "Model 로드 중 파이프라인 구성 실패(main). pipelineHash(%u), filePath(%s)", mainPassPipelineHash, filePath);
+
             newSubMesh.Pipelines.insert({ renderer::eRenderPass::Main, mainPassPipelineHash });
 
             HashID shadowPassPipelineHash;
-            if (mRenderer->TryCreateGraphicsPipeline(shadowPassPipelineHash, renderer::eShader::Shadow, renderer::eVertexFormat::PTN, renderer::ePrimitiveTopology::Triangles, renderer::eRasterType::Basic, renderer::Opaque, renderer::eDepthStencilState::DepthOnMaskAllCompLessEqual, renderer::eRenderPass::Shadow) == false)
-            {
-                ASSERT(false, "Model 로드 중 파이프라인 구성 실패(shadow). filePath(%s)", filePath);
-                return false;
-            }
+            mResourceManager->AddPipeline(shadowPassPipelineHash, renderer::eShader::Shadow, renderer::eVertexFormat::PTN, renderer::ePrimitiveTopology::Triangles, renderer::eRasterType::Basic, renderer::Opaque, renderer::eDepthStencilState::DepthOnMaskAllCompLessEqual, renderer::eRenderPass::Shadow);
+
+            ASSERT(shadowPassPipelineHash, "Model 로드 중 파이프라인 구성 실패(shadow). pipelineHash(%u), filePath(%s)", shadowPassPipelineHash, filePath);
+
             newSubMesh.Pipelines.insert({ renderer::eRenderPass::Shadow, shadowPassPipelineHash });
             newMesh.SubMeshes.push_back(std::move(newSubMesh));
         }
@@ -201,11 +199,9 @@ namespace renderer
         subMesh.Material.TextureHashes[static_cast<EnumInt>(eTextureType::Cube)] = texHash;
 
         HashID pipelineHash;
-        if (mRenderer->TryCreateGraphicsPipeline(pipelineHash, eShader::Skybox, mesh.VertexFormat, ePrimitiveTopology::Triangles, eRasterType::Skybox, eBlendState::Opaque, eDepthStencilState::DepthOnMaskAllCompLessEqual, eRenderPass::Main) == false)
-        {
-            ASSERT(false, "Skybox 로드 중 pipeline 구성 실패. filePath(%s)", filePath);
-            return false;
-        }
+        mResourceManager->AddPipeline(pipelineHash, eShader::Skybox, mesh.VertexFormat, ePrimitiveTopology::Triangles, eRasterType::Skybox, eBlendState::Opaque, eDepthStencilState::DepthOnMaskAllCompLessEqual, eRenderPass::Main);
+
+        ASSERT(pipelineHash, "Skybox 로드 중 pipeline 구성 실패. pipelineHash(%u), filePath(%s)", pipelineHash, filePath);
 
         subMesh.Pipelines.insert({eRenderPass::Main, pipelineHash});
 
@@ -266,11 +262,9 @@ namespace renderer
 
 
         HashID pipelineHash;
-        if (mRenderer->TryCreateGraphicsPipeline(pipelineHash, eShader::Texture, mesh.VertexFormat, ePrimitiveTopology::TriangleStrip, eRasterType::Basic, eBlendState::AlphaBlend, eDepthStencilState::DepthOnMaskAllCompLessEqual, eRenderPass::Main) == false)
-        {
-            ASSERT(false, "billboard 로드 중 pipeline 구성 실패. filePath(%s)", filePath);
-            return false;
-        }
+        mResourceManager->AddPipeline(pipelineHash, eShader::Texture, mesh.VertexFormat, ePrimitiveTopology::TriangleStrip, eRasterType::Basic, eBlendState::AlphaBlend, eDepthStencilState::DepthOnMaskAllCompLessEqual, eRenderPass::Main);
+
+        ASSERT(pipelineHash, "billboard 로드 중 pipeline 구성 실패. pipelineHash(%u), filePath(%s)", pipelineHash, filePath);
 
         subMesh.Pipelines.insert({ eRenderPass::Main, pipelineHash });
 
@@ -328,11 +322,9 @@ namespace renderer
         mResourceManager->AddBufferData(indices.data(), sizeof(uint32_t), indices.size(), mesh.MeshHash, subMesh.IndexRange, false);
 
         HashID pipelineHash;
-        if (mRenderer->TryCreateGraphicsPipeline(pipelineHash, eShader::Color, mesh.VertexFormat, ePrimitiveTopology::Triangles, eRasterType::Basic, eBlendState::Opaque, eDepthStencilState::DepthOnMaskAllCompLessEqual, eRenderPass::Main) == false)
-        {
-            ASSERT(false, "floor 로드 중 pipeline 구성 실패.");
-            return false;
-        }
+        mResourceManager->AddPipeline(pipelineHash, eShader::Color, mesh.VertexFormat, ePrimitiveTopology::Triangles, eRasterType::Basic, eBlendState::Opaque, eDepthStencilState::DepthOnMaskAllCompLessEqual, eRenderPass::Main);
+
+        ASSERT(pipelineHash, "floor 로드 중 pipeline 구성 실패. pipelineHash(%u)", pipelineHash);
 
         subMesh.Pipelines.insert({ eRenderPass::Main, pipelineHash });
 
