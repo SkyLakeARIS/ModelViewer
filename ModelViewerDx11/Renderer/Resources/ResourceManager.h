@@ -43,7 +43,7 @@ namespace renderer
 
         void AddBufferData(const void* const pData, uint32_t elementSize, uint32_t count, HashID hash, BufferRange& outRange, bool bVertexData);
         void RemoveBufferData(HashID hash, bool bVertexData);
-        void AddTexture(HashID hash, Texture* const texture);
+        void AddTexture(HashID hash, const int8_t* const filePath, bool bIsDDS);
         void RemoveTexture(HashID hash);
         void AddPipeline(HashID& outPipelineHash, eShader shader, eVertexFormat vertexFormat, ePrimitiveTopology topology, eRasterType rasterType, eBlendState blendState, eDepthStencilState depthStencilState, eRenderPass renderPass);
         void RemovePipeline(HashID hash);

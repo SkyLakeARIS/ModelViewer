@@ -67,16 +67,7 @@ namespace renderer
             {
                 if (subMesh.Textures[textureType].TextureHash > 0)
                 {
-                    if(mResourceManager->TryGetTexture(subMesh.Textures[textureType].TextureHash) == nullptr)
-                    {
-                        Texture* newTexture = new Texture(mRenderer->GetDevice());
-                        if(newTexture->Create(subMesh.Textures[textureType].FilePath, false) == false)
-                        {
-                            delete newTexture;
-                            return false;
-                        }
-                        mResourceManager->AddTexture(subMesh.Textures[textureType].TextureHash, newTexture);
-                    }
+                    mResourceManager->AddTexture(subMesh.Textures[textureType].TextureHash, subMesh.Textures[textureType].FilePath, false);
                     newSubMesh.Material.TextureHashes[textureType] = subMesh.Textures[textureType].TextureHash;
                 }
             }
@@ -191,11 +182,8 @@ namespace renderer
 
         const int8_t* const filePath = reinterpret_cast<const int8_t*>("./AssetData/textures/skybox.dds");
         const HashID texHash = util::GetDjb2Hash(filePath);
-        if (loadTexture(filePath, texHash, true) == false)
-        {
-            ASSERT(false, "Skybox 로드 중 텍스처 생성 실패. filePath(%s)", filePath);
-            return false;
-        }
+        mResourceManager->AddTexture(texHash, filePath, true);
+
         subMesh.Material.TextureHashes[static_cast<EnumInt>(eTextureType::Cube)] = texHash;
 
         HashID pipelineHash;
@@ -253,11 +241,8 @@ namespace renderer
 
         const int8_t* const filePath = reinterpret_cast<const int8_t*>("./AssetData/textures/lightIcon.png");
         const HashID texHash = util::GetDjb2Hash(filePath);
-        if (loadTexture(filePath, texHash, false) == false)
-        {
-            ASSERT(false, "billboard 로드 중 텍스처 생성 실패. filePath(%s)", filePath);
-            return false;
-        }
+        mResourceManager->AddTexture(texHash, filePath, false);
+
         subMesh.Material.TextureHashes[static_cast<EnumInt>(eTextureType::Diffuse)] = texHash;
 
 
@@ -358,27 +343,6 @@ namespace renderer
         descriptorSets.push_back(descriptorSet);
         floor->SetDescriptorSets(eShader::Color, descriptorSets);
         floor->SetMesh(mesh);
-        return true;
-    }
-
-    bool Loader::loadTexture(const int8_t* const filePath, HashID texHash, bool bIsDDS) const
-    {
-        if (mResourceManager->TryGetTexture(texHash) == nullptr)
-        {
-            Texture* texture = new Texture(mRenderer->GetDevice());
-            if (texture->Create(filePath, bIsDDS) == false)
-            {
-                delete texture;
-                return false;
-            }
-            mResourceManager->AddTexture(texHash, texture);
-            texture = nullptr;
-        }
-        else
-        {
-            // TODO: 이 assert는 굳이 유지할 필요 없으므로 고도화 작업에서 제거 예정
-            ASSERT(false, "텍스처가 두번 생성된 것 같습니다. 한번만 호출되어야 합니다. texHash(%u), filePath(%s)", texHash, filePath);
-        }
         return true;
     }
 }

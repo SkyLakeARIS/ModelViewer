@@ -223,11 +223,18 @@ namespace renderer
         }
     }
 
-    void ResourceManager::AddTexture(HashID hash, Texture* const texture)
+    void ResourceManager::AddTexture(HashID hash, const int8_t* const filePath, bool bIsDDS)
     {
         const auto& textureIt = mTextures.find(hash);
         if (textureIt == mTextures.end())
         {
+            Texture* texture = new Texture(mDevice);
+            if(texture->Create(filePath, bIsDDS) == false)
+            {
+                delete texture;
+                texture = nullptr;
+                return;
+            }
             TextureRef textureRef{};
             textureRef.Texture = texture;
             textureRef.RefCount = 1;
@@ -243,7 +250,6 @@ namespace renderer
     {
         const auto textureIt = mTextures.find(hash);
         ASSERT(textureIt != mTextures.end(), "존재하지 않는 texture를 제거하려고 합니다. hash(%u)", hash);
-        if (textureIt == mTextures.end()) return;
         --textureIt->second.RefCount;
         if (textureIt->second.RefCount == 0)
         {

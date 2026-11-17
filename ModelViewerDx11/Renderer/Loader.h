@@ -31,9 +31,6 @@ namespace renderer
         bool LoadBillboard(scene::ObjectBase* const billboard);
         bool LoadFloor(scene::ObjectBase* floor);
     private:
-        bool loadTexture(const int8_t* const filePath, HashID texHash, bool bIsDDS) const;
-
-    private:
         ModelImporter* mImporter;
         Renderer* mRenderer;
         ResourceManager* mResourceManager;
