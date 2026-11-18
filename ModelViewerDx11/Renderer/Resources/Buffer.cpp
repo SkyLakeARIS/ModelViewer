@@ -30,6 +30,10 @@ namespace renderer
         vkDestroyBuffer(mDevice, mBuffer, nullptr);
         mFreeSubResources.clear();
         std::vector<BufferRange>().swap(mFreeSubResources);
+        for(const auto& subResource : mSubResources)
+        {
+            ASSERT(subResource.second.RefCount == 0, "깔끔하게 제거되지 않은 BufferData가 존재합니다. hash(%u), ref(%u)", subResource.first, subResource.second.RefCount);
+        }
         mSubResources.clear();
     }
 
@@ -99,7 +103,8 @@ namespace renderer
     void Buffer::AddData(const void* const pData, uint32_t count, uint32_t elementSize, HashID hash, BufferRange& outRange)
     {
         // TODO: elementSize가 alignment보다 작을 경우 alignment로 정렬
-        if (mSubResources.find(hash) == mSubResources.end())
+        const auto& subResourceIt = mSubResources.find(hash);
+        if (subResourceIt == mSubResources.end())
         {
             const uint32_t vertexSizeInBytes = count * elementSize;
             // 재활용
@@ -161,10 +166,17 @@ namespace renderer
                 mCursor = writeCursor + vertexSizeInBytes;
             }
 
-            BufferRange range{ (int32_t)writeCursor, (int32_t)vertexSizeInBytes };
+            BufferData bufferData{};
+            bufferData.Range = { (int32_t)writeCursor, (int32_t)vertexSizeInBytes };
+            bufferData.RefCount = 1;
             outRange = BufferRange{ static_cast<int32_t>(writeCursor / elementSize) , static_cast<int32_t>(count) };
 
-            mSubResources.insert({ hash, std::move(range) });
+            mSubResources.insert({ hash, std::move(bufferData) });
+        }
+        else
+        {
+            outRange = BufferRange{ static_cast<int32_t>(subResourceIt->second.Range.StartIndex / elementSize) , static_cast<int32_t>(count) };
+            ++subResourceIt->second.RefCount;
         }
     }
 
@@ -181,8 +193,12 @@ namespace renderer
     {
         const auto& subResourceIt = mSubResources.find(hash);
         ASSERT(subResourceIt != mSubResources.end(), "존재하지 않는 데이터(BufferData)를 제거하려고 합니다. hash(%u)", hash);
-
-        const BufferRange freeData = subResourceIt->second;
+        --subResourceIt->second.RefCount;
+        if (subResourceIt->second.RefCount > 0)
+        {
+            return;
+        }
+        const BufferRange freeData = subResourceIt->second.Range;
         mSubResources.erase(subResourceIt);
 
         mFreeSubResources.push_back(freeData);

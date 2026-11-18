@@ -1,11 +1,10 @@
 #pragma once
+#include "VertexType.h"
 #include "../GfxPrerequisites.h"
 #include "../../Util/Type.h"
 
 namespace renderer
 {
-    struct BufferRange;
-
     class Buffer
     {
     public:
@@ -18,7 +17,12 @@ namespace renderer
             Staging,
             BufferTypeCount
         };
-
+    private:
+        struct BufferData
+        {
+            BufferRange Range;
+            uint32_t RefCount;
+        };
     public:
         Buffer(const VkDevice& device);
         ~Buffer();
@@ -40,7 +44,7 @@ namespace renderer
         uint32_t mAlignment;
         uint32_t mAllocationSize;
         uint32_t mCursor;
-        std::unordered_map<HashID, BufferRange> mSubResources;
+        std::unordered_map<HashID, BufferData> mSubResources;
         std::vector<BufferRange> mFreeSubResources;
         uint32_t mMemoryProperties;
     };
