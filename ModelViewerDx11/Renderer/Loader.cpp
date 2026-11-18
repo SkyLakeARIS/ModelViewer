@@ -153,7 +153,6 @@ namespace renderer
         newMesh.IndexRange.StartIndex = newMesh.SubMeshes.front().IndexRange.StartIndex;
         newMesh.IndexRange.Count = totalIndexCount;
 
-        *outModel = new scene::Model();
         (*outModel)->SetMesh(newMesh);
         (*outModel)->SetDescriptorSets(eShader::BasicWithShadow, descriptorSets);
         (*outModel)->SetDescriptorSets(eShader::Shadow, shadowDescriptorSets);

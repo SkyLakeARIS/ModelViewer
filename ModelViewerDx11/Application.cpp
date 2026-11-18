@@ -10,6 +10,7 @@
 #include "Scene/Camera.h"
 #include "Scene/Floor.h"
 #include "Scene/Light.h"
+#include "Scene/Model.h"
 #include "Scene/ObjectManager.h"
 #include "Scene/ObjectBase.h"
 #include "Scene/Sky.h"
@@ -176,7 +177,7 @@ bool Application::initializeScene()
         mWindowHeight);
 
     const int8_t* const modelFilePath = reinterpret_cast<int8_t*>("/AssetData/models/unagi.fbx");
-    scene::ObjectBase* character = nullptr;
+    scene::ObjectBase* character = new scene::Model();
     if(mLoader->Load(modelFilePath, &character) == false)
     {
         return false;
