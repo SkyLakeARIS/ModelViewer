@@ -59,7 +59,7 @@ namespace renderer
         ResourceManager* GetResourceManager() const;
         DescriptorAllocator* GetDescriptorAllocator() const;
         VkDevice GetDevice() const;
-
+        uint32_t GetNowInFlightIndex() const;
     private:
         bool createInstance(const char* const appName);
         bool createSurface(HWND handleWindow, HINSTANCE handleInstance);

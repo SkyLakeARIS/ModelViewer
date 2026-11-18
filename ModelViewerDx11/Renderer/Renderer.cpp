@@ -472,6 +472,11 @@ namespace renderer
         return mDevice;
     }
 
+    uint32_t Renderer::GetNowInFlightIndex() const
+    {
+        return mFrameContext->GetNowInFlightIndex();
+    }
+
     bool Renderer::createInstance(const char* const appName)
     {
         VkResult result = VK_SUCCESS;

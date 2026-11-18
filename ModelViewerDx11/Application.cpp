@@ -40,7 +40,6 @@ Application::Application()
 Application::~Application()
 {
     mVkRenderer->WaitForDevice();
-    mObjectManager->RemoveObjects();
     delete mObjectManager;
     delete mLoader;
     mDirectInput->Release();
