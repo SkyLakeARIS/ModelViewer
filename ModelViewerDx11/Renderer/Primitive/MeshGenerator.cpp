@@ -118,6 +118,8 @@ namespace renderer
         outMesh.MeshHash = util::GetDjb2Hash(virtualFilePath);
         newSubMesh.SubMeshHash = outMesh.MeshHash;
 
+        calcMeshBounds(vertices.data(), vertices.size(), sizeof(VertexP), newSubMesh.MinBound, newSubMesh.MaxBound);
+
         outVertices.resize(vertices.size());
         (void)memcpy(outVertices.data(), vertices.data(), GetVertexStrideSize(outMesh.VertexFormat) * vertices.size());
 
@@ -231,6 +233,7 @@ namespace renderer
         outMesh.MeshHash = util::GetDjb2Hash(virtualFilePath);
         newSubMesh.SubMeshHash = outMesh.MeshHash;
 
+        calcMeshBounds(vertices.get(), numVertices, sizeof(VertexPTN), newSubMesh.MinBound, newSubMesh.MaxBound);
 
         ASSERT(outVertices.empty(), "outVertices 배열은 비어있어야 합니다. size(%d)", outVertices.size());
         ASSERT(outIndices.empty(), "outIndices 배열은 비어있어야 합니다. size(%d)", outIndices.size());
@@ -254,6 +257,8 @@ namespace renderer
             {XMFLOAT3(1.0f, 1.0f, 1.0f), XMFLOAT2(1.0f, 0.0f)},
             {XMFLOAT3(1.0f, -1.0f, 1.0f), XMFLOAT2(1.0f, 1.0f)},
         };
+        constexpr XMFLOAT3 MinBound{ -1.0f, -1.0f, -1.0f };
+        constexpr XMFLOAT3 MaxBound{ 1.0f, 1.0f, 1.0f };
 
         constexpr uint32_t indices[] =
         {
@@ -280,6 +285,9 @@ namespace renderer
         ASSERT(outIndices.empty(), "outIndices 배열은 비어있어야 합니다. size(%d)", outIndices.size());
         outVertices.resize(std::size(vertices));
         outIndices.resize(std::size(indices));
+
+        newSubMesh.MinBound = MinBound;
+        newSubMesh.MaxBound = MaxBound;
 
         (void)memcpy(outVertices.data(), vertices, sizeof(vertices));
         (void)memcpy(outIndices.data(), indices, sizeof(indices));
@@ -378,5 +386,28 @@ namespace renderer
         //outMesh.IndexRange = newSubMesh.IndexRange;
 
         //outMesh.SubMeshes.push_back(std::move(newSubMesh));
+    }
+
+    void MeshGenerator::calcMeshBounds(const void* const vertices, uint32_t count, uint32_t stride, XMFLOAT3& outMinBound, XMFLOAT3& outMaxBound)
+    {
+        XMFLOAT3 minBound{ FLT_MAX, FLT_MAX, FLT_MAX };
+        XMFLOAT3 maxBound{ FLT_MIN, FLT_MIN, FLT_MIN };
+        constexpr XMINT3 ComponentOffset{ 0, 1, 2 };
+        const uint32_t strideOffset = stride / sizeof(float);
+        const float* const cursor = static_cast<const float*>(vertices);
+        for(uint32_t vtxIdx = 0; vtxIdx < count; ++vtxIdx)
+        {
+            const XMFLOAT3 position{ *(cursor + (vtxIdx * strideOffset) + ComponentOffset.x), *(cursor + (vtxIdx * strideOffset) + ComponentOffset.y), *(cursor + (vtxIdx * strideOffset) + ComponentOffset.z) };
+
+            minBound.x = std::min(minBound.x, position.x);
+            minBound.y = std::min(minBound.y, position.y);
+            minBound.z = std::min(minBound.z, position.z);
+
+            maxBound.x = std::max(maxBound.x, position.x);
+            maxBound.y = std::max(maxBound.y, position.y);
+            maxBound.z = std::max(maxBound.z, position.z);
+        }
+        outMinBound = minBound;
+        outMaxBound = maxBound;
     }
 }
