@@ -12,7 +12,7 @@ namespace renderer
 
     FrameContext::FrameContext(const VkDevice& device)
         : mDevice(device)
-        , mInFlightCount(0)
+        , mMaxFrameInFlightCount(0)
         , mNowInFlightIndex(0)
         , mCommonDescriptorSet(nullptr)
     {
@@ -49,7 +49,7 @@ namespace renderer
 
     bool FrameContext::Initialize(DescriptorSet* const commonDescriptorSet, Sampler* const shadowMapSampler)
     {
-        mInFlightCount = VkHelper::GetFrameInFlightCount();
+        mMaxFrameInFlightCount = VkHelper::GetMaxFrameInFlightCount();
 
         VkCommandPoolCreateInfo commandPoolCreateInfo{};
         commandPoolCreateInfo.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
@@ -68,7 +68,7 @@ namespace renderer
         fenceCreateInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
         fenceCreateInfo.flags = VK_FENCE_CREATE_SIGNALED_BIT;
 
-        mInFlights.resize(mInFlightCount);
+        mInFlights.resize(mMaxFrameInFlightCount);
         for (auto& frame : mInFlights)
         {
             VkResult result = vkCreateCommandPool(mDevice, &commandPoolCreateInfo, nullptr, &frame.Pool);
@@ -109,7 +109,7 @@ namespace renderer
 
         std::vector<DescriptorWriteInfo> writeInfos;
         DescriptorLayout::GetLayoutWriteInfos(eLayoutType::Common, writeInfos);
-        for (uint32_t inFlightIndex = 0; inFlightIndex < mInFlightCount; ++inFlightIndex)
+        for (uint32_t inFlightIndex = 0; inFlightIndex < mMaxFrameInFlightCount; ++inFlightIndex)
         {
             for (auto& writeInfo : writeInfos)
             {
@@ -165,7 +165,7 @@ namespace renderer
 
     void FrameContext::CountFrame()
     {
-        mNowInFlightIndex = (mNowInFlightIndex + 1) % mInFlightCount;
+        mNowInFlightIndex = (mNowInFlightIndex + 1) % mMaxFrameInFlightCount;
     }
 
     void FrameContext::UpdateUniformData(const void* const pData, uint32_t count, uint32_t elementSize) const
@@ -220,14 +220,14 @@ namespace renderer
 
     bool FrameContext::createShadowMapResources()
     {
-        mShadowImages.reserve(mInFlightCount);
-        mShadowImageViews.reserve(mInFlightCount);
+        mShadowImages.reserve(mMaxFrameInFlightCount);
+        mShadowImageViews.reserve(mMaxFrameInFlightCount);
         const uint32_t graphicsQueueFamilyIndex = VkHelper::GetGraphicsQueueFamilyIndex();
         const VkFormat shadowImageFormat = VkHelper::GetSupportImageFormat({ VK_FORMAT_D32_SFLOAT , VK_FORMAT_D24_UNORM_S8_UINT, VK_FORMAT_D16_UNORM }, VK_IMAGE_TILING_OPTIMAL, VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT);
         VkHelper::SetShadowImageFormat(shadowImageFormat);
 
         constexpr VkExtent3D SHADOW_IMAGE_EXTENT{ sShadowMapResolution, sShadowMapResolution, 1 };
-        for (uint32_t frame = 0; frame < mInFlightCount; ++frame)
+        for (uint32_t frame = 0; frame < mMaxFrameInFlightCount; ++frame)
         {
             Image* shadowImage = new Image(mDevice);
 

@@ -45,7 +45,7 @@ namespace renderer
         const std::vector<DescriptorInfo>& descriptorInfos = DescriptorLayout::GetDescriptorInfos(layoutType);
         std::vector<VkDescriptorPoolSize> poolSizes;
         poolSizes.reserve(descriptorInfos.size());
-        const uint32_t frameInFlightCount = VkHelper::GetFrameInFlightCount();
+        const uint32_t frameInFlightCount = VkHelper::GetMaxFrameInFlightCount();
         for (const auto& descriptorInfo : descriptorInfos)
         {
             const VkDescriptorPoolSize poolSize{ descriptorInfo.Type, descriptorInfo.Count * frameInFlightCount * sMaxDescriptorSetCount };
@@ -120,7 +120,7 @@ namespace renderer
             }
         }
         uint16_t nowPoolIndex = poolIndexIt->second;
-        const uint32_t inFlightCount = VkHelper::GetFrameInFlightCount();
+        const uint32_t inFlightCount = VkHelper::GetMaxFrameInFlightCount();
         std::vector<VkDescriptorSetLayout> descriptorSetLayouts(inFlightCount, DescriptorLayout::GetDescriptorSetLayout(layoutType));
         VkDescriptorSetAllocateInfo setAllocateInfo{};
         setAllocateInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;

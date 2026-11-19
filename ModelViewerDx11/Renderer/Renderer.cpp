@@ -81,7 +81,7 @@ namespace renderer
     {
         mWindowWidth = width;
         mWindowHeight = height;
-        VkHelper::SetFrameInFlightCount(sFrameInFlightCount);
+        VkHelper::SetMaxFrameInFlightCount(sFrameInFlightCount);
         if(createInstance(appName) == false)
         {
             return false;

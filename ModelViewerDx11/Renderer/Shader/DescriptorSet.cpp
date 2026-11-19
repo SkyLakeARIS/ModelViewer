@@ -26,7 +26,7 @@ namespace renderer
 
     bool DescriptorSet::Create()
     {
-        const uint32_t inFlightCount = VkHelper::GetFrameInFlightCount();
+        const uint32_t inFlightCount = VkHelper::GetMaxFrameInFlightCount();
         mBuffers.reserve(inFlightCount);
         for(uint32_t index = 0; index < inFlightCount; ++index)
         {
@@ -42,7 +42,7 @@ namespace renderer
 
     void DescriptorSet::UpdateDescriptorSet(const std::vector<DescriptorWriteInfo>& writeInfos)
     {
-        const uint32_t inFlightCount = VkHelper::GetFrameInFlightCount();
+        const uint32_t inFlightCount = VkHelper::GetMaxFrameInFlightCount();
         for(uint32_t inFlightIndex = 0; inFlightIndex < inFlightCount; ++inFlightIndex)
         {
             UpdateDescriptorSet(writeInfos, inFlightIndex);

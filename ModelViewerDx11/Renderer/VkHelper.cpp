@@ -7,7 +7,7 @@ namespace renderer
     uint32_t VkHelper::sTransferQueueFamilyIndex = UINT32_MAX;
     VkPhysicalDeviceMemoryProperties VkHelper::sDeviceMemoryProperties = {};
     bool VkHelper::sbSupportStagingUpload = false;
-    uint32_t VkHelper::sFrameInFlightCount = 0;
+    uint32_t VkHelper::sMaxFrameInFlightCount = 0;
     VkPhysicalDevice VkHelper::sPhysicalDevice = {};
     VkFormat VkHelper::sSwapchainImageFormat = {};
     VkFormat VkHelper::sDepthStencilImageFormat = {};
@@ -65,9 +65,9 @@ namespace renderer
         return ((((value) + (alignment) - 1) / (alignment)) * (alignment));
     }
 
-    void VkHelper::SetFrameInFlightCount(uint32_t inFlightCount)
+    void VkHelper::SetMaxFrameInFlightCount(uint32_t maxInFlightCount)
     {
-        sFrameInFlightCount = inFlightCount;
+        sMaxFrameInFlightCount = maxInFlightCount;
     }
 
     void VkHelper::SetQueueFamilyIndices(uint32_t graphics, uint32_t transfer)
@@ -106,9 +106,9 @@ namespace renderer
         sShadowImageFormat = format;
     }
 
-    uint32_t VkHelper::GetFrameInFlightCount()
+    uint32_t VkHelper::GetMaxFrameInFlightCount()
     {
-        return sFrameInFlightCount;
+        return sMaxFrameInFlightCount;
     }
 
     uint32_t VkHelper::GetGraphicsQueueFamilyIndex()

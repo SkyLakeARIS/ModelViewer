@@ -12,7 +12,7 @@ namespace scene
         , mResourceManager(renderer->GetResourceManager())
         , mDescriptorAllocator(renderer->GetDescriptorAllocator())
     {
-        mPendingObjects.resize(renderer::VkHelper::GetFrameInFlightCount());
+        mPendingObjects.resize(renderer::VkHelper::GetMaxFrameInFlightCount());
         for (auto& pendingList : mPendingObjects)
         {
             pendingList.reserve(8);

@@ -50,7 +50,7 @@ namespace renderer
         static const uint32_t sShadowMapResolution;
     private:
         VkDevice mDevice;
-        uint32_t mInFlightCount;
+        uint32_t mMaxFrameInFlightCount;
         std::vector<FrameData> mInFlights;
         uint32_t mNowInFlightIndex;
         DescriptorSet* mCommonDescriptorSet;
