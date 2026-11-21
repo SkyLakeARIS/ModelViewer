@@ -9,8 +9,6 @@ namespace scene
 {
     ObjectManager::ObjectManager(renderer::Renderer* const renderer)
         : mRenderer(renderer)
-        , mResourceManager(renderer->GetResourceManager())
-        , mDescriptorAllocator(renderer->GetDescriptorAllocator())
     {
         mPendingObjects.resize(renderer::VkHelper::GetMaxFrameInFlightCount());
         for (auto& pendingList : mPendingObjects)
@@ -52,7 +50,6 @@ namespace scene
         mPendingObjects.clear();
         std::vector <std::vector<ObjectBase*>>().swap(mPendingObjects);
 
-        mResourceManager = nullptr;
     }
 
     void ObjectManager::UpdateObjects(const UpdateParam& updateInfo) const
@@ -88,6 +85,8 @@ namespace scene
 
     void ObjectManager::RemoveObjects()
     {
+        renderer::ResourceManager* const resourceManager = mRenderer->GetResourceManager();
+        renderer::DescriptorAllocator* const descriptorAllocator = mRenderer->GetDescriptorAllocator();
         const uint32_t nowInFlightIndex = mRenderer->GetNowInFlightIndex();
         for (const auto& pendingObjects : mPendingObjects[nowInFlightIndex])
         {
@@ -96,7 +95,7 @@ namespace scene
             {
                 for (const auto& descriptorSet : descriptorSetIt.second)
                 {
-                    mDescriptorAllocator->ReleaseSet(descriptorSet);
+                    descriptorAllocator->ReleaseSet(descriptorSet);
                 }
             }
 
@@ -105,22 +104,22 @@ namespace scene
             {
                 for (const auto& pipelineIt : subMesh.Pipelines)
                 {
-                    mResourceManager->RemovePipeline(pipelineIt.second);
+                    resourceManager->RemovePipeline(pipelineIt.second);
                 }
                 for (uint32_t tex = 0; tex < static_cast<EnumInt>(renderer::eTextureType::TextureTypeCount); ++tex)
                 {
                     if (subMesh.Material.TextureHashes[tex] > 0)
                     {
-                        mResourceManager->RemoveTexture(subMesh.Material.TextureHashes[tex]);
+                        resourceManager->RemoveTexture(subMesh.Material.TextureHashes[tex]);
                     }
                 }
                 if (subMesh.VertexRange.Count)
                 {
-                    mResourceManager->RemoveBufferData(subMesh.SubMeshHash, true);
+                    resourceManager->RemoveBufferData(subMesh.SubMeshHash, true);
                 }
                 if (subMesh.IndexRange.Count)
                 {
-                    mResourceManager->RemoveBufferData(subMesh.SubMeshHash, false);
+                    resourceManager->RemoveBufferData(subMesh.SubMeshHash, false);
                 }
             }
         }
@@ -131,7 +130,8 @@ namespace scene
     void ObjectManager::removeObjects()
     {
         AddPendingObjects();
-
+        renderer::ResourceManager* const resourceManager = mRenderer->GetResourceManager();
+        renderer::DescriptorAllocator* const descriptorAllocator = mRenderer->GetDescriptorAllocator();
         for(auto& pendingObjects : mPendingObjects)
         {
             for(const auto& object : pendingObjects)
@@ -141,7 +141,7 @@ namespace scene
                 {
                     for(const auto& descriptorSet : descriptorSetIt.second)
                     {
-                        mDescriptorAllocator->ReleaseSet(descriptorSet);
+                        descriptorAllocator->ReleaseSet(descriptorSet);
                     }
                 }
 
@@ -150,22 +150,22 @@ namespace scene
                 {
                     for(const auto& pipelineIt : subMesh.Pipelines)
                     {
-                        mResourceManager->RemovePipeline(pipelineIt.second);
+                        resourceManager->RemovePipeline(pipelineIt.second);
                     }
                     for(uint32_t tex = 0; tex < static_cast<EnumInt>(renderer::eTextureType::TextureTypeCount); ++tex)
                     {
                         if(subMesh.Material.TextureHashes[tex] > 0)
                         {
-                            mResourceManager->RemoveTexture(subMesh.Material.TextureHashes[tex]);
+                            resourceManager->RemoveTexture(subMesh.Material.TextureHashes[tex]);
                         }
                     }
                     if (subMesh.VertexRange.Count)
                     {
-                        mResourceManager->RemoveBufferData(subMesh.SubMeshHash, true);
+                        resourceManager->RemoveBufferData(subMesh.SubMeshHash, true);
                     }
                     if (subMesh.IndexRange.Count)
                     {
-                        mResourceManager->RemoveBufferData(subMesh.SubMeshHash, false);
+                        resourceManager->RemoveBufferData(subMesh.SubMeshHash, false);
                     }
                 }
             }

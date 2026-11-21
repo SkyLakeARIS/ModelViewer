@@ -32,7 +32,5 @@ namespace scene
         std::vector<ObjectBase*> mFreeObjects;
         std::vector<std::vector<ObjectBase*>> mPendingObjects;
         renderer::Renderer* mRenderer;
-        renderer::ResourceManager* mResourceManager;
-        renderer::DescriptorAllocator* mDescriptorAllocator;
     };
 }
