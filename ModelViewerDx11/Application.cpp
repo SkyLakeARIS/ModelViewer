@@ -139,6 +139,7 @@ void Application::Run()
 
 
         mVkRenderer->WaitForLastFrame();
+        mObjectManager->RemovePendingObjects();
         mVkRenderer->BeginRender();
 
         processInput(deltaTime);

@@ -120,24 +120,29 @@ namespace scene
         mObjects.push_back(object);
     }
 
-    void ObjectManager::AddPendingObjects()
+    void ObjectManager::RemoveObject(uint32_t id)
     {
         const uint32_t nowInFlightIndex = mRenderer->GetNowInFlightIndex();
-        for (const auto& object : mObjects)
+        for (auto& object : mObjects)
         {
-            mPendingObjects[nowInFlightIndex].push_back(object);
+            if(object->GetID() == id)
+            {
+                mPendingObjects[nowInFlightIndex].push_back(object);
+                object = mObjects.back();
+                mObjects.pop_back();
+                break;
+            }
         }
-        mObjects.clear();
     }
 
-    void ObjectManager::RemoveObjects()
+    void ObjectManager::RemovePendingObjects()
     {
         renderer::ResourceManager* const resourceManager = mRenderer->GetResourceManager();
         renderer::DescriptorAllocator* const descriptorAllocator = mRenderer->GetDescriptorAllocator();
         const uint32_t nowInFlightIndex = mRenderer->GetNowInFlightIndex();
-        for (const auto& pendingObjects : mPendingObjects[nowInFlightIndex])
+        for (auto& object : mPendingObjects[nowInFlightIndex])
         {
-            const auto& descriptorSets = pendingObjects->GetDescriptorSets();
+            const auto& descriptorSets = object->GetDescriptorSets();
             for (const auto& descriptorSetIt : descriptorSets)
             {
                 for (const auto& descriptorSet : descriptorSetIt.second)
@@ -146,7 +151,7 @@ namespace scene
                 }
             }
 
-            const renderer::Mesh& mesh = pendingObjects->GetMesh();
+            const renderer::Mesh& mesh = object->GetMesh();
             for (const auto& subMesh : mesh.SubMeshes)
             {
                 for (const auto& pipelineIt : subMesh.Pipelines)
@@ -233,7 +238,9 @@ namespace scene
 
     void ObjectManager::removeObjects()
     {
-        AddPendingObjects();
+        mPendingObjects[0].insert(mPendingObjects[0].end(), mObjects.begin(), mObjects.end());
+        mObjects.clear();
+
         renderer::ResourceManager* const resourceManager = mRenderer->GetResourceManager();
         renderer::DescriptorAllocator* const descriptorAllocator = mRenderer->GetDescriptorAllocator();
         for(auto& pendingObjects : mPendingObjects)

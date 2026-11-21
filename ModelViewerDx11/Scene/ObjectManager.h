@@ -24,8 +24,8 @@ namespace scene
 
         void CreateObject(ObjectBase** const outObject, eObjectType type);
         void AddObject(ObjectBase* const object);
-        void AddPendingObjects();
-        void RemoveObjects();
+        void RemoveObject(uint32_t id);
+        void RemovePendingObjects();
 
         void PickObject(const XMINT2& pickPoint, const XMINT2& resolution, const XMFLOAT3& cameraPosition, const XMMATRIX& viewProjMatrixInv, uint32_t& outObjectId);
     private:
