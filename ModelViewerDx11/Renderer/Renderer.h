@@ -15,7 +15,7 @@ namespace renderer
     {
     private:
         // MEMO: Pool-Buffer = 1:1, 더블버퍼링
-        static constexpr uint8_t sFrameInFlightCount = 2;
+        static constexpr uint8_t sMaxFrameInFlightCount = 2;
     public:
 
         // Texture
