@@ -16,14 +16,12 @@ namespace scene
     {
         if(bShadowPass == false)
         {
-            const XMMATRIX matTranslate = XMMatrixTranslation(mPosition.x, mPosition.y, mPosition.z);
-            const XMMATRIX matWorld = XMMatrixTranspose(mWorldMatrix * matTranslate);
 
             const auto& descriptorSetIt = mDescriptorSets.find(renderer::eShader::Texture);
             auto descriptorSet = descriptorSetIt->second.begin();
             for (const auto& subMesh : mMesh.SubMeshes)
             {
-                renderer::PushConstantBlock pushConstantBlock{ matWorld, subMesh.Material.PhongFactors };
+                renderer::PushConstantBlock pushConstantBlock{ XMMatrixTranspose(mWorldMatrix), subMesh.Material.PhongFactors };
                 renderer.UploadPushConstant(pushConstantBlock, renderer::eShader::Texture);
                 const auto& pipelineIt = subMesh.Pipelines.find(renderer::eRenderPass::Main);
                 renderer.BindPipeline(pipelineIt->second);
@@ -37,11 +35,14 @@ namespace scene
     void Billboard::Update(const UpdateParam& updateInfo)
     {
         // row major
-        (void)memcpy(&mWorldMatrix.r[0].m128_f32, &updateInfo.CameraViewMatrix->r[0].m128_f32, sizeof(XMFLOAT3));
-        (void)memcpy(&mWorldMatrix.r[1].m128_f32, &updateInfo.CameraViewMatrix->r[1].m128_f32, sizeof(XMFLOAT3));
-        (void)memcpy(&mWorldMatrix.r[2].m128_f32, &updateInfo.CameraViewMatrix->r[2].m128_f32, sizeof(XMFLOAT3));
+        XMMATRIX matWorld = XMMatrixIdentity();
+        (void)memcpy(&matWorld.r[0].m128_f32, &updateInfo.CameraViewMatrix->r[0].m128_f32, sizeof(XMFLOAT3));
+        (void)memcpy(&matWorld.r[1].m128_f32, &updateInfo.CameraViewMatrix->r[1].m128_f32, sizeof(XMFLOAT3));
+        (void)memcpy(&matWorld.r[2].m128_f32, &updateInfo.CameraViewMatrix->r[2].m128_f32, sizeof(XMFLOAT3));
 
         XMVECTOR determinant;
-        mWorldMatrix = XMMatrixInverse(&determinant, mWorldMatrix);
+        matWorld = XMMatrixInverse(&determinant, matWorld);
+
+        mWorldMatrix = matWorld * XMMatrixTranslation(mPosition.x, mPosition.y, mPosition.z);
     }
 }

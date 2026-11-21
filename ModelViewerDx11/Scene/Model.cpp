@@ -13,7 +13,7 @@ namespace scene
         auto descriptorSet = descriptorSetIt->second.begin();
         for (const auto& subMesh : mMesh.SubMeshes)
         {
-            renderer::PushConstantBlock pushConstantBlock{ mWorldMatrix, subMesh.Material.PhongFactors };
+            renderer::PushConstantBlock pushConstantBlock{ XMMatrixTranspose(mWorldMatrix), subMesh.Material.PhongFactors };
             renderer.UploadPushConstant(pushConstantBlock, shaderType);
             const auto& pipelineIt = subMesh.Pipelines.find(renderPass);
             renderer.BindPipeline(pipelineIt->second);
@@ -28,8 +28,7 @@ namespace scene
 
     void Model::Update(const UpdateParam& updateInfo)
     {
-        // MEMO: 전치 안 해도 되지만, 나중에 필요해질 테니 까먹지 않도록 미리 구성해둠.
-        mWorldMatrix = XMMatrixTranspose(XMMatrixIdentity());
+        mWorldMatrix = XMMatrixIdentity();
     }
 
 }

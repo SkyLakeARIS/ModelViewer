@@ -12,7 +12,7 @@ namespace scene
             auto descriptorSet = descriptorSetIt->second.begin();
             for (const auto& subMesh : mMesh.SubMeshes)
             {
-                renderer::PushConstantBlock pushConstantBlock{ mWorldMatrix, subMesh.Material.PhongFactors };
+                renderer::PushConstantBlock pushConstantBlock{ XMMatrixTranspose(mWorldMatrix), subMesh.Material.PhongFactors };
                 renderer.UploadPushConstant(pushConstantBlock, renderer::eShader::Skybox);
                 const auto& pipelineIt = subMesh.Pipelines.find(renderer::eRenderPass::Main);
                 renderer.BindPipeline(pipelineIt->second);
@@ -30,6 +30,6 @@ namespace scene
         const XMMATRIX matScale = XMMatrixScaling(SKY_SCALE_SIZE, SKY_SCALE_SIZE, SKY_SCALE_SIZE);
         const XMMATRIX matTranslate = XMMatrixTranslation(updateInfo.CameraPosition->x, updateInfo.CameraPosition->y, updateInfo.CameraPosition->z);
 
-        mWorldMatrix = XMMatrixTranspose(matScale * matTranslate);
+        mWorldMatrix = matScale * matTranslate;
     }
 }
