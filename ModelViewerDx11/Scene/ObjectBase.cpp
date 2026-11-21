@@ -4,7 +4,9 @@
 namespace scene
 {
     ObjectBase::ObjectBase()
-        : mMesh()
+        : mType()
+        , mID(0)
+        , mMesh()
         , mWorldMatrix(XMMatrixIdentity())
         , mPosition()
     {
@@ -67,6 +69,28 @@ namespace scene
         XMFLOAT3 centerPosition;
         XMStoreFloat3(&centerPosition, mid);
         return centerPosition;
+    }
+
+    void ObjectBase::GetBoundingBox(uint32_t subMeshIndex, XMFLOAT3& outMin, XMFLOAT3& outMax) const
+    {
+        ASSERT(subMeshIndex < mMesh.SubMeshes.size(), "올바르지 않은 SubMesh 접근 입니다. tried(%u), SubMeshCount(%u)", subMeshIndex, mMesh.SubMeshes.size());
+        outMin = mMesh.SubMeshes[subMeshIndex].MinBound;
+        outMax = mMesh.SubMeshes[subMeshIndex].MaxBound;
+    }
+
+    uint32_t ObjectBase::GetID() const
+    {
+        return mID;
+    }
+
+    const XMMATRIX& ObjectBase::GetWorldMatrix() const
+    {
+        return mWorldMatrix;
+    }
+
+    eObjectType ObjectBase::GetObjectType() const
+    {
+        return mType;
     }
 
     const std::unordered_map<renderer::eShader, std::vector<renderer::DescriptorSet*>>& ObjectBase::GetDescriptorSets() const

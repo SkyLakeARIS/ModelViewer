@@ -60,6 +60,7 @@ namespace renderer
         DescriptorAllocator* GetDescriptorAllocator() const;
         VkDevice GetDevice() const;
         uint32_t GetNowInFlightIndex() const;
+        XMINT2 GetSwapchainExtent() const;
     private:
         bool createInstance(const char* const appName);
         bool createSurface(HWND handleWindow, HINSTANCE handleInstance);

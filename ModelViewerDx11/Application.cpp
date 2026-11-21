@@ -178,7 +178,8 @@ bool Application::initializeScene()
         mWindowHeight);
 
     const int8_t* const modelFilePath = reinterpret_cast<int8_t*>("/AssetData/models/unagi.fbx");
-    scene::ObjectBase* character = new scene::Model();
+    scene::ObjectBase* character = nullptr;
+    mObjectManager->CreateObject(&character, scene::eObjectType::Model);
     if(mLoader->Load(modelFilePath, &character) == false)
     {
         return false;
@@ -186,7 +187,8 @@ bool Application::initializeScene()
     mObjectManager->AddObject(character);
     mCamera->ChangeFocus(character->GetCenterPoint(0));
 
-    scene::ObjectBase* skybox = new scene::Sky();
+    scene::ObjectBase* skybox = nullptr;
+    mObjectManager->CreateObject(&skybox, scene::eObjectType::Sky);
     if(mLoader->LoadSkybox(skybox) == false)
     {
         return false;
@@ -202,7 +204,8 @@ bool Application::initializeScene()
     mLight = new scene::Light(lightPosition, lightDir, XMFLOAT3(1.0f, 1.0f, 1.0f), 0.1f, 500.0f);
     mLight->Update();
 
-    scene::ObjectBase* lightIcon = new scene::Billboard();
+    scene::ObjectBase* lightIcon = nullptr;
+    mObjectManager->CreateObject(&lightIcon, scene::eObjectType::Billboard);
     if (mLoader->LoadBillboard(lightIcon) == false)
     {
         return false;
@@ -211,7 +214,8 @@ bool Application::initializeScene()
 
     lightIcon->SetPosition(lightPosition);
 
-    scene::ObjectBase* floor = new scene::Floor();
+    scene::ObjectBase* floor = nullptr;
+    mObjectManager->CreateObject(&floor, scene::eObjectType::Floor);
     if (mLoader->LoadFloor(floor) == false)
     {
         return false;
@@ -243,8 +247,7 @@ void Application::processInput(double deltaTime)
     if (bLmbPressed && gKeyboard[DIK_LALT] & 0x80)
     {
         mDirectInput->GetMousePosition(mPickPoint.x, mPickPoint.y);
-        mbPickingEnabled = true;
-        mbPickingEnabled = true;
+        mbPickingEnabled = mPickPoint.x >= 0 && mPickPoint.y >= 0;
     }
 
     if (!(mDirectInput->GetControlMode() & static_cast<uint32_t>(core::eControlFlags::KEYBOARD_MOVEMENT_MODE)))
@@ -339,6 +342,14 @@ void Application::updateScene()
         &cameraViewMatrix,
     };
     mObjectManager->UpdateObjects(updateParam);
+
+    if(mbPickingEnabled)
+    {
+        const XMINT2 resolution = mVkRenderer->GetSwapchainExtent();
+        uint32_t objectId = 0;
+        mObjectManager->PickObject(mPickPoint, resolution, mCamera->GetEye(), mCamera->GetViewProjectionMatrixInverse(), objectId);
+        mbPickingEnabled = false;
+    }
 }
 
 void Application::renderScene()

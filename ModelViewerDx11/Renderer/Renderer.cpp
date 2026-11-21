@@ -477,6 +477,11 @@ namespace renderer
         return mFrameContext->GetNowInFlightIndex();
     }
 
+    XMINT2 Renderer::GetSwapchainExtent() const
+    {
+        return XMINT2(mSwapChainExtent.width, mSwapChainExtent.height);
+    }
+
     bool Renderer::createInstance(const char* const appName)
     {
         VkResult result = VK_SUCCESS;
