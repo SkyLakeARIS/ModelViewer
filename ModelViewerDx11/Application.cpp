@@ -22,6 +22,8 @@ Application::Application()
     : mWindowWidth(1280)
     , mWindowHeight(720)
     , mAppFrameRate(120)
+    , mPickPoint()
+    , mbPickingEnabled(false)
     , mWindow(nullptr)
     , mNdcMeshDeferred{}
     , mLoader(nullptr)
@@ -228,14 +230,22 @@ bool Application::initializeManagers()
 
 void Application::processInput(double deltaTime)
 {
-
-    mDirectInput->UpdateInput();
+    bool bLmbPressed = false;
+    bool bRmbPressed = false;
+    mDirectInput->UpdateInput(bLmbPressed, bRmbPressed);
 
     /*
      *  direct input ver
      */
 
     const unsigned char* gKeyboard = mDirectInput->GetKeyboardPress();
+
+    if (bLmbPressed && gKeyboard[DIK_LALT] & 0x80)
+    {
+        mDirectInput->GetMousePosition(mPickPoint.x, mPickPoint.y);
+        mbPickingEnabled = true;
+        mbPickingEnabled = true;
+    }
 
     if (!(mDirectInput->GetControlMode() & static_cast<uint32_t>(core::eControlFlags::KEYBOARD_MOVEMENT_MODE)))
     {

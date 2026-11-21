@@ -48,6 +48,8 @@ private:
     int16_t mWindowWidth;
     int16_t mWindowHeight;
     int16_t mAppFrameRate;
+    XMINT2 mPickPoint;
+    bool mbPickingEnabled;
 
     Window* mWindow;
     renderer::Mesh mNdcMeshDeferred;

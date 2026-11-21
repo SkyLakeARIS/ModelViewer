@@ -117,7 +117,7 @@ namespace core
         mScreenHeight = newHeight;
     }
 
-    HRESULT DirectInput::UpdateInput()
+    HRESULT DirectInput::UpdateInput(bool& bLmbPressed, bool& bRmbPressed)
     {
         //
         // keyboard
@@ -164,6 +164,27 @@ namespace core
         //
         // mouse
         //
+        result = mMouseInput->GetDeviceState(sizeof(mMouseState), &mMouseState);
+        if (FAILED(result))
+        {
+            if (result | (DIERR_INPUTLOST | DIERR_NOTACQUIRED))
+            {
+                mMouseInput->Acquire();
+
+            }
+            else
+            {
+                return E_FAIL;
+            }
+        }
+
+        mMouseX = static_cast<int32_t>(mMouseState.lX);
+        mMouseY = static_cast<int32_t>(mMouseState.lY);
+        bLmbPressed = (mPrevMouseState[static_cast<EnumInt>(eMouseButton::Left)] & 0x80) && !mMouseState.rgbButtons[static_cast<EnumInt>(eMouseButton::Left)];
+        bRmbPressed = (mPrevMouseState[static_cast<EnumInt>(eMouseButton::Right)] & 0x80) && !mMouseState.rgbButtons[static_cast<EnumInt>(eMouseButton::Right)];
+
+        mPrevMouseState[static_cast<EnumInt>(eMouseButton::Left)] = mMouseState.rgbButtons[static_cast<EnumInt>(eMouseButton::Left)];
+        mPrevMouseState[static_cast<EnumInt>(eMouseButton::Right)] = mMouseState.rgbButtons[static_cast<EnumInt>(eMouseButton::Right)];
      /*   result = mMouseInput->GetDeviceState(sizeof(mMouseState), &mMouseState);
         if (FAILED(result))
         {
@@ -224,8 +245,18 @@ namespace core
 
     void DirectInput::GetMousePosition(int& mouseX, int& mouseY) const
     {
-        mouseX = mMouseX;
-        mouseY = mMouseY;
+        POINT pos{};
+        GetCursorPos(&pos);
+        if(ScreenToClient(mhWnd, &pos))
+        {
+            mouseX = static_cast<int32_t>(pos.x);
+            mouseY = static_cast<int32_t>(pos.y);
+        }
+        else
+        {
+            mouseX = -1;
+            mouseY = -1;
+        }
     }
 
     void DirectInput::GetMouseDeltaPosition(int& deltaX, int& deltaY) const
@@ -237,21 +268,8 @@ namespace core
             return;
         }
 
-        HRESULT result = mMouseInput->GetDeviceState(sizeof(mMouseState), (LPVOID)&mMouseState);
-        if (FAILED(result))
-        {
-            if (result | (DIERR_INPUTLOST | DIERR_NOTACQUIRED))
-            {
-                mMouseInput->Acquire();
-
-            }
-            else
-            {
-                return;
-            }
-        }
-        deltaX = mMouseState.lX;
-        deltaY = mMouseState.lY;
+        deltaX = mMouseX;
+        deltaY = mMouseY;
     }
 
     const unsigned char* DirectInput::GetKeyboardPress() const
