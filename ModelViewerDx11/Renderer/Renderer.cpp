@@ -485,14 +485,12 @@ namespace renderer
     bool Renderer::createInstance(const char* const appName)
     {
         VkResult result = VK_SUCCESS;
-        constexpr const char* const RequiredLayers[] =
-        {
+        std::vector<const char*> requiredLayers;
 #ifdef _DEBUG
-            "VK_LAYER_KHRONOS_validation",
+        requiredLayers.push_back("VK_LAYER_KHRONOS_validation");
 #endif
-        };
 
-        std::vector<const char*> instanceLayers(std::begin(RequiredLayers), std::end(RequiredLayers));
+        std::vector<const char*> instanceLayers(requiredLayers.begin(), requiredLayers.end());
         instanceLayers.push_back(nullptr);
 
         std::vector<VkExtensionProperties> extensions;
@@ -535,8 +533,8 @@ namespace renderer
         createInfo.pApplicationInfo = &appInfo;
         createInfo.enabledExtensionCount = requiredExtensionNames.size();
         createInfo.ppEnabledExtensionNames = requiredExtensionNames.data();
-        createInfo.enabledLayerCount = std::size(RequiredLayers);
-        createInfo.ppEnabledLayerNames = RequiredLayers;
+        createInfo.enabledLayerCount = requiredLayers.size();
+        createInfo.ppEnabledLayerNames = requiredLayers.data();
 
         result = vkCreateInstance(&createInfo, nullptr, &mVkInstance);
         if (result != VK_SUCCESS)

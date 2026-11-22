@@ -178,7 +178,7 @@ bool Application::initializeScene()
         mWindowWidth,
         mWindowHeight);
 
-    const int8_t* const modelFilePath = reinterpret_cast<int8_t*>("/AssetData/models/unagi.fbx");
+    const int8_t* const modelFilePath = reinterpret_cast<const int8_t*>("/AssetData/models/unagi.fbx");
     scene::ObjectBase* character = nullptr;
     mObjectManager->CreateObject(&character, scene::eObjectType::Model);
     if(mLoader->Load(modelFilePath, &character) == false)
