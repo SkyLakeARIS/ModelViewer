@@ -6,14 +6,10 @@
 #include "Renderer/Loader.h"
 #include "Renderer/Renderer.h"
 #include "Renderer/Importer/ModelImporter.h"
-#include "Scene/Billboard.h"
 #include "Scene/Camera.h"
-#include "Scene/Floor.h"
 #include "Scene/Light.h"
-#include "Scene/Model.h"
 #include "Scene/ObjectManager.h"
 #include "Scene/ObjectBase.h"
-#include "Scene/Sky.h"
 #include "Util/Macro.h"
 
 
