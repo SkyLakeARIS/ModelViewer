@@ -32,6 +32,7 @@ namespace renderer
         ~Renderer();
 
         bool initializeWithVulkan(HWND handleWindow, HINSTANCE handleInstance, int16_t width, int16_t height, const char* const appName);
+        bool initializeImGuiWithVulkan(HWND handleWindow);
         void UpdateScene(const PerFrameUniformBlock& uniformBlock);
         void RenderScene();
         void DrawIndexed(uint32_t indexCount, uint32_t vertexOffset, uint32_t indexOffset);
@@ -43,6 +44,8 @@ namespace renderer
         void EndShadowPass();
         void BeginMainPass();
         void EndMainPass();
+        void BeginUiPass();
+        void EndUiPass();
 
         void SubmitCommands() const;
         void Present() const;
@@ -103,6 +106,7 @@ namespace renderer
         //
         VkCommandBuffer mCommandBufferTransfer;
         VkCommandPool mCommandPoolTransfer;
-
+        // imgui
+        VkDescriptorPool mDescriptorPoolImGUI;
     };
 }

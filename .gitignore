@@ -429,3 +429,5 @@ $RECYCLE.BIN/
 *.spv
 *.asm
 # End of https://www.toptal.com/developers/gitignore/api/csharp,windows
+
+imgui.ini

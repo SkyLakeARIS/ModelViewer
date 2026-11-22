@@ -1,7 +1,8 @@
 #include "Window.h"
 #include "ModelViewerDx11.h"
-
+#include "imgui_impl_win32.h"
 LRESULT CALLBACK    WndProc(HWND, UINT, WPARAM, LPARAM);
+extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
 Window::Window(HINSTANCE hInstance)
     : mHandleWindow(nullptr)
@@ -83,6 +84,11 @@ const char* Window::GetAppNameA() const
 
 LRESULT Window::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
+    if (ImGui_ImplWin32_WndProcHandler(hWnd, message, wParam, lParam))
+    {
+        return true;
+    }
+
     switch (message)
     {
     case WM_DESTROY:

@@ -3,6 +3,8 @@
 #include "Window.h"
 #include "Core/Input.h"
 #include "Core/Timer.h"
+#include "imgui_impl_vulkan.h"
+#include "imgui_impl_win32.h"
 #include "Renderer/Loader.h"
 #include "Renderer/Renderer.h"
 #include "Renderer/Importer/ModelImporter.h"
@@ -74,6 +76,11 @@ bool Application::InitializeWithWindows(HINSTANCE hInstance, HINSTANCE hPrevInst
     if (!(mVkRenderer->initializeWithVulkan(handleWindow, hInstance, mWindowWidth, mWindowHeight, mWindow->GetAppNameA())))
     {
         ASSERT(false, "Fail to initialize shaders");
+        return false;
+    }
+
+    if (mVkRenderer->initializeImGuiWithVulkan(mWindow->GetHandle()) == false)
+    {
         return false;
     }
 
@@ -157,6 +164,7 @@ void Application::Run()
             OutputDebugString(std::to_wstring(frameCount).c_str());
             OutputDebugString(L"\n");
             lastFPSTime += 1000.0;
+            mAppFPS = frameCount;
             frameCount = 0;
         }
     }
@@ -240,6 +248,14 @@ void Application::processInput(double deltaTime)
      */
 
     const unsigned char* gKeyboard = mDirectInput->GetKeyboardPress();
+
+    if(gKeyboard[DIK_LALT] & 0x80)
+    {
+        if (ImGui::GetIO().WantCaptureKeyboard || ImGui::GetIO().WantCaptureMouse)
+        {
+            return;
+        }
+    }
 
     if (bLmbPressed && gKeyboard[DIK_LALT] & 0x80)
     {
@@ -359,4 +375,11 @@ void Application::renderScene()
     mVkRenderer->BeginMainPass();
     mObjectManager->SubmitCommands(*mVkRenderer, false);
     mVkRenderer->EndMainPass();
+
+    mVkRenderer->BeginUiPass();
+    ImGui::Begin("FpsCounter");
+    ImGui::Text("FPS(%hd)", mAppFPS);
+    ImGui::End();
+
+    mVkRenderer->EndUiPass();
 }

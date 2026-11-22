@@ -1,5 +1,8 @@
 #include "Renderer.h"
 #include <algorithm>
+#include "imgui.h"
+#include "imgui_impl_vulkan.h"
+#include "imgui_impl_win32.h"
 #include "Shader/DescriptorSet.h"
 #include "FrameContext.h"
 #include "Uploader.h"
@@ -13,6 +16,14 @@
 
 namespace renderer
 {
+    void ImGuiErrorCallback(const VkResult err)
+    {
+        if (err < 0)
+        {
+            ASSERT(false, "ImGui backend 에러(vulkan). result(%d)", err);
+        }
+    }
+
     Renderer::Renderer()
         : mWindowHeight(0)
         , mWindowWidth(0)
@@ -34,11 +45,27 @@ namespace renderer
         , mDescriptorAllocator(nullptr)
         , mCommandBufferTransfer(nullptr)
         , mCommandPoolTransfer(nullptr)
+        , mDescriptorPoolImGUI(nullptr)
     {
     }
 
     Renderer::~Renderer()
     {
+        if(ImGui::GetCurrentContext())
+        {
+            if (ImGui::GetIO().BackendRendererUserData)
+            {
+                ImGui_ImplVulkan_Shutdown();
+            }
+            if (ImGui::GetIO().BackendPlatformUserData)
+            {
+                ImGui_ImplWin32_Shutdown();
+            }
+            ImGui::DestroyContext();
+
+            vkDestroyDescriptorPool(mDevice, mDescriptorPoolImGUI, nullptr);
+        }
+
         Uploader::Release();
 
         delete mResourceManager;
@@ -183,6 +210,61 @@ namespace renderer
             return false;
         }
 
+        return true;
+    }
+
+    bool Renderer::initializeImGuiWithVulkan(HWND handleWindow)
+    {
+        constexpr VkDescriptorPoolSize poolSizes[] =
+        {
+            { VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, IMGUI_IMPL_VULKAN_MINIMUM_SAMPLED_IMAGE_POOL_SIZE },
+            { VK_DESCRIPTOR_TYPE_SAMPLER, IMGUI_IMPL_VULKAN_MINIMUM_SAMPLER_POOL_SIZE },
+        };
+        VkDescriptorPoolCreateInfo descriptorPoolCreateInfo = {};
+        descriptorPoolCreateInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+        descriptorPoolCreateInfo.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;
+        descriptorPoolCreateInfo.maxSets = 0;
+        for (const VkDescriptorPoolSize& poolSize : poolSizes)
+        {
+            descriptorPoolCreateInfo.maxSets += poolSize.descriptorCount;
+        }
+        descriptorPoolCreateInfo.poolSizeCount = static_cast<uint32_t>(std::size(poolSizes));
+        descriptorPoolCreateInfo.pPoolSizes = poolSizes;
+        const VkResult result = vkCreateDescriptorPool(mDevice, &descriptorPoolCreateInfo, nullptr, &mDescriptorPoolImGUI);
+        if (result != VK_SUCCESS)
+        {
+            ASSERT(false, "ImGui 초기화 실패 - DescriptorPool 생성 실패 result(%d)", result);
+            return false;
+        }
+
+        ImGui::CreateContext();
+        ImGuiIO& imGuiIo = ImGui::GetIO();
+        imGuiIo.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+
+        if(ImGui_ImplWin32_Init(handleWindow) == false)
+        {
+            return false;
+        }
+        ImGui_ImplVulkan_InitInfo initInfo = {};
+        initInfo.ApiVersion =VkHelper::GetApiVersion();
+        initInfo.Instance = mVkInstance;
+        initInfo.PhysicalDevice = mPhysicalDevice;
+        initInfo.Device = mDevice;
+        initInfo.QueueFamily = mGraphicsQueueIndex;
+        initInfo.Queue = mQueue;
+        initInfo.PipelineCache = nullptr;
+        initInfo.DescriptorPool = mDescriptorPoolImGUI;
+        initInfo.MinImageCount = VkHelper::GetMaxFrameInFlightCount();
+        initInfo.ImageCount = VkHelper::GetMaxFrameInFlightCount();
+        initInfo.Allocator = nullptr;
+        initInfo.UseDynamicRendering = true;
+        initInfo.PipelineInfoMain.PipelineRenderingCreateInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
+        initInfo.PipelineInfoMain.PipelineRenderingCreateInfo.colorAttachmentCount = 1;
+        initInfo.PipelineInfoMain.PipelineRenderingCreateInfo.pColorAttachmentFormats = &mSurfaceFormat.format;
+        initInfo.PipelineInfoMain.MSAASamples = VK_SAMPLE_COUNT_1_BIT;
+        initInfo.CheckVkResultFn = ImGuiErrorCallback;
+        // MEMO: 성공밖에 없는 함수
+        ImGui_ImplVulkan_Init(&initInfo);
         return true;
     }
 
@@ -359,6 +441,42 @@ namespace renderer
         vkCmdEndRendering(cmdBuffer);
     }
 
+    void Renderer::BeginUiPass()
+    {
+        ImGui_ImplVulkan_NewFrame();
+        ImGui_ImplWin32_NewFrame();
+        ImGui::NewFrame();
+
+        const VkCommandBuffer cmdBuffer = mFrameContext->GetCommandBufferInFlight();
+        Uploader::TransitionImageLayout(cmdBuffer, mImages[mCurImageIndex], VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_GENERAL, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT, VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_IMAGE_ASPECT_COLOR_BIT);
+
+        constexpr VkClearValue ClearColorValue{ 0.4f, 0.8f, 0.6f, 1.0f };
+
+        VkRenderingAttachmentInfo renderingAttachmentInfo{};
+        renderingAttachmentInfo.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+        renderingAttachmentInfo.imageLayout = VK_IMAGE_LAYOUT_GENERAL;
+        renderingAttachmentInfo.imageView = mImageViews[mCurImageIndex];
+        renderingAttachmentInfo.loadOp = VkAttachmentLoadOp::VK_ATTACHMENT_LOAD_OP_LOAD;
+        renderingAttachmentInfo.storeOp = VkAttachmentStoreOp::VK_ATTACHMENT_STORE_OP_STORE;
+        renderingAttachmentInfo.clearValue = ClearColorValue;
+
+        VkRenderingInfo renderingInfo{};
+        renderingInfo.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
+        renderingInfo.pColorAttachments = &renderingAttachmentInfo;
+        renderingInfo.colorAttachmentCount = 1;
+        renderingInfo.layerCount = 1;
+        renderingInfo.renderArea = { {0, 0}, mSwapChainExtent };
+        vkCmdBeginRendering(cmdBuffer, &renderingInfo);
+    }
+
+    void Renderer::EndUiPass()
+    {
+        ImGui::Render();
+        VkCommandBuffer cmdBuffer = mFrameContext->GetCommandBufferInFlight();
+        ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), cmdBuffer);
+        vkCmdEndRendering(cmdBuffer);
+    }
+
     void Renderer::SubmitCommands() const
     {
         const VkCommandBuffer cmdBuffer = mFrameContext->GetCommandBufferInFlight();
@@ -527,6 +645,8 @@ namespace renderer
         appInfo.applicationVersion = VK_MAKE_VERSION(1, 0, 0);
         appInfo.engineVersion = VK_MAKE_VERSION(1, 0, 0);
         appInfo.apiVersion = VK_API_VERSION_1_4;
+
+        VkHelper::SetApiVersion(appInfo.apiVersion);
 
         VkInstanceCreateInfo createInfo = {};
         createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;

@@ -3,6 +3,7 @@
 
 namespace renderer
 {
+    uint32_t VkHelper::sApiVersion = 0;
     uint32_t VkHelper::sGraphicsQueueFamilyIndex = UINT32_MAX;
     uint32_t VkHelper::sTransferQueueFamilyIndex = UINT32_MAX;
     VkPhysicalDeviceMemoryProperties VkHelper::sDeviceMemoryProperties = {};
@@ -65,6 +66,11 @@ namespace renderer
         return ((((value) + (alignment) - 1) / (alignment)) * (alignment));
     }
 
+    void VkHelper::SetApiVersion(uint32_t apiVersion)
+    {
+        sApiVersion = apiVersion;
+    }
+
     void VkHelper::SetMaxFrameInFlightCount(uint32_t maxInFlightCount)
     {
         sMaxFrameInFlightCount = maxInFlightCount;
@@ -104,6 +110,11 @@ namespace renderer
     void VkHelper::SetShadowImageFormat(VkFormat format)
     {
         sShadowImageFormat = format;
+    }
+
+    uint32_t VkHelper::GetApiVersion()
+    {
+        return sApiVersion;
     }
 
     uint32_t VkHelper::GetMaxFrameInFlightCount()

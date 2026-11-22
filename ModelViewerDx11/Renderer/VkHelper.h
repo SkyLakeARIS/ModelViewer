@@ -12,6 +12,7 @@ namespace renderer
 
         static uint32_t AlignedSize(uint32_t value, uint32_t alignment);
 
+        static void SetApiVersion(uint32_t apiVersion);
         static void SetMaxFrameInFlightCount(uint32_t maxInFlightCount);
         static void SetQueueFamilyIndices(uint32_t graphics, uint32_t transfer);
         static void SetPhysicalDevice(VkPhysicalDevice physicalDevice);
@@ -21,6 +22,7 @@ namespace renderer
         static void SetDepthStencilImageFormat(VkFormat format);
         static void SetShadowImageFormat(VkFormat format);
 
+        static uint32_t GetApiVersion();
         static uint32_t GetMaxFrameInFlightCount();
         static uint32_t GetGraphicsQueueFamilyIndex();
         static uint32_t GetTransferQueueFamilyIndex();
@@ -33,6 +35,7 @@ namespace renderer
         VkHelper() = default;
         ~VkHelper() = default;
     private:
+        static uint32_t sApiVersion;
         static uint32_t sMaxFrameInFlightCount;
         static uint32_t sGraphicsQueueFamilyIndex;
         static uint32_t sTransferQueueFamilyIndex;
