@@ -10,11 +10,6 @@
 #include "../Renderer/Shader/DescriptorAllocator.h"
 #include "../Util/Macro.h"
 
-#if defined(min) || defined(max)
-#undef min
-#undef max
-#endif
-
 namespace scene
 {
     uint32_t ObjectManager::sObjectIdCounter = 1;
