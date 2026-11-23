@@ -201,6 +201,12 @@ namespace renderer
         const BufferRange freeData = subResourceIt->second.Range;
         mSubResources.erase(subResourceIt);
 
+        if ((freeData.StartIndex + freeData.Count) == mCursor)
+        {
+            mCursor = freeData.StartIndex;
+            return;
+        }
+
         mFreeSubResources.push_back(freeData);
         if (mFreeSubResources.size() >= 2)
         {
