@@ -32,9 +32,8 @@ namespace renderer
     {
         eVertexFormat VertexFormat;
         HashID MeshHash;
-        // Range in Buffer, in ElementCount.
-        BufferRange VertexRange;
-        BufferRange IndexRange;
+        XMFLOAT3 MinBound;
+        XMFLOAT3 MaxBound;
         std::vector<SubMesh> SubMeshes;
         // for debugging
         int8_t MeshName[util::MAX_NAME_LENGTH];

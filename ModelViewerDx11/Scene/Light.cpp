@@ -128,7 +128,6 @@ namespace scene
         //renderer::BufferManager* const bufferManager = renderer.GetBufferManager();
         //bufferManager->AddVertexDynamic(reinterpret_cast<int8_t*>(mLines.data()), static_cast<uint32_t>(strideVertex) * static_cast<uint32_t>(mLines.size()), subMesh.SubMeshHash, strideVertex, subMesh.VertexRange);
 
-        mMeshDebug.VertexRange = subMesh.VertexRange;
     }
 
     XMFLOAT4 Light::GetDirection() const

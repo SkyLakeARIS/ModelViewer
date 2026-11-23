@@ -127,6 +127,19 @@ namespace renderer
         (void)memcpy(outIndices.data(), indices.data(), sizeof(uint32_t) * indices.size());
 
         outMesh.SubMeshes.push_back(std::move(newSubMesh));
+
+        outMesh.MinBound = { FLT_MAX, FLT_MAX, FLT_MAX };
+        outMesh.MaxBound = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
+        for (const auto& subMesh : outMesh.SubMeshes)
+        {
+            outMesh.MinBound.x = std::min(outMesh.MinBound.x, subMesh.MinBound.x);
+            outMesh.MinBound.y = std::min(outMesh.MinBound.y, subMesh.MinBound.y);
+            outMesh.MinBound.z = std::min(outMesh.MinBound.z, subMesh.MinBound.z);
+
+            outMesh.MaxBound.x = std::max(outMesh.MaxBound.x, subMesh.MaxBound.x);
+            outMesh.MaxBound.y = std::max(outMesh.MaxBound.y, subMesh.MaxBound.y);
+            outMesh.MaxBound.z = std::max(outMesh.MaxBound.z, subMesh.MaxBound.z);
+        }
     }
 
     void MeshGenerator::CreateGrid(XMFLOAT2 startPoint, uint16_t horizontalLines, uint16_t verticalLines, float gapEachLine, Mesh& outMesh, std::vector<VertexPTN>& outVertices, std::vector<uint32_t>& outIndices)
@@ -245,6 +258,19 @@ namespace renderer
         (void)memcpy(outIndices.data(), indices.get(), sizeof(uint32_t) * numIndices);
 
         outMesh.SubMeshes.push_back(std::move(newSubMesh));
+
+        outMesh.MinBound = { FLT_MAX, FLT_MAX, FLT_MAX };
+        outMesh.MaxBound = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
+        for (const auto& subMesh : outMesh.SubMeshes)
+        {
+            outMesh.MinBound.x = std::min(outMesh.MinBound.x, subMesh.MinBound.x);
+            outMesh.MinBound.y = std::min(outMesh.MinBound.y, subMesh.MinBound.y);
+            outMesh.MinBound.z = std::min(outMesh.MinBound.z, subMesh.MinBound.z);
+
+            outMesh.MaxBound.x = std::max(outMesh.MaxBound.x, subMesh.MaxBound.x);
+            outMesh.MaxBound.y = std::max(outMesh.MaxBound.y, subMesh.MaxBound.y);
+            outMesh.MaxBound.z = std::max(outMesh.MaxBound.z, subMesh.MaxBound.z);
+        }
     }
 
     void MeshGenerator::CreatePlane(Mesh& outMesh, std::vector<VertexPT>& outVertices, std::vector<uint32_t>& outIndices)
@@ -293,6 +319,19 @@ namespace renderer
         (void)memcpy(outIndices.data(), indices, sizeof(indices));
 
         outMesh.SubMeshes.push_back(std::move(newSubMesh));
+
+        outMesh.MinBound = { FLT_MAX, FLT_MAX, FLT_MAX };
+        outMesh.MaxBound = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
+        for (const auto& subMesh : outMesh.SubMeshes)
+        {
+            outMesh.MinBound.x = std::min(outMesh.MinBound.x, subMesh.MinBound.x);
+            outMesh.MinBound.y = std::min(outMesh.MinBound.y, subMesh.MinBound.y);
+            outMesh.MinBound.z = std::min(outMesh.MinBound.z, subMesh.MinBound.z);
+
+            outMesh.MaxBound.x = std::max(outMesh.MaxBound.x, subMesh.MaxBound.x);
+            outMesh.MaxBound.y = std::max(outMesh.MaxBound.y, subMesh.MaxBound.y);
+            outMesh.MaxBound.z = std::max(outMesh.MaxBound.z, subMesh.MaxBound.z);
+        }
     }
 
     void MeshGenerator::CreateScreenPlane(int16_t originX, int16_t originY, int16_t width, int16_t height, Mesh& outMesh)

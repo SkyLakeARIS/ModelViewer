@@ -147,11 +147,18 @@ namespace renderer
             newMesh.SubMeshes.push_back(std::move(newSubMesh));
         }
 
-        newMesh.VertexRange.StartIndex = newMesh.SubMeshes.front().VertexRange.StartIndex;
-        newMesh.VertexRange.Count = totalVertexCount;
+        newMesh.MinBound = { FLT_MAX, FLT_MAX, FLT_MAX };
+        newMesh.MaxBound = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
+        for(const auto& subMesh : newMesh.SubMeshes)
+        {
+            newMesh.MinBound.x = std::min(newMesh.MinBound.x, subMesh.MinBound.x);
+            newMesh.MinBound.y = std::min(newMesh.MinBound.y, subMesh.MinBound.y);
+            newMesh.MinBound.z = std::min(newMesh.MinBound.z, subMesh.MinBound.z);
 
-        newMesh.IndexRange.StartIndex = newMesh.SubMeshes.front().IndexRange.StartIndex;
-        newMesh.IndexRange.Count = totalIndexCount;
+            newMesh.MaxBound.x = std::max(newMesh.MaxBound.x, subMesh.MaxBound.x);
+            newMesh.MaxBound.y = std::max(newMesh.MaxBound.y, subMesh.MaxBound.y);
+            newMesh.MaxBound.z = std::max(newMesh.MaxBound.z, subMesh.MaxBound.z);
+        }
 
         (*outModel)->SetMesh(newMesh);
         (*outModel)->SetDescriptorSets(eShader::BasicWithShadow, descriptorSets);
