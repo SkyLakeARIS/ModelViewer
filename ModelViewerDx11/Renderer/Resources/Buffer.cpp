@@ -198,6 +198,7 @@ namespace renderer
         {
             return;
         }
+
         const BufferRange freeData = subResourceIt->second.Range;
         mSubResources.erase(subResourceIt);
 
