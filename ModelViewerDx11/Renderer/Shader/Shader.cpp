@@ -16,6 +16,7 @@ namespace renderer
     {
         mVs = nullptr;
         mPs = nullptr;
+        mDevice = nullptr;
     }
 
     bool Shader::Create(eShader shaderType, ShaderModule* const vs, ShaderModule* const ps)

@@ -66,12 +66,13 @@ namespace renderer
             ImGui::DestroyContext();
 
             vkDestroyDescriptorPool(mDevice, mDescriptorPoolImGUI, nullptr);
+            mDescriptorPoolImGUI = nullptr;
         }
 
         Uploader::Release();
 
         delete mResourceManager;
-
+        mResourceManager = nullptr;
 
         DescriptorLayout::Release();
 
@@ -79,8 +80,10 @@ namespace renderer
         delete mFrameContext;
         mFrameContext = nullptr;
         vkDestroyCommandPool(mDevice, mCommandPoolTransfer, nullptr);
+        mCommandPoolTransfer = nullptr;
 
         delete mDescriptorAllocator;
+        mDescriptorAllocator = nullptr;
 
     	for(const auto& semaphore : mRenderFinishedSemaphores)
         {
@@ -97,15 +100,20 @@ namespace renderer
         std::vector<VkImageView>().swap(mImageViews);
 
         vkDestroyImageView(mDevice, mDepthStencilView, nullptr);
+        mDepthStencilView = nullptr;
         delete mDepthStencil;
         mDepthStencil = nullptr;
 
         vkDestroySwapchainKHR(mDevice, mSwapChain, nullptr);
+        mSwapChain = nullptr;
         vkDestroySurfaceKHR(mVkInstance, mSurface, nullptr);
+        mSurface = nullptr;
         vmaDestroyAllocator(mVmaAllocator);
         mVmaAllocator = nullptr;
         vkDestroyDevice(mDevice, nullptr);
+        mDevice = nullptr;
         vkDestroyInstance(mVkInstance, nullptr);
+        mVkInstance = nullptr;
     }
 
     bool Renderer::initializeWithVulkan(HWND handleWindow, HINSTANCE handleInstance, int16_t width, int16_t height, const char* const appName)

@@ -47,6 +47,7 @@ namespace renderer
         std::vector<VkFormat>().swap(mColorAttachmentFormats);
         mVertexInputAttributeDescriptions.clear();
         std::vector<VkVertexInputAttributeDescription>().swap(mVertexInputAttributeDescriptions);
+        mDevice = nullptr;
     }
 
     void PipelineBuilder::SetViewportState()

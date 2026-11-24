@@ -58,6 +58,7 @@ namespace renderer
         delete mIndexBuffer;
 
         mVmaAllocator = nullptr;
+        mDevice = nullptr;
     }
 
     bool ResourceManager::CreateShaders()

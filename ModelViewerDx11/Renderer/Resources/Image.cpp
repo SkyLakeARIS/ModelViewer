@@ -16,8 +16,10 @@ namespace renderer
     Image::~Image()
     {
         vmaDestroyImage(mVmaAllocator, mImage, mVmaAllocation);
+        mImage = nullptr;
         mVmaAllocation = nullptr;
         mVmaAllocator = nullptr;
+        mDevice = nullptr;
     }
 
     void Image::Create(VkImageLayout layout, uint32_t queueFamilyIndex, VkImageUsageFlags usage, VkExtent3D imageExtent, uint32_t imageCount, VkImageType type, VkFormat format, VkImageCreateFlags createFlags, VkMemoryPropertyFlagBits memoryProperty)

@@ -21,9 +21,12 @@ namespace renderer
     Texture::~Texture()
     {
         delete mImage;
+        mImage = nullptr;
         vkDestroyImageView(mDevice, mImageView, nullptr);
 
+        mImageView = nullptr;
         mVmaAllocator = nullptr;
+        mDevice = nullptr;
     }
 
     bool Texture::Create(const int8_t* const filePath, bool bIsDDS)

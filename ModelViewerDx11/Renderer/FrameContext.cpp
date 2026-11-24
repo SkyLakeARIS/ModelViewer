@@ -46,6 +46,9 @@ namespace renderer
         }
         mInFlights.clear();
         std::vector<FrameData>().swap(mInFlights);
+
+        mVmaAllocator = nullptr;
+        mDevice = nullptr;
     }
 
     bool FrameContext::Initialize(DescriptorSet* const commonDescriptorSet, Sampler* const shadowMapSampler)

@@ -25,6 +25,7 @@ namespace renderer
         std::vector<Buffer*>().swap(mBuffers);
 
         mVmaAllocator = nullptr;
+        mDevice = nullptr;
     }
 
     bool DescriptorSet::Create()

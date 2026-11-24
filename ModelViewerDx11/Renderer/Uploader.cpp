@@ -40,6 +40,8 @@ namespace renderer
     void Uploader::Release()
     {
         vkDestroyFence(sDevice, sFence, nullptr);
+        sFence = nullptr;
+        sDevice = nullptr;
         sVmaAllocator = nullptr;
     }
 

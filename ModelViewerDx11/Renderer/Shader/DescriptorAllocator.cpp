@@ -41,6 +41,7 @@ namespace renderer
         mNowPoolIndices.clear();
 
         mVmaAllocator = nullptr;
+        mDevice = nullptr;
     }
 
     bool DescriptorAllocator::AllocatePool(eLayoutType layoutType)

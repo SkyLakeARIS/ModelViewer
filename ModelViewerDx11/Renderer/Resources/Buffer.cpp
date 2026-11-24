@@ -37,7 +37,9 @@ namespace renderer
 
         vmaDestroyBuffer(mVmaAllocator, mBuffer, mVmaAllocation);
         mVmaAllocation = nullptr;
+        mBuffer = nullptr;
         mVmaAllocator = nullptr;
+        mDevice = nullptr;
     }
 
     bool Buffer::Create(uint32_t requestSizeInBytes, eBufferType type, uint32_t memProperties, uint32_t queueFamilyIndex)

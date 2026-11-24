@@ -128,6 +128,8 @@ namespace renderer
             std::vector<DescriptorInfo>().swap(descriptorInfosIt.second);
         }
         sDescriptorInfos.clear();
+
+        sDevice = nullptr;
     }
 
     eLayoutType DescriptorLayout::GetLayoutTypeByShaderType(eShader shader)
