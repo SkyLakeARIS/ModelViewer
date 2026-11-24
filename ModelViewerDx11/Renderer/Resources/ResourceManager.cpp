@@ -12,8 +12,9 @@
 
 namespace renderer
 {
-    ResourceManager::ResourceManager(VkDevice device)
+    ResourceManager::ResourceManager(VkDevice device, VmaAllocator vmaAllocator)
         : mDevice(device)
+        , mVmaAllocator(vmaAllocator)
         , mVertexBuffer(nullptr)
         , mIndexBuffer(nullptr)
     {
@@ -55,6 +56,8 @@ namespace renderer
 
         delete mVertexBuffer;
         delete mIndexBuffer;
+
+        mVmaAllocator = nullptr;
     }
 
     bool ResourceManager::CreateShaders()
@@ -186,12 +189,12 @@ namespace renderer
     bool ResourceManager::CreateBuffers()
     {
         const uint32_t graphicsQueueIndex = VkHelper::GetGraphicsQueueFamilyIndex();
-        mVertexBuffer = new Buffer(mDevice);
+        mVertexBuffer = new Buffer(mDevice, mVmaAllocator);
         if (mVertexBuffer->Create(771336 * 2, Buffer::eBufferType::Vertex, (VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT), graphicsQueueIndex) == false)
         {
             return false;
         }
-        mIndexBuffer = new Buffer(mDevice);
+        mIndexBuffer = new Buffer(mDevice, mVmaAllocator);
         if (mIndexBuffer->Create(189792 * 2, Buffer::eBufferType::Index, (VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT), graphicsQueueIndex) == false)
         {
             return false;
@@ -228,7 +231,7 @@ namespace renderer
         const auto& textureIt = mTextures.find(hash);
         if (textureIt == mTextures.end())
         {
-            Texture* texture = new Texture(mDevice);
+            Texture* texture = new Texture(mDevice, mVmaAllocator);
             if(texture->Create(filePath, bIsDDS) == false)
             {
                 delete texture;

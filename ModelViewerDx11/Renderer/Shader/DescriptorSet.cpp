@@ -7,8 +7,9 @@
 
 namespace renderer
 {
-    DescriptorSet::DescriptorSet(const VkDevice& device, const std::vector<VkDescriptorSet>& descriptorSets, const OwnerPoolInfo& ownerInfo)
+    DescriptorSet::DescriptorSet(const VkDevice& device, VmaAllocator vmaAllocator, const std::vector<VkDescriptorSet>& descriptorSets, const OwnerPoolInfo& ownerInfo)
         : mDevice(device)
+        , mVmaAllocator(vmaAllocator)
         , mDescriptorSets(descriptorSets)
         , mOwnerInfo(ownerInfo)
     {
@@ -22,6 +23,8 @@ namespace renderer
         }
         mBuffers.clear();
         std::vector<Buffer*>().swap(mBuffers);
+
+        mVmaAllocator = nullptr;
     }
 
     bool DescriptorSet::Create()
@@ -30,7 +33,7 @@ namespace renderer
         mBuffers.reserve(inFlightCount);
         for(uint32_t index = 0; index < inFlightCount; ++index)
         {
-            Buffer* buffer = new Buffer(mDevice);
+            Buffer* buffer = new Buffer(mDevice, mVmaAllocator);
             if(buffer->Create(512, Buffer::eBufferType::Uniform, (VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT), VkHelper::GetGraphicsQueueFamilyIndex()) == false)
             {
                 return false;

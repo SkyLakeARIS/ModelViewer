@@ -10,8 +10,9 @@ namespace renderer
 {
     const uint32_t FrameContext::sShadowMapResolution = 2048;
 
-    FrameContext::FrameContext(const VkDevice& device)
+    FrameContext::FrameContext(const VkDevice& device, VmaAllocator vmaAllocator)
         : mDevice(device)
+        , mVmaAllocator(vmaAllocator)
         , mMaxFrameInFlightCount(0)
         , mNowInFlightIndex(0)
         , mCommonDescriptorSet(nullptr)
@@ -229,7 +230,7 @@ namespace renderer
         constexpr VkExtent3D SHADOW_IMAGE_EXTENT{ sShadowMapResolution, sShadowMapResolution, 1 };
         for (uint32_t frame = 0; frame < mMaxFrameInFlightCount; ++frame)
         {
-            Image* shadowImage = new Image(mDevice);
+            Image* shadowImage = new Image(mDevice, mVmaAllocator);
 
             shadowImage->Create({}, graphicsQueueFamilyIndex, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, SHADOW_IMAGE_EXTENT, 1, VK_IMAGE_TYPE_2D, shadowImageFormat, {}, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
 

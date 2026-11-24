@@ -75,6 +75,7 @@ namespace renderer
         bool createCommandPool(uint32_t queueFamilyIndex, VkCommandPoolCreateFlags flag, VkCommandPool& outCommandPool) const;
         bool createCommandBuffers(VkCommandPool commandPool, uint32_t bufferCount, VkCommandBufferLevel level, VkCommandBuffer& outBuffers) const;
         bool createDepthStencil();
+        bool createVmaAllocator();
     private:
         int16_t mWindowHeight;
         int16_t mWindowWidth;
@@ -108,5 +109,7 @@ namespace renderer
         VkCommandPool mCommandPoolTransfer;
         // imgui
         VkDescriptorPool mDescriptorPoolImGUI;
+        //
+        VmaAllocator mVmaAllocator;
     };
 }

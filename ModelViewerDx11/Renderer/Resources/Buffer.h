@@ -24,7 +24,7 @@ namespace renderer
             uint32_t RefCount;
         };
     public:
-        Buffer(const VkDevice& device);
+        Buffer(const VkDevice& device, VmaAllocator vmaAllocator);
         ~Buffer();
 
         bool Create(uint32_t requestSizeInBytes, eBufferType type, uint32_t memProperties, uint32_t queueFamilyIndex);
@@ -39,8 +39,9 @@ namespace renderer
         void resize();
     private:
         VkDevice mDevice;
+        VmaAllocator mVmaAllocator;
         VkBuffer mBuffer;
-        VkDeviceMemory mMemory;
+        VmaAllocation mVmaAllocation;
         uint32_t mAlignment;
         uint32_t mAllocationSize;
         uint32_t mCursor;

@@ -34,7 +34,7 @@ namespace renderer
             uint32_t RefCount;
         };
     public:
-        ResourceManager(VkDevice device);
+        ResourceManager(VkDevice device, VmaAllocator vmaAllocator);
         ~ResourceManager();
 
         bool CreateShaders();
@@ -55,6 +55,7 @@ namespace renderer
         Buffer* GetBuffer(bool bVertexBuffer) const;
     private:
         VkDevice mDevice;
+        VmaAllocator mVmaAllocator;
         // MEMO: 주요 리소스-- Texture, shader, sampler, shaderModule, image, buffer
         // 물체를 생성하는 과정은 Loader가 로드 리소스 생성, 초기화 - 각 매니저에 할당 - 오브젝트 매니저에 추가
         // 제거의 경우는 일단 - 앱에서 제거를 요청할 때.

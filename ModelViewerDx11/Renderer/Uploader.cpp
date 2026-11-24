@@ -7,15 +7,17 @@
 namespace renderer
 {
     VkDevice Uploader::sDevice = {};
+    VmaAllocator Uploader::sVmaAllocator = {};
     VkCommandBuffer Uploader::sCommandBuffer = {};
     VkCommandPool Uploader::sCommandPool = {};
     VkQueue Uploader::sGraphicsQueue = {};
     VkFence Uploader::sFence = {};
     uint32_t Uploader::sGraphicsQueueFamilyIndex = {};
 
-    bool Uploader::Initialize(VkDevice device, VkCommandBuffer buffer, VkCommandPool pool, VkQueue queue, uint32_t queueFamilyIndex)
+    bool Uploader::Initialize(VkDevice device, VmaAllocator vmaAllocator, VkCommandBuffer buffer, VkCommandPool pool, VkQueue queue, uint32_t queueFamilyIndex)
     {
         sDevice = device;
+        sVmaAllocator = vmaAllocator;
         // TODO: Buffer/Pool은 여기에서 만들도록. Queue도 Transfer Queue로 지원할 경우 만들기.
         sCommandBuffer = buffer;
         sCommandPool = pool;
@@ -38,20 +40,22 @@ namespace renderer
     void Uploader::Release()
     {
         vkDestroyFence(sDevice, sFence, nullptr);
+        sVmaAllocator = nullptr;
     }
 
-    void Uploader::UploadBuffer(const void* const pData, uint32_t sizeInBytes, uint32_t offset, uint32_t memProperties, VkDeviceMemory dstMemory, VkBuffer dstBuffer)
+    void Uploader::UploadBuffer(const void* const pData, uint32_t sizeInBytes, uint32_t offset, uint32_t memProperties, VmaAllocation dstVmaAllocation, VkBuffer dstBuffer)
     {
-        if(memProperties & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT)
+        if (memProperties & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT)
         {
-            std::unique_ptr<Buffer> staging = std::make_unique<Buffer>(sDevice);
+            std::unique_ptr<Buffer> staging = std::make_unique<Buffer>(sDevice, sVmaAllocator);
             staging->Create(sizeInBytes, Buffer::eBufferType::Staging, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, sGraphicsQueueFamilyIndex);
             staging->AddDataOffset(pData, 1, sizeInBytes, 0);
             uploadBufferStaging(staging->GetBuffer(), dstBuffer, sizeInBytes, 0, offset);
         }
         else
         {
-            uploadBufferMap(pData, sizeInBytes, offset, dstMemory);
+            VkResult result = vmaCopyMemoryToAllocation(sVmaAllocator, pData, dstVmaAllocation, offset, sizeInBytes);
+            ASSERT(result == VK_SUCCESS, "메모리 복사 실패(HostCopy). result(%d)", result);
         }
     }
 
@@ -192,25 +196,5 @@ namespace renderer
         vkQueueSubmit2(sGraphicsQueue, 1, &submitInfo2, nullptr);
 
         vkQueueWaitIdle(sGraphicsQueue);
-    }
-
-    void Uploader::uploadBufferMap(const void* const pData, uint32_t sizeInBytes, uint32_t offset, VkDeviceMemory memory)
-    {
-        VkMemoryMapInfo memoryMapInfo{};
-        memoryMapInfo.sType = VK_STRUCTURE_TYPE_MEMORY_MAP_INFO;
-        memoryMapInfo.memory = memory;
-        memoryMapInfo.size = sizeInBytes;
-        memoryMapInfo.offset = offset;
-        memoryMapInfo.flags = 0;
-
-        void* pBufferCursor = nullptr;
-        vkMapMemory2(sDevice, &memoryMapInfo, &pBufferCursor);
-
-        (void)memcpy(pBufferCursor, pData, sizeInBytes);
-
-        VkMemoryUnmapInfo memoryUnmapInfo{};
-        memoryUnmapInfo.sType = VK_STRUCTURE_TYPE_MEMORY_UNMAP_INFO;
-        memoryUnmapInfo.memory = memory;
-        vkUnmapMemory2(sDevice, &memoryUnmapInfo);
     }
 }

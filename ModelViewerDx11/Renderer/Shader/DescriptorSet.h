@@ -26,7 +26,7 @@ namespace renderer
     class DescriptorSet
     {
     public:
-        DescriptorSet(const VkDevice& device, const std::vector<VkDescriptorSet>& descriptorSets, const OwnerPoolInfo& ownerInfo);
+        DescriptorSet(const VkDevice& device, VmaAllocator vmaAllocator, const std::vector<VkDescriptorSet>& descriptorSets, const OwnerPoolInfo& ownerInfo);
         ~DescriptorSet();
 
         bool Create();
@@ -39,6 +39,7 @@ namespace renderer
         uint16_t GetOwnerPoolIndex() const;
     private:
         VkDevice mDevice;
+        VmaAllocator mVmaAllocator;
         std::vector<Buffer*> mBuffers;
         std::vector<VkDescriptorSet> mDescriptorSets;
         OwnerPoolInfo mOwnerInfo;

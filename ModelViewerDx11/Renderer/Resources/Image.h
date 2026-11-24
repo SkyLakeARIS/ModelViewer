@@ -6,7 +6,7 @@ namespace renderer
     class Image
     {
     public:
-        Image(const VkDevice& device);
+        Image(const VkDevice& device, VmaAllocator vmaAllocator);
         ~Image();
 
         void Create(VkImageLayout layout, uint32_t queueFamilyIndex, VkImageUsageFlags usage, VkExtent3D imageExtent, uint32_t imageCount, VkImageType type, VkFormat format, VkImageCreateFlags createFlags, VkMemoryPropertyFlagBits memoryProperty);
@@ -16,8 +16,9 @@ namespace renderer
         VkImage GetImage() const;
     private:
         VkDevice mDevice;
+        VmaAllocator mVmaAllocator;
         VkImage mImage;
-        VkDeviceMemory mDeviceMemory;
+        VmaAllocation mVmaAllocation;
         uint32_t mImageCount;
     };
 }

@@ -1,20 +1,23 @@
 #include "Image.h"
 #include "../VkHelper.h"
+#include "../../Util/Macro.h"
 
 namespace renderer
 {
-    Image::Image(const VkDevice& device)
+    Image::Image(const VkDevice& device, VmaAllocator vmaAllocator)
         : mDevice(device)
+        , mVmaAllocator(vmaAllocator)
         , mImage(nullptr)
-        , mDeviceMemory(nullptr)
+        , mVmaAllocation(nullptr)
         , mImageCount(0)
     {
     }
 
     Image::~Image()
     {
-        vkFreeMemory(mDevice, mDeviceMemory, nullptr);
-        vkDestroyImage(mDevice, mImage, nullptr);
+        vmaDestroyImage(mVmaAllocator, mImage, mVmaAllocation);
+        mVmaAllocation = nullptr;
+        mVmaAllocator = nullptr;
     }
 
     void Image::Create(VkImageLayout layout, uint32_t queueFamilyIndex, VkImageUsageFlags usage, VkExtent3D imageExtent, uint32_t imageCount, VkImageType type, VkFormat format, VkImageCreateFlags createFlags, VkMemoryPropertyFlagBits memoryProperty)
@@ -36,26 +39,11 @@ namespace renderer
         imageCreateInfo.pQueueFamilyIndices = &queueFamilyIndex;
         imageCreateInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
         imageCreateInfo.initialLayout = layout;
-        vkCreateImage(mDevice, &imageCreateInfo, nullptr, &mImage);
 
-        VkImageMemoryRequirementsInfo2 imageMemoryRequirements{};
-        imageMemoryRequirements.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_REQUIREMENTS_INFO_2;
-        imageMemoryRequirements.image = mImage;
-
-        VkMemoryRequirements2 memoryRequirements2{};
-        memoryRequirements2.sType = VK_STRUCTURE_TYPE_MEMORY_REQUIREMENTS_2;
-        vkGetImageMemoryRequirements2(mDevice, &imageMemoryRequirements, &memoryRequirements2);
-
-        uint32_t memoryType;
-        VkHelper::GetMemoryType(memoryRequirements2.memoryRequirements, memoryProperty, memoryType);
-        VkHelper::AllocateMemory(mDevice, memoryRequirements2.memoryRequirements.size, memoryType, mDeviceMemory);
-
-        VkBindImageMemoryInfo bindImageMemoryInfo{};
-        bindImageMemoryInfo.sType = VK_STRUCTURE_TYPE_BIND_IMAGE_MEMORY_INFO;
-        bindImageMemoryInfo.memory = mDeviceMemory;
-        bindImageMemoryInfo.memoryOffset = 0;
-        bindImageMemoryInfo.image = mImage;
-        vkBindImageMemory2(mDevice, 1, &bindImageMemoryInfo);
+        VmaAllocationCreateInfo allocationCreateInfo{};
+        allocationCreateInfo.usage = VMA_MEMORY_USAGE_AUTO;
+        const VkResult result = vmaCreateImage(mVmaAllocator, &imageCreateInfo, &allocationCreateInfo, &mImage, &mVmaAllocation, nullptr);
+        ASSERT(result == VK_SUCCESS, "이미지 메모리 할당 실패. result(%d)", result);
     }
 
     void Image::Release()

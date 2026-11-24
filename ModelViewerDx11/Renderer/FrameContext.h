@@ -20,7 +20,7 @@ namespace renderer
     class FrameContext
     {
     public:
-        FrameContext(const VkDevice& device);
+        FrameContext(const VkDevice& device, VmaAllocator vmaAllocator);
         ~FrameContext();
 
         bool Initialize(DescriptorSet* const commonDescriptorSet, Sampler* const shadowMapSampler);
@@ -50,6 +50,7 @@ namespace renderer
         static const uint32_t sShadowMapResolution;
     private:
         VkDevice mDevice;
+        VmaAllocator mVmaAllocator;
         uint32_t mMaxFrameInFlightCount;
         std::vector<FrameData> mInFlights;
         uint32_t mNowInFlightIndex;

@@ -6,8 +6,9 @@
 
 namespace renderer
 {
-    DescriptorAllocator::DescriptorAllocator(const VkDevice& device)
+    DescriptorAllocator::DescriptorAllocator(const VkDevice& device, VmaAllocator vmaAllocator)
         : mDevice(device)
+        , mVmaAllocator(vmaAllocator)
     {
     }
 
@@ -38,6 +39,8 @@ namespace renderer
         mDescriptorPools.clear();
 
         mNowPoolIndices.clear();
+
+        mVmaAllocator = nullptr;
     }
 
     bool DescriptorAllocator::AllocatePool(eLayoutType layoutType)
@@ -152,7 +155,7 @@ namespace renderer
         }
 
         const OwnerPoolInfo ownerInfo{ nowPoolIndex, static_cast<uint16_t>(poolIt->second[nowPoolIndex].AllocatedSets.size()),layoutType };
-        *outDescriptorSet = new DescriptorSet(mDevice, descriptorSets, ownerInfo);
+        *outDescriptorSet = new DescriptorSet(mDevice, mVmaAllocator, descriptorSets, ownerInfo);
         if ((*outDescriptorSet)->Create() == false)
         {
             delete *outDescriptorSet;

@@ -6,8 +6,6 @@ namespace renderer
     class VkHelper final
     {
     public:
-        static bool AllocateMemory(const VkDevice& device, uint32_t allocSize, uint32_t memoryType, VkDeviceMemory& outMemory);
-        static void GetMemoryType(const VkMemoryRequirements& memoryRequirements, uint32_t flag, uint32_t& outMemoryType);
         static VkFormat GetSupportImageFormat(const std::vector<VkFormat>& candidates, VkImageTiling tiling, VkFormatFeatureFlags featureFlags);
 
         static uint32_t AlignedSize(uint32_t value, uint32_t alignment);

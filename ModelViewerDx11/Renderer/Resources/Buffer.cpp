@@ -13,10 +13,11 @@ namespace renderer
         return first.StartIndex < second.StartIndex;
     }
 
-    Buffer::Buffer(const VkDevice& device)
+    Buffer::Buffer(const VkDevice& device, VmaAllocator vmaAllocator)
         : mDevice(device)
+        , mVmaAllocator(vmaAllocator)
         , mBuffer(nullptr)
-        , mMemory(nullptr)
+        , mVmaAllocation(nullptr)
         , mAlignment(0)
         , mAllocationSize(0)
         , mCursor(0)
@@ -26,8 +27,6 @@ namespace renderer
 
     Buffer::~Buffer()
     {
-        vkFreeMemory(mDevice, mMemory, nullptr);
-        vkDestroyBuffer(mDevice, mBuffer, nullptr);
         mFreeSubResources.clear();
         std::vector<BufferRange>().swap(mFreeSubResources);
         for(const auto& subResource : mSubResources)
@@ -35,6 +34,10 @@ namespace renderer
             ASSERT(subResource.second.RefCount == 0, "깔끔하게 제거되지 않은 BufferData가 존재합니다. hash(%u), ref(%u)", subResource.first, subResource.second.RefCount);
         }
         mSubResources.clear();
+
+        vmaDestroyBuffer(mVmaAllocator, mBuffer, mVmaAllocation);
+        mVmaAllocation = nullptr;
+        mVmaAllocator = nullptr;
     }
 
     bool Buffer::Create(uint32_t requestSizeInBytes, eBufferType type, uint32_t memProperties, uint32_t queueFamilyIndex)
@@ -46,6 +49,15 @@ namespace renderer
             VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
             (VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT),
             VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
+        };
+
+        constexpr VmaAllocationCreateFlags ALLOCATION_CREATE_FLAGS[] =
+        {
+            VMA_ALLOCATION_CREATE_MAPPED_BIT | VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT,
+            VMA_ALLOCATION_CREATE_MAPPED_BIT | VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT,
+            VMA_ALLOCATION_CREATE_MAPPED_BIT | VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT,
+            {},
+            VMA_ALLOCATION_CREATE_MAPPED_BIT | VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT,
         };
         static_assert(std::size(BUFFER_USAGE_FLAG) == static_cast<EnumInt>(eBufferType::BufferTypeCount), "BUFFER_USAGE_FLAG 요소 수와 eBufferType열거형 수가 맞아야 합니다.");
         VkBufferCreateInfo createInfo{};
@@ -65,8 +77,25 @@ namespace renderer
         {
             ASSERT(false, "staging 이 필요하지 않은 GPU일 수 있습니다.");
         }
-    
-        vkCreateBuffer(mDevice, &createInfo, nullptr, &mBuffer);
+
+        VmaAllocationCreateInfo allocationCreateInfo = {};
+        allocationCreateInfo.usage = VMA_MEMORY_USAGE_AUTO;
+        if ((memProperties & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) && bIsSupportStagingUpload)
+        {
+            allocationCreateInfo.flags = {};
+        }
+        else
+        {
+            allocationCreateInfo.requiredFlags = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT;
+            allocationCreateInfo.preferredFlags = VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+            allocationCreateInfo.flags = ALLOCATION_CREATE_FLAGS[static_cast<EnumInt>(type)];
+        }
+        VkResult result = vmaCreateBuffer(mVmaAllocator, &createInfo, &allocationCreateInfo, &mBuffer, &mVmaAllocation, nullptr);
+        if(result != VK_SUCCESS)
+        {
+            ASSERT(false, "Buffer 메모리 할당 실패. result(%d) size(%u), memProperties(%u), VmaFlags(%u), VmaRequiredFlags(%u), VmaPreferredFlags(%u)", result, requestSizeInBytes, memProperties, allocationCreateInfo.flags, allocationCreateInfo.requiredFlags, allocationCreateInfo.preferredFlags);
+            return false;
+        }
 
         VkBufferMemoryRequirementsInfo2 bufferMemoryRequirements{};
         bufferMemoryRequirements.sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_REQUIREMENTS_INFO_2;
@@ -76,21 +105,9 @@ namespace renderer
         memoryRequirements2.sType = VK_STRUCTURE_TYPE_MEMORY_REQUIREMENTS_2;
         vkGetBufferMemoryRequirements2(mDevice, &bufferMemoryRequirements, &memoryRequirements2);
 
-
-        uint32_t memoryType = 0;
-        VkHelper::GetMemoryType(memoryRequirements2.memoryRequirements, memProperties, memoryType);
         mMemoryProperties = memProperties;
         mAlignment = memoryRequirements2.memoryRequirements.alignment;
         mAllocationSize = memoryRequirements2.memoryRequirements.size;
-
-        VkHelper::AllocateMemory(mDevice, mAllocationSize, memoryType, mMemory);
-
-        VkBindBufferMemoryInfo bindBufferMemoryInfo{};
-        bindBufferMemoryInfo.sType = VK_STRUCTURE_TYPE_BIND_BUFFER_MEMORY_INFO;
-        bindBufferMemoryInfo.buffer = mBuffer;
-        bindBufferMemoryInfo.memory = mMemory;
-        bindBufferMemoryInfo.memoryOffset = 0;
-        vkBindBufferMemory2(mDevice, 1, &bindBufferMemoryInfo);
 
         return true;
     }
@@ -160,7 +177,7 @@ namespace renderer
                 resize();
             }
 
-            Uploader::UploadBuffer(pData, vertexSizeInBytes, writeCursor, mMemoryProperties, mMemory, mBuffer);
+            Uploader::UploadBuffer(pData, vertexSizeInBytes, writeCursor, mMemoryProperties, mVmaAllocation, mBuffer);
             if (!bIsFoundBestFit)
             {
                 mCursor = writeCursor + vertexSizeInBytes;
@@ -186,7 +203,7 @@ namespace renderer
         mCursor = offset;
         mCursor = VkHelper::AlignedSize(mCursor, elementSize);
 
-        Uploader::UploadBuffer(pData, vertexSizeInBytes, offset, mMemoryProperties, mMemory, mBuffer);
+        Uploader::UploadBuffer(pData, vertexSizeInBytes, offset, mMemoryProperties, mVmaAllocation, mBuffer);
     }
 
     void Buffer::RemoveData(HashID hash)

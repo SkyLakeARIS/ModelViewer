@@ -14,36 +14,6 @@ namespace renderer
     VkFormat VkHelper::sDepthStencilImageFormat = {};
     VkFormat VkHelper::sShadowImageFormat = {};
 
-    bool VkHelper::AllocateMemory(const VkDevice& device, uint32_t allocSize, uint32_t memoryType, VkDeviceMemory& outMemory)
-    {
-        VkMemoryAllocateInfo memoryAllocateInfo{};
-        memoryAllocateInfo.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
-        memoryAllocateInfo.allocationSize = allocSize;
-        memoryAllocateInfo.memoryTypeIndex = memoryType;
-
-        const VkResult result = vkAllocateMemory(device, &memoryAllocateInfo, nullptr, &outMemory);
-        if (result != VK_SUCCESS)
-        {
-            ASSERT(false, "AllocateMemory 실패. allocSize(%u), memoryType(%u) resultCode(%d)", allocSize, memoryType, result);
-            return false;
-        }
-        return true;
-    }
-
-    void VkHelper::GetMemoryType(const VkMemoryRequirements& memoryRequirements, uint32_t flag, uint32_t& outMemoryType)
-    {
-        ASSERT(sDeviceMemoryProperties.memoryTypeCount != 0 && sDeviceMemoryProperties.memoryHeapCount != 0, "초기화 시 sDeviceMemoryProperties가 등록되지 않은 것 같습니다.");
-
-        for (uint32_t bit = 0; bit < sDeviceMemoryProperties.memoryTypeCount; ++bit)
-        {
-            if (memoryRequirements.memoryTypeBits & (1 << bit) &&
-                sDeviceMemoryProperties.memoryTypes[bit].propertyFlags == flag)
-            {
-                outMemoryType = bit;
-            }
-        }
-    }
-
     VkFormat VkHelper::GetSupportImageFormat(const std::vector<VkFormat>& candidates, VkImageTiling tiling, VkFormatFeatureFlags featureFlags)
     {
         for(const auto& candidate : candidates)

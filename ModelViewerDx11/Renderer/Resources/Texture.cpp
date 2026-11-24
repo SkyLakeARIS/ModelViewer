@@ -10,8 +10,9 @@
 namespace renderer
 {
 
-    Texture::Texture(const VkDevice& device)
+    Texture::Texture(const VkDevice& device, VmaAllocator vmaAllocator)
         : mDevice(device)
+        , mVmaAllocator(vmaAllocator)
         , mImage(nullptr)
         , mImageView(nullptr)
     {
@@ -21,6 +22,8 @@ namespace renderer
     {
         delete mImage;
         vkDestroyImageView(mDevice, mImageView, nullptr);
+
+        mVmaAllocator = nullptr;
     }
 
     bool Texture::Create(const int8_t* const filePath, bool bIsDDS)
@@ -38,7 +41,7 @@ namespace renderer
         }
 
         const uint32_t graphicsQueueFamilyIndex = VkHelper::GetGraphicsQueueFamilyIndex();
-        std::unique_ptr<Buffer> stagingBuffer = std::make_unique<Buffer>(mDevice);
+        std::unique_ptr<Buffer> stagingBuffer = std::make_unique<Buffer>(mDevice, mVmaAllocator);
         if(stagingBuffer->Create(rawImage.GetPixelsSize(), Buffer::eBufferType::Staging, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, graphicsQueueFamilyIndex) == false)
         {
             return false;
@@ -48,7 +51,7 @@ namespace renderer
         //
         // MEMO: 이미지 및 메모리 생성
 
-        mImage = new Image(mDevice);
+        mImage = new Image(mDevice, mVmaAllocator);
 
         const uint32_t imageCount = rawImage.GetImageCount();
         VkExtent3D imageExtent{ static_cast<uint32_t>(rawImage.GetMetadata().width), static_cast<uint32_t>(rawImage.GetMetadata().height), 1 };

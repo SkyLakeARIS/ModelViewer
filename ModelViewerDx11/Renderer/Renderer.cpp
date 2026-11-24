@@ -1,3 +1,4 @@
+#define VMA_IMPLEMENTATION
 #include "Renderer.h"
 #include <algorithm>
 #include "imgui.h"
@@ -46,6 +47,7 @@ namespace renderer
         , mCommandBufferTransfer(nullptr)
         , mCommandPoolTransfer(nullptr)
         , mDescriptorPoolImGUI(nullptr)
+        , mVmaAllocator(nullptr)
     {
     }
 
@@ -100,6 +102,8 @@ namespace renderer
 
         vkDestroySwapchainKHR(mDevice, mSwapChain, nullptr);
         vkDestroySurfaceKHR(mVkInstance, mSurface, nullptr);
+        vmaDestroyAllocator(mVmaAllocator);
+        mVmaAllocator = nullptr;
         vkDestroyDevice(mDevice, nullptr);
         vkDestroyInstance(mVkInstance, nullptr);
     }
@@ -136,8 +140,14 @@ namespace renderer
         {
             return false;
         }
-        mResourceManager = new ResourceManager(mDevice);
         VkHelper::SetQueueFamilyIndices(mGraphicsQueueIndex, UINT32_MAX);
+
+        if(createVmaAllocator() == false)
+        {
+            return false;
+        }
+
+        mResourceManager = new ResourceManager(mDevice, mVmaAllocator);
 
         if(createSwapChain(width, height) == false)
         {
@@ -165,7 +175,7 @@ namespace renderer
             return false;
         }
 
-        mDescriptorAllocator = new DescriptorAllocator(mDevice);
+        mDescriptorAllocator = new DescriptorAllocator(mDevice, mVmaAllocator);
         for (EnumInt layoutType = 0; layoutType < static_cast<EnumInt>(eLayoutType::LayoutCount); ++layoutType)
         {
             if (mDescriptorAllocator->AllocatePool(static_cast<eLayoutType>(layoutType)) == false)
@@ -184,7 +194,7 @@ namespace renderer
         {
             return false;
         }
-        mFrameContext = new FrameContext(mDevice);
+        mFrameContext = new FrameContext(mDevice, mVmaAllocator);
         if(mFrameContext->Initialize(commonDescriptorSet, mResourceManager->GetSamplerByType(eSamplerType::Linear)) == false)
         {
             return false;
@@ -200,7 +210,7 @@ namespace renderer
             return false;
         }
 
-        if(Uploader::Initialize(mDevice, mCommandBufferTransfer, mCommandPoolTransfer, mQueue, mGraphicsQueueIndex) == false)
+        if(Uploader::Initialize(mDevice, mVmaAllocator, mCommandBufferTransfer, mCommandPoolTransfer, mQueue, mGraphicsQueueIndex) == false)
         {
             return false;
         }
@@ -1124,7 +1134,7 @@ namespace renderer
             ASSERT(false, "DepthStencilView 생성 중 포멧 선정 실패. returnFormat(%d)", depthStencilFormat);
             return false;
         }
-        mDepthStencil = new Image(mDevice);
+        mDepthStencil = new Image(mDevice, mVmaAllocator);
         mDepthStencil->Create(VK_IMAGE_LAYOUT_UNDEFINED, mGraphicsQueueIndex, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT, { mSwapChainExtent.width, mSwapChainExtent.height, 1 }, 1, VK_IMAGE_TYPE_2D, depthStencilFormat, {}, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
 
         VkImageViewCreateInfo imageViewCreateInfo{};
@@ -1141,6 +1151,26 @@ namespace renderer
             return false;
         }
         VkHelper::SetDepthStencilImageFormat(depthStencilFormat);
+        return true;
+    }
+
+    bool Renderer::createVmaAllocator()
+    {
+        VmaAllocatorCreateInfo allocatorCreateInfo = {};
+        allocatorCreateInfo.flags = VMA_ALLOCATOR_CREATE_EXT_MEMORY_BUDGET_BIT |
+            VMA_ALLOCATOR_CREATE_KHR_MAINTENANCE4_BIT;
+        allocatorCreateInfo.vulkanApiVersion = VkHelper::GetApiVersion();
+        allocatorCreateInfo.instance = mVkInstance;
+        allocatorCreateInfo.physicalDevice = mPhysicalDevice;
+        allocatorCreateInfo.device = mDevice;
+        // MEMO: 기본 블록 사이즈는 256mb로 이용. (바이트 단위)
+
+        const VkResult result = vmaCreateAllocator(&allocatorCreateInfo, &mVmaAllocator);
+        if(result != VK_SUCCESS)
+        {
+            ASSERT(false, "VmaAllocator 개체 생성 실패. result(%d)", result);
+            return false;
+        }
         return true;
     }
 }

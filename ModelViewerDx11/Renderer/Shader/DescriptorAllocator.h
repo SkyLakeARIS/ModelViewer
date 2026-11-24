@@ -29,7 +29,7 @@ namespace renderer
         };
     public:
 
-        DescriptorAllocator(const VkDevice& device);
+        DescriptorAllocator(const VkDevice& device, VmaAllocator vmaAllocator);
         ~DescriptorAllocator();
 
         bool AllocatePool(eLayoutType layoutType);
@@ -40,6 +40,7 @@ namespace renderer
         static constexpr uint16_t sMaxDescriptorSetCount = 32;
     private:
         VkDevice mDevice;
+        VmaAllocator mVmaAllocator;
         std::unordered_map<eLayoutType, std::vector<PoolInfo>> mDescriptorPools;
         std::unordered_map<eLayoutType, uint16_t> mNowPoolIndices;
     };
