@@ -14,6 +14,7 @@ D3D11로 만든 간단한 모델 뷰어를 Vulkan으로 포팅한 프로젝트�
 - DirectXTex 2026.5.8.1 (NuGet)
 - Dear ImGui 1.92.9b
 - VulkanMemoryAllocator 3.4.0
+- mimalloc 2.5.4 (DLL, redirect 모드)
 
 ---
 
