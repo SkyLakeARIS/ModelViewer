@@ -2,6 +2,7 @@
 //
 #include "ModelViewerDx11.h"
 #include "Application.h"
+#include "mimalloc/mimalloc-new-delete.h"
 
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
                       _In_opt_ HINSTANCE hPrevInstance,

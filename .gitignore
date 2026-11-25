@@ -33,6 +33,7 @@ mono_crash.*
 !/Libs/include/
 /Libs/include/*
 !/Libs/include/VulkanMemoryAllocator/
+!/Libs/include/mimalloc/
 x64/
 x86/
 
@@ -438,3 +439,14 @@ $RECYCLE.BIN/
 # End of https://www.toptal.com/developers/gitignore/api/csharp,windows
 
 imgui.ini
+
+# mimalloc DLL/lib/pdb (위의 [Dd]ebug/, [Rr]elease/, x64/, *.pdb 규칙을 다시 풂)
+!/Libs/lib/
+/Libs/lib/*
+!/Libs/lib/x64/
+/Libs/lib/x64/*
+!/Libs/lib/x64/debug/
+!/Libs/lib/x64/release/
+/Libs/lib/x64/*/*
+!/Libs/lib/x64/*/mimalloc*
+/Libs/lib/x64/*/mimalloc*.exp

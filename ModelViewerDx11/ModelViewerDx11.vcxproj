@@ -83,14 +83,14 @@
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <LinkIncremental>true</LinkIncremental>
-    <IncludePath>..\Libs\imgui-1.92.9b;..\Libs\imgui-1.92.9b\backends;..\Libs\include\;$(VULKAN_SDK)\Include;$(IncludePath)</IncludePath>
+    <IncludePath>..\Libs\imgui-1.92.9b;..\Libs\imgui-1.92.9b\backends;..\Libs\include\;$(VULKAN_SDK)\Include;..\Libs\include\mimalloc;$(IncludePath)</IncludePath>
     <LibraryPath>..\Libs\lib\x64\debug;$(VULKAN_SDK)\lib;$(LibraryPath)</LibraryPath>
     <ExternalIncludePath>$(SolutionDir)Libs\include\;$(ExternalIncludePath)</ExternalIncludePath>
     <EnableClangTidyCodeAnalysis>true</EnableClangTidyCodeAnalysis>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <LinkIncremental>false</LinkIncremental>
-    <IncludePath>..\Libs\include;$(VULKAN_SDK)\Include;..\Libs\imgui-1.92.9b\backends;..\Libs\imgui-1.92.9b;$(IncludePath)</IncludePath>
+    <IncludePath>..\Libs\include;$(VULKAN_SDK)\Include;..\Libs\imgui-1.92.9b\backends;..\Libs\imgui-1.92.9b;..\Libs\include\mimalloc;$(IncludePath)</IncludePath>
     <LibraryPath>..\Libs\lib\x64\release;$(VULKAN_SDK)\Lib;$(LibraryPath)</LibraryPath>
     <ExternalIncludePath>$(SolutionDir)Libs\include\;$(ExternalIncludePath)</ExternalIncludePath>
     <EnableClangTidyCodeAnalysis>true</EnableClangTidyCodeAnalysis>
@@ -148,7 +148,8 @@
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>..\Libs\lib\x64\debug;$(VULKAN_SDK)\Lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalOptions>/ignore:4099 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions>/ignore:4099 /include:mi_version %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalDependencies>mimalloc.dll.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PreBuildEvent>
       <Command>cd /d "$(ProjectDir)Renderer\Shader"
@@ -175,7 +176,8 @@ call "compileShaders.bat"</Command>
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>$(VULKAN_SDK)\lib;..\Libs\lib\x64\release;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalOptions>/ignore:4099 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions>/ignore:4099 /include:mi_version %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalDependencies>mimalloc.dll.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PreBuildEvent>
       <Command>cd /d "$(ProjectDir)Renderer\Shader"
