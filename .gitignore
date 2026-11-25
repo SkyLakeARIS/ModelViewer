@@ -25,7 +25,14 @@ mono_crash.*
 [Dd]ebugPublic/
 [Rr]elease/
 [Rr]eleases/
-/Libs/
+/Libs/*
+!/Libs/imgui-1.92.9b/
+/Libs/imgui-1.92.9b/examples/
+/Libs/imgui-1.92.9b/docs/
+/Libs/imgui-1.92.9b/.github/
+!/Libs/include/
+/Libs/include/*
+!/Libs/include/VulkanMemoryAllocator/
 x64/
 x86/
 
