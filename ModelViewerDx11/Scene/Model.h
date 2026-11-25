@@ -1,0 +1,15 @@
+#pragma once
+#include "ObjectBase.h"
+
+namespace scene
+{
+    class Model : public ObjectBase
+    {
+    public:
+        Model() = default;
+        ~Model() override = default;
+
+        void SubmitCommands(renderer::Renderer& renderer, bool bShadowPass) override;
+        void Update(const UpdateParam& updateInfo) override;
+    };
+}

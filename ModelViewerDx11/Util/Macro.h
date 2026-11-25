@@ -11,6 +11,7 @@ namespace util
          obj = nullptr;             \
     }                               \
 
+#ifdef _DEBUG
     #define ASSERT(expr, format, ...)                                                   \
     if(!(expr))                                                                         \
     {                                                                                   \
@@ -18,4 +19,7 @@ namespace util
         __debugbreak();                                                                 \
     }                                                                                   \
 
+#else
+    #define ASSERT(expr, format, ...) 
+#endif
 }

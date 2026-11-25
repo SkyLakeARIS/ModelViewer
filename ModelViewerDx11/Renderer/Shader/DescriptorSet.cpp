@@ -3,13 +3,13 @@
 #include "../VkHelper.h"
 #include "../../Util/Macro.h"
 #include "../Resources/Buffer.h"
-#include "../Resources/RenderTypes.h"
 #include "../Resources/Sampler.h"
 
 namespace renderer
 {
-    DescriptorSet::DescriptorSet(const VkDevice& device, const std::vector<VkDescriptorSet>& descriptorSets, const PoolInfo& ownerInfo)
+    DescriptorSet::DescriptorSet(const VkDevice& device, VmaAllocator vmaAllocator, const std::vector<VkDescriptorSet>& descriptorSets, const OwnerPoolInfo& ownerInfo)
         : mDevice(device)
+        , mVmaAllocator(vmaAllocator)
         , mDescriptorSets(descriptorSets)
         , mOwnerInfo(ownerInfo)
     {
@@ -23,15 +23,18 @@ namespace renderer
         }
         mBuffers.clear();
         std::vector<Buffer*>().swap(mBuffers);
+
+        mVmaAllocator = nullptr;
+        mDevice = nullptr;
     }
 
     bool DescriptorSet::Create()
     {
-        const uint32_t inFlightCount = VkHelper::GetFrameInFlightCount();
+        const uint32_t inFlightCount = VkHelper::GetMaxFrameInFlightCount();
         mBuffers.reserve(inFlightCount);
         for(uint32_t index = 0; index < inFlightCount; ++index)
         {
-            Buffer* buffer = new Buffer(mDevice);
+            Buffer* buffer = new Buffer(mDevice, mVmaAllocator);
             if(buffer->Create(512, Buffer::eBufferType::Uniform, (VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT), VkHelper::GetGraphicsQueueFamilyIndex()) == false)
             {
                 return false;
@@ -43,7 +46,7 @@ namespace renderer
 
     void DescriptorSet::UpdateDescriptorSet(const std::vector<DescriptorWriteInfo>& writeInfos)
     {
-        const uint32_t inFlightCount = VkHelper::GetFrameInFlightCount();
+        const uint32_t inFlightCount = VkHelper::GetMaxFrameInFlightCount();
         for(uint32_t inFlightIndex = 0; inFlightIndex < inFlightCount; ++inFlightIndex)
         {
             UpdateDescriptorSet(writeInfos, inFlightIndex);
@@ -136,5 +139,15 @@ namespace renderer
     eLayoutType DescriptorSet::GetLayoutType() const
     {
         return mOwnerInfo.LayoutType;
+    }
+
+    uint16_t DescriptorSet::GetSetIndex() const
+    {
+        return mOwnerInfo.SetIndex;
+    }
+
+    uint16_t DescriptorSet::GetOwnerPoolIndex() const
+    {
+        return mOwnerInfo.PoolIndex;
     }
 }

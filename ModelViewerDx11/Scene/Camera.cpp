@@ -1,18 +1,20 @@
 #include "Camera.h"
+#include "../Util/Macro.h"
 
 namespace scene
 {
     Camera::Camera(XMVECTOR vEye, XMVECTOR vLookAt, XMVECTOR vUp, int16_t windowWidth, int16_t windowHeight)
-    : mPositionInSphere()
-    , mRadiusOfSphere(2.0f)
-    , mvEye(vEye)
-    , mvLookAtCenter(vLookAt)
-    , mvUp(vUp)
-    , mvForward()
-    , mvRight()
-    , mScreenWidth(windowWidth)
-    , mScreenHeight(windowHeight)
-    , mMatView()
+        : mPositionInSphere()
+        , mRadiusOfSphere(2.0f)
+        , mvEye(vEye)
+        , mvLookAtCenter(vLookAt)
+        , mvUp(vUp)
+        , mvForward()
+        , mvRight()
+        , mScreenWidth(windowWidth)
+        , mScreenHeight(windowHeight)
+        , mMatView()
+        , mMatViewProjectionInverse()
     {
         /*
          * 직교좌표에서 구면좌표로 역계산.
@@ -53,6 +55,8 @@ namespace scene
         // MEMO: 업데이트 반영 후 View Matrix 생성.
         mMatView = XMMatrixLookAtLH(mvEye, mvLookAtCenter, mvUp);
         mMatViewProjection = mMatView * mMatProjection;
+        XMVECTOR determine;
+        mMatViewProjectionInverse = XMMatrixInverse(&determine, mMatViewProjection);
     }
 
     void Camera::RotateAxis(float yawRad, float pitchRad)

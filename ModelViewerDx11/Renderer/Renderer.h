@@ -4,8 +4,6 @@
 
 namespace renderer
 {
-    enum class ePrimitiveTopology : uint8_t;
-    enum class eVertexFormat : uint8_t;
     struct UniformWriteInfo;
     class ResourceManager;
     class DescriptorAllocator;
@@ -17,7 +15,7 @@ namespace renderer
     {
     private:
         // MEMO: Pool-Buffer = 1:1, 더블버퍼링
-        static constexpr uint8_t sFrameInFlightCount = 2;
+        static constexpr uint8_t sMaxFrameInFlightCount = 2;
     public:
 
         // Texture
@@ -34,6 +32,7 @@ namespace renderer
         ~Renderer();
 
         bool initializeWithVulkan(HWND handleWindow, HINSTANCE handleInstance, int16_t width, int16_t height, const char* const appName);
+        bool initializeImGuiWithVulkan(HWND handleWindow);
         void UpdateScene(const PerFrameUniformBlock& uniformBlock);
         void RenderScene();
         void DrawIndexed(uint32_t indexCount, uint32_t vertexOffset, uint32_t indexOffset);
@@ -45,6 +44,8 @@ namespace renderer
         void EndShadowPass();
         void BeginMainPass();
         void EndMainPass();
+        void BeginUiPass();
+        void EndUiPass();
 
         void SubmitCommands() const;
         void Present() const;
@@ -57,13 +58,12 @@ namespace renderer
         void UploadPushConstant(const PushConstantBlock& dataBlock, eShader shaderType) const;
         void BindDescriptorSet(const DescriptorSet* const descriptorSet);
         void BindPipeline(HashID hash) const;
-        // pipeline
-        bool TryCreateGraphicsPipeline(HashID& outPipelineHash, eShader shader, eVertexFormat vertexFormat, ePrimitiveTopology topology, eRasterType rasterType, eBlendState blendState, eDepthStencilState depthStencilState, eRenderPass renderPass);
 
         ResourceManager* GetResourceManager() const;
         DescriptorAllocator* GetDescriptorAllocator() const;
         VkDevice GetDevice() const;
-
+        uint32_t GetNowInFlightIndex() const;
+        XMINT2 GetSwapchainExtent() const;
     private:
         bool createInstance(const char* const appName);
         bool createSurface(HWND handleWindow, HINSTANCE handleInstance);
@@ -75,6 +75,7 @@ namespace renderer
         bool createCommandPool(uint32_t queueFamilyIndex, VkCommandPoolCreateFlags flag, VkCommandPool& outCommandPool) const;
         bool createCommandBuffers(VkCommandPool commandPool, uint32_t bufferCount, VkCommandBufferLevel level, VkCommandBuffer& outBuffers) const;
         bool createDepthStencil();
+        bool createVmaAllocator();
     private:
         int16_t mWindowHeight;
         int16_t mWindowWidth;
@@ -95,7 +96,6 @@ namespace renderer
         std::vector<VkImageView> mImageViews;
         Image* mDepthStencil;
         VkImageView mDepthStencilView;
-        VkFormat mDepthStencilFormat;
 
         FrameContext* mFrameContext;
         std::vector<VkSemaphore> mRenderFinishedSemaphores;
@@ -107,6 +107,9 @@ namespace renderer
         //
         VkCommandBuffer mCommandBufferTransfer;
         VkCommandPool mCommandPoolTransfer;
-
+        // imgui
+        VkDescriptorPool mDescriptorPoolImGUI;
+        //
+        VmaAllocator mVmaAllocator;
     };
 }

@@ -1,18 +1,17 @@
 #include "Application.h"
-#include <algorithm>
 #include <string>
 #include "Window.h"
 #include "Core/Input.h"
 #include "Core/Timer.h"
+#include "imgui_impl_vulkan.h"
+#include "imgui_impl_win32.h"
 #include "Renderer/Loader.h"
 #include "Renderer/Renderer.h"
 #include "Renderer/Importer/ModelImporter.h"
-#include "Renderer/Resources/Model.h"
-#include "Scene/Billboard.h"
 #include "Scene/Camera.h"
-#include "Scene/Floor.h"
 #include "Scene/Light.h"
-#include "Scene/Sky.h"
+#include "Scene/ObjectManager.h"
+#include "Scene/ObjectBase.h"
 #include "Util/Macro.h"
 
 
@@ -21,6 +20,9 @@ Application::Application()
     : mWindowWidth(1280)
     , mWindowHeight(720)
     , mAppFrameRate(120)
+    , mAppFPS(0)
+    , mPickPoint()
+    , mbPickingEnabled(false)
     , mWindow(nullptr)
     , mNdcMeshDeferred{}
     , mLoader(nullptr)
@@ -28,12 +30,9 @@ Application::Application()
     , mCurSubMeshIndexFocusModel(0)
     , mVkRenderer(nullptr)
     , mImporter(nullptr)
-    , mCharacter(nullptr)
     , mCamera(nullptr)
-    , mSkybox(nullptr)
     , mLight(nullptr)
-    , mLightIcon(nullptr)
-    , mFloor(nullptr)
+    , mObjectManager(nullptr)
     , mDirectInput(nullptr)
 {
     mImporter = new renderer::ModelImporter();
@@ -42,16 +41,13 @@ Application::Application()
 Application::~Application()
 {
     mVkRenderer->WaitForDevice();
+    delete mObjectManager;
     delete mLoader;
     mDirectInput->Release();
     delete mDirectInput;
     mDirectInput = nullptr;
-    delete mFloor;
-    delete mSkybox;
     delete mImporter;
     delete mLight;
-    delete mLightIcon;
-    delete mCharacter;
     delete mCamera;
 
     delete mWindow;
@@ -81,6 +77,11 @@ bool Application::InitializeWithWindows(HINSTANCE hInstance, HINSTANCE hPrevInst
     if (!(mVkRenderer->initializeWithVulkan(handleWindow, hInstance, mWindowWidth, mWindowHeight, mWindow->GetAppNameA())))
     {
         ASSERT(false, "Fail to initialize shaders");
+        return false;
+    }
+
+    if (mVkRenderer->initializeImGuiWithVulkan(mWindow->GetHandle()) == false)
+    {
         return false;
     }
 
@@ -142,6 +143,7 @@ void Application::Run()
 
 
         mVkRenderer->WaitForLastFrame();
+        mObjectManager->RemovePendingObjects();
         mVkRenderer->BeginRender();
 
         processInput(deltaTime);
@@ -163,6 +165,7 @@ void Application::Run()
             OutputDebugString(std::to_wstring(frameCount).c_str());
             OutputDebugString(L"\n");
             lastFPSTime += 1000.0;
+            mAppFPS = frameCount;
             frameCount = 0;
         }
     }
@@ -180,21 +183,26 @@ bool Application::initializeScene()
         mWindowWidth,
         mWindowHeight);
 
-    const int8_t* const modelFilePath = reinterpret_cast<int8_t*>("/AssetData/models/unagi.fbx");
-    if(mLoader->Load(modelFilePath, &mCharacter) == false)
+    const int8_t* const modelFilePath = reinterpret_cast<const int8_t*>("/AssetData/models/unagi.fbx");
+    scene::ObjectBase* character = nullptr;
+    mObjectManager->CreateObject(&character, scene::eObjectType::Model);
+    if(mLoader->Load(modelFilePath, &character) == false)
     {
         return false;
     }
-    mCamera->ChangeFocus(mCharacter->GetCenterPoint(0));
+    mObjectManager->AddObject(character);
+    mCamera->ChangeFocus(character->GetCenterPoint(0));
 
-    mSkybox = new scene::Sky();
-    if(mLoader->LoadSkybox(mSkybox) == false)
+    scene::ObjectBase* skybox = nullptr;
+    mObjectManager->CreateObject(&skybox, scene::eObjectType::Sky);
+    if(mLoader->LoadSkybox(skybox) == false)
     {
         return false;
     }
+    mObjectManager->AddObject(skybox);
 
     const XMFLOAT3 lightPosition = XMFLOAT3(30.0f, 20.0f, 50.0f);
-    const XMFLOAT3 lightLookAt = mCharacter->GetCenterPoint(0);
+    const XMFLOAT3 lightLookAt = character->GetCenterPoint(0);
     const XMVECTOR vLightPosition = XMLoadFloat3(&lightPosition);
     const XMVECTOR vLightLookAt = XMLoadFloat3(&lightLookAt);
     XMFLOAT3 lightDir;
@@ -202,38 +210,59 @@ bool Application::initializeScene()
     mLight = new scene::Light(lightPosition, lightDir, XMFLOAT3(1.0f, 1.0f, 1.0f), 0.1f, 500.0f);
     mLight->Update();
 
-    mLightIcon = new scene::Billboard();
-    if (mLoader->LoadBillboard(mLightIcon) == false)
+    scene::ObjectBase* lightIcon = nullptr;
+    mObjectManager->CreateObject(&lightIcon, scene::eObjectType::Billboard);
+    if (mLoader->LoadBillboard(lightIcon) == false)
     {
         return false;
     }
+    mObjectManager->AddObject(lightIcon);
 
-    mLightIcon->SetPosition(lightPosition);
+    lightIcon->SetPosition(lightPosition);
 
-    mFloor = new scene::Floor();
-    if (mLoader->LoadFloor(mFloor) == false)
+    scene::ObjectBase* floor = nullptr;
+    mObjectManager->CreateObject(&floor, scene::eObjectType::Floor);
+    if (mLoader->LoadFloor(floor) == false)
     {
         return false;
     }
+    mObjectManager->AddObject(floor);
+
     return true;
 }
 
 bool Application::initializeManagers()
 {
     mLoader = new renderer::Loader(mImporter, mVkRenderer, mVkRenderer->GetDescriptorAllocator());
+    mObjectManager = new scene::ObjectManager(mVkRenderer);
     return true;
 }
 
 void Application::processInput(double deltaTime)
 {
-
-    mDirectInput->UpdateInput();
+    bool bLmbPressed = false;
+    bool bRmbPressed = false;
+    mDirectInput->UpdateInput(bLmbPressed, bRmbPressed);
 
     /*
      *  direct input ver
      */
 
     const unsigned char* gKeyboard = mDirectInput->GetKeyboardPress();
+
+    if(gKeyboard[DIK_LALT] & 0x80)
+    {
+        if (ImGui::GetIO().WantCaptureKeyboard || ImGui::GetIO().WantCaptureMouse)
+        {
+            return;
+        }
+    }
+
+    if (bLmbPressed && gKeyboard[DIK_LALT] & 0x80)
+    {
+        mDirectInput->GetMousePosition(mPickPoint.x, mPickPoint.y);
+        mbPickingEnabled = mPickPoint.x >= 0 && mPickPoint.y >= 0;
+    }
 
     if (!(mDirectInput->GetControlMode() & static_cast<uint32_t>(core::eControlFlags::KEYBOARD_MOVEMENT_MODE)))
     {
@@ -318,23 +347,40 @@ void Application::updateScene()
     const XMMATRIX uiProjMat = XMMatrixOrthographicOffCenterLH(0.0, mWindowWidth, mWindowHeight, 0.0, 0.1f, 100.0f);
     perFrameUniformBlock.MatOrthographic = XMMatrixTranspose(uiProjMat);
 
-    mCharacter->Update();
-    mSkybox->Update(mCamera->GetCameraPositionFloat());
     mVkRenderer->UpdateScene(perFrameUniformBlock);
-    mLightIcon->UpdateScaleMatrix(mCamera->GetViewMatrix());
+    const XMFLOAT3 cameraPosition = mCamera->GetCameraPositionFloat();
+    const XMMATRIX cameraViewMatrix = mCamera->GetViewMatrix();
+    const scene::UpdateParam updateParam
+    {
+        &cameraPosition,
+        &cameraViewMatrix,
+    };
+    mObjectManager->UpdateObjects(updateParam);
+
+    if(mbPickingEnabled)
+    {
+        const XMINT2 resolution = mVkRenderer->GetSwapchainExtent();
+        uint32_t objectId = 0;
+        mObjectManager->PickObject(mPickPoint, resolution, mCamera->GetEye(), mCamera->GetViewProjectionMatrixInverse(), objectId);
+        mbPickingEnabled = false;
+    }
 }
 
 void Application::renderScene()
 {
     mVkRenderer->RenderScene();
     mVkRenderer->BeginShadowPass();
-    mCharacter->DrawShadow(*mVkRenderer);
+    mObjectManager->SubmitCommands(*mVkRenderer, true);
     mVkRenderer->EndShadowPass();
 
     mVkRenderer->BeginMainPass();
-    mCharacter->Draw(*mVkRenderer);
-    mSkybox->SubmitCommand(*mVkRenderer);
-    mLightIcon->SubmitCommand(*mVkRenderer);
-    mFloor->SubmitCommand(*mVkRenderer);
+    mObjectManager->SubmitCommands(*mVkRenderer, false);
     mVkRenderer->EndMainPass();
+
+    mVkRenderer->BeginUiPass();
+    ImGui::Begin("FpsCounter");
+    ImGui::Text("FPS(%hd)", mAppFPS);
+    ImGui::End();
+
+    mVkRenderer->EndUiPass();
 }

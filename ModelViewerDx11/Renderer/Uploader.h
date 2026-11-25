@@ -6,11 +6,11 @@ namespace renderer
     class Uploader final
     {
     public:
-        static bool Initialize(VkDevice device, VkCommandBuffer buffer, VkCommandPool pool, VkQueue queue, uint32_t queueFamilyIndex);
+        static bool Initialize(VkDevice device, VmaAllocator vmaAllocator, VkCommandBuffer buffer, VkCommandPool pool, VkQueue queue, uint32_t queueFamilyIndex);
         static void Release();
 
         // memProperties에 따라서 변경.
-        static void UploadBuffer(const void* const pData, uint32_t sizeInBytes, uint32_t offset, uint32_t memProperties, VkDeviceMemory dstMemory, VkBuffer dstBuffer);
+        static void UploadBuffer(const void* const pData, uint32_t sizeInBytes, uint32_t offset, uint32_t memProperties, VmaAllocation dstVmaAllocation, VkBuffer dstBuffer);
 
         static void CopyBufferToBuffer(VkBuffer srcBuf, VkBuffer dstBuf, uint32_t copySize);
         static void CopyBufferToImage(VkBuffer srcBuf, VkImage dstImage, const std::vector<VkBufferImageCopy2>& regions);
@@ -19,13 +19,14 @@ namespace renderer
 
     private:
         static void uploadBufferStaging(VkBuffer srcBuffer, VkBuffer dstBuffer, uint32_t sizeInBytes, uint32_t srcOffset, uint32_t dstOffset);
-        static void uploadBufferMap(const void* const pData, uint32_t sizeInBytes, uint32_t offset, VkDeviceMemory memory);
         
     private:
         Uploader() = default;
         ~Uploader() = default;
     private:
         static VkDevice sDevice;
+        // TODO: 추후 외부 동기화 필요한 개체
+        static VmaAllocator sVmaAllocator;
         static VkCommandBuffer sCommandBuffer;
         static VkCommandPool sCommandPool;
         static VkQueue sGraphicsQueue;

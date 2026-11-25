@@ -17,6 +17,8 @@ namespace renderer
     ShaderModule::~ShaderModule()
     {
         vkDestroyShaderModule(mDevice, mShaderModule, nullptr);
+        mShaderModule = nullptr;
+        mDevice = nullptr;
     }
 
     bool ShaderModule::Create(const char* const path, eShaderStageType stageType, HashID& outShaderStageHash)

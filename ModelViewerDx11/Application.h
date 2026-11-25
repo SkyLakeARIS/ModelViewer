@@ -7,19 +7,12 @@ namespace core
     class DirectInput;
 }
 
-namespace ui
-{
-    class DebugPanel;
-}
-
 class Window;
 
 namespace scene
 {
-    class Billboard;
-    class Floor;
+    class ObjectManager;
     class Light;
-    class Sky;
     class Camera;
 }
 
@@ -28,7 +21,6 @@ namespace renderer
     class ResourceManager;
     class Loader;
     class Renderer;
-    class Model;
     class ModelImporter;
 }
 
@@ -56,6 +48,9 @@ private:
     int16_t mWindowWidth;
     int16_t mWindowHeight;
     int16_t mAppFrameRate;
+    int16_t mAppFPS;
+    XMINT2 mPickPoint;
+    bool mbPickingEnabled;
 
     Window* mWindow;
     renderer::Mesh mNdcMeshDeferred;
@@ -64,11 +59,8 @@ private:
     int32_t mCurSubMeshIndexFocusModel;
     renderer::Renderer* mVkRenderer;
     renderer::ModelImporter* mImporter;
-    renderer::Model* mCharacter;
     scene::Camera* mCamera;
-    scene::Sky* mSkybox;
     scene::Light* mLight;
-    scene::Billboard* mLightIcon;
-    scene::Floor* mFloor;
+    scene::ObjectManager* mObjectManager;
     core::DirectInput* mDirectInput;
 };

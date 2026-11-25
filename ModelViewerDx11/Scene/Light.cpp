@@ -116,8 +116,8 @@ namespace scene
 
             (void)memcpy(newSubMesh.SubMeshName, mMeshDebug.MeshName, util::MAX_NAME_LENGTH);
             newSubMesh.SubMeshHash = mMeshDebug.MeshHash;
-            newSubMesh.Material.Factors.Diffuse = XMFLOAT3(1.0f, 1.0f, 0.0f);
-            newSubMesh.Material.Factors.IsLitOn = static_cast<float>(false);
+            newSubMesh.Material.PhongFactors.Diffuse = XMFLOAT3(1.0f, 1.0f, 0.0f);
+            newSubMesh.Material.PhongFactors.IsLitOn = static_cast<float>(false);
 
             mMeshDebug.SubMeshes.push_back(std::move(newSubMesh));
         }
@@ -128,7 +128,6 @@ namespace scene
         //renderer::BufferManager* const bufferManager = renderer.GetBufferManager();
         //bufferManager->AddVertexDynamic(reinterpret_cast<int8_t*>(mLines.data()), static_cast<uint32_t>(strideVertex) * static_cast<uint32_t>(mLines.size()), subMesh.SubMeshHash, strideVertex, subMesh.VertexRange);
 
-        mMeshDebug.VertexRange = subMesh.VertexRange;
     }
 
     XMFLOAT4 Light::GetDirection() const

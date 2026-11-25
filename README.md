@@ -10,8 +10,11 @@ D3D11로 만든 간단한 모델 뷰어를 Vulkan으로 포팅한 프로젝트�
 - Vulkan SDK 1.4 이상 (`VULKAN_SDK` 환경변수 사용)
 - Vulkan 1.3 이상 지원 GPU (확인: RTX 5070, RTX 4060 Laptop)
 - DXC: HLSL 셰이더를 SPIR-V로 컴파일 (`Renderer/Shader/compileShaders.bat`)
-- FBX SDK
-- DirectXTex (NuGet)
+- FBX SDK 2020.2.1
+- DirectXTex 2026.5.8.1 (NuGet)
+- Dear ImGui 1.92.9b
+- VulkanMemoryAllocator 3.4.0
+- mimalloc 2.5.4 (DLL, redirect 모드)
 
 ---
 

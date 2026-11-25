@@ -14,6 +14,8 @@ namespace renderer
     Sampler::~Sampler()
     {
         vkDestroySampler(mDevice, mSampler, nullptr);
+        mSampler = nullptr;
+        mDevice = nullptr;
     }
 
     bool Sampler::Create(eSamplerType type)

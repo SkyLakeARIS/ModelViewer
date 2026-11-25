@@ -6,7 +6,7 @@ SamplerState texSampler;
 
 
 [[vk::binding(15, 1)]]
-cbuffer cbMaterialFactors
+cbuffer cbPhongFactors
 {
     float3 Diffuse;
     float Opacity;   // 알파값으로 사용

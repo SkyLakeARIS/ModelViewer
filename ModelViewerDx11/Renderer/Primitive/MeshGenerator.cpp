@@ -118,6 +118,8 @@ namespace renderer
         outMesh.MeshHash = util::GetDjb2Hash(virtualFilePath);
         newSubMesh.SubMeshHash = outMesh.MeshHash;
 
+        calcMeshBounds(vertices.data(), vertices.size(), sizeof(VertexP), newSubMesh.MinBound, newSubMesh.MaxBound);
+
         outVertices.resize(vertices.size());
         (void)memcpy(outVertices.data(), vertices.data(), GetVertexStrideSize(outMesh.VertexFormat) * vertices.size());
 
@@ -125,6 +127,19 @@ namespace renderer
         (void)memcpy(outIndices.data(), indices.data(), sizeof(uint32_t) * indices.size());
 
         outMesh.SubMeshes.push_back(std::move(newSubMesh));
+
+        outMesh.MinBound = { FLT_MAX, FLT_MAX, FLT_MAX };
+        outMesh.MaxBound = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
+        for (const auto& subMesh : outMesh.SubMeshes)
+        {
+            outMesh.MinBound.x = std::min(outMesh.MinBound.x, subMesh.MinBound.x);
+            outMesh.MinBound.y = std::min(outMesh.MinBound.y, subMesh.MinBound.y);
+            outMesh.MinBound.z = std::min(outMesh.MinBound.z, subMesh.MinBound.z);
+
+            outMesh.MaxBound.x = std::max(outMesh.MaxBound.x, subMesh.MaxBound.x);
+            outMesh.MaxBound.y = std::max(outMesh.MaxBound.y, subMesh.MaxBound.y);
+            outMesh.MaxBound.z = std::max(outMesh.MaxBound.z, subMesh.MaxBound.z);
+        }
     }
 
     void MeshGenerator::CreateGrid(XMFLOAT2 startPoint, uint16_t horizontalLines, uint16_t verticalLines, float gapEachLine, Mesh& outMesh, std::vector<VertexPTN>& outVertices, std::vector<uint32_t>& outIndices)
@@ -231,6 +246,7 @@ namespace renderer
         outMesh.MeshHash = util::GetDjb2Hash(virtualFilePath);
         newSubMesh.SubMeshHash = outMesh.MeshHash;
 
+        calcMeshBounds(vertices.get(), numVertices, sizeof(VertexPTN), newSubMesh.MinBound, newSubMesh.MaxBound);
 
         ASSERT(outVertices.empty(), "outVertices 배열은 비어있어야 합니다. size(%d)", outVertices.size());
         ASSERT(outIndices.empty(), "outIndices 배열은 비어있어야 합니다. size(%d)", outIndices.size());
@@ -242,6 +258,19 @@ namespace renderer
         (void)memcpy(outIndices.data(), indices.get(), sizeof(uint32_t) * numIndices);
 
         outMesh.SubMeshes.push_back(std::move(newSubMesh));
+
+        outMesh.MinBound = { FLT_MAX, FLT_MAX, FLT_MAX };
+        outMesh.MaxBound = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
+        for (const auto& subMesh : outMesh.SubMeshes)
+        {
+            outMesh.MinBound.x = std::min(outMesh.MinBound.x, subMesh.MinBound.x);
+            outMesh.MinBound.y = std::min(outMesh.MinBound.y, subMesh.MinBound.y);
+            outMesh.MinBound.z = std::min(outMesh.MinBound.z, subMesh.MinBound.z);
+
+            outMesh.MaxBound.x = std::max(outMesh.MaxBound.x, subMesh.MaxBound.x);
+            outMesh.MaxBound.y = std::max(outMesh.MaxBound.y, subMesh.MaxBound.y);
+            outMesh.MaxBound.z = std::max(outMesh.MaxBound.z, subMesh.MaxBound.z);
+        }
     }
 
     void MeshGenerator::CreatePlane(Mesh& outMesh, std::vector<VertexPT>& outVertices, std::vector<uint32_t>& outIndices)
@@ -254,6 +283,8 @@ namespace renderer
             {XMFLOAT3(1.0f, 1.0f, 1.0f), XMFLOAT2(1.0f, 0.0f)},
             {XMFLOAT3(1.0f, -1.0f, 1.0f), XMFLOAT2(1.0f, 1.0f)},
         };
+        constexpr XMFLOAT3 MinBound{ -1.0f, -1.0f, -1.0f };
+        constexpr XMFLOAT3 MaxBound{ 1.0f, 1.0f, 1.0f };
 
         constexpr uint32_t indices[] =
         {
@@ -281,10 +312,26 @@ namespace renderer
         outVertices.resize(std::size(vertices));
         outIndices.resize(std::size(indices));
 
+        newSubMesh.MinBound = MinBound;
+        newSubMesh.MaxBound = MaxBound;
+
         (void)memcpy(outVertices.data(), vertices, sizeof(vertices));
         (void)memcpy(outIndices.data(), indices, sizeof(indices));
 
         outMesh.SubMeshes.push_back(std::move(newSubMesh));
+
+        outMesh.MinBound = { FLT_MAX, FLT_MAX, FLT_MAX };
+        outMesh.MaxBound = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
+        for (const auto& subMesh : outMesh.SubMeshes)
+        {
+            outMesh.MinBound.x = std::min(outMesh.MinBound.x, subMesh.MinBound.x);
+            outMesh.MinBound.y = std::min(outMesh.MinBound.y, subMesh.MinBound.y);
+            outMesh.MinBound.z = std::min(outMesh.MinBound.z, subMesh.MinBound.z);
+
+            outMesh.MaxBound.x = std::max(outMesh.MaxBound.x, subMesh.MaxBound.x);
+            outMesh.MaxBound.y = std::max(outMesh.MaxBound.y, subMesh.MaxBound.y);
+            outMesh.MaxBound.z = std::max(outMesh.MaxBound.z, subMesh.MaxBound.z);
+        }
     }
 
     void MeshGenerator::CreateScreenPlane(int16_t originX, int16_t originY, int16_t width, int16_t height, Mesh& outMesh)
@@ -378,5 +425,28 @@ namespace renderer
         //outMesh.IndexRange = newSubMesh.IndexRange;
 
         //outMesh.SubMeshes.push_back(std::move(newSubMesh));
+    }
+
+    void MeshGenerator::calcMeshBounds(const void* const vertices, uint32_t count, uint32_t stride, XMFLOAT3& outMinBound, XMFLOAT3& outMaxBound)
+    {
+        XMFLOAT3 minBound{ FLT_MAX, FLT_MAX, FLT_MAX };
+        XMFLOAT3 maxBound{ FLT_MIN, FLT_MIN, FLT_MIN };
+        constexpr XMINT3 ComponentOffset{ 0, 1, 2 };
+        const uint32_t strideOffset = stride / sizeof(float);
+        const float* const cursor = static_cast<const float*>(vertices);
+        for(uint32_t vtxIdx = 0; vtxIdx < count; ++vtxIdx)
+        {
+            const XMFLOAT3 position{ *(cursor + (vtxIdx * strideOffset) + ComponentOffset.x), *(cursor + (vtxIdx * strideOffset) + ComponentOffset.y), *(cursor + (vtxIdx * strideOffset) + ComponentOffset.z) };
+
+            minBound.x = std::min(minBound.x, position.x);
+            minBound.y = std::min(minBound.y, position.y);
+            minBound.z = std::min(minBound.z, position.z);
+
+            maxBound.x = std::max(maxBound.x, position.x);
+            maxBound.y = std::max(maxBound.y, position.y);
+            maxBound.z = std::max(maxBound.z, position.z);
+        }
+        outMinBound = minBound;
+        outMaxBound = maxBound;
     }
 }

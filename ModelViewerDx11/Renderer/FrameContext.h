@@ -1,10 +1,10 @@
 #pragma once
 #include "GfxPrerequisites.h"
 #include "../Util/Type.h"
-#include "Shader/ShaderType.h"
 
 namespace renderer
 {
+    class DescriptorAllocator;
     class Sampler;
     class DescriptorSet;
     class Image;
@@ -20,7 +20,7 @@ namespace renderer
     class FrameContext
     {
     public:
-        FrameContext(const VkDevice& device);
+        FrameContext(const VkDevice& device, VmaAllocator vmaAllocator);
         ~FrameContext();
 
         bool Initialize(DescriptorSet* const commonDescriptorSet, Sampler* const shadowMapSampler);
@@ -33,6 +33,8 @@ namespace renderer
 
         void UpdateUniformData(const void* const pData, uint32_t count, uint32_t elementSize) const;
 
+        void ReleaseDescriptorSet(DescriptorAllocator* const descriptorAllocator) const;
+
         uint32_t GetNowInFlightIndex() const;
         VkSemaphore GetImageReadySemaphoreInFlight() const;
         VkFence GetRenderFinishedSemaphoreInFlight() const;
@@ -40,20 +42,20 @@ namespace renderer
         VkDescriptorSet GetCommandDescriptorSetInFlight() const;
         VkImage GetShadowImageInFlight() const;
         VkImageView GetShadowImageViewInFlight() const;
-        VkExtent2D GetShadowMapResolution() const;
-        VkFormat GetShadowImageFormat() const;
+    public:
+        static VkExtent2D GetShadowMapResolution();
     private:
         bool createShadowMapResources();
     private:
         static const uint32_t sShadowMapResolution;
     private:
         VkDevice mDevice;
-        uint32_t mInFlightCount;
+        VmaAllocator mVmaAllocator;
+        uint32_t mMaxFrameInFlightCount;
         std::vector<FrameData> mInFlights;
         uint32_t mNowInFlightIndex;
         DescriptorSet* mCommonDescriptorSet;
         std::vector<Image*> mShadowImages;
         std::vector<VkImageView> mShadowImageViews;
-        VkFormat mShadowImageFormat;
     };
 }

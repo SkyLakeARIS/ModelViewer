@@ -3,42 +3,16 @@
 
 namespace renderer
 {
+    uint32_t VkHelper::sApiVersion = 0;
     uint32_t VkHelper::sGraphicsQueueFamilyIndex = UINT32_MAX;
     uint32_t VkHelper::sTransferQueueFamilyIndex = UINT32_MAX;
     VkPhysicalDeviceMemoryProperties VkHelper::sDeviceMemoryProperties = {};
     bool VkHelper::sbSupportStagingUpload = false;
-    uint32_t VkHelper::sFrameInFlightCount = 0;
+    uint32_t VkHelper::sMaxFrameInFlightCount = 0;
     VkPhysicalDevice VkHelper::sPhysicalDevice = {};
-
-    bool VkHelper::AllocateMemory(const VkDevice& device, uint32_t allocSize, uint32_t memoryType, VkDeviceMemory& outMemory)
-    {
-        VkMemoryAllocateInfo memoryAllocateInfo{};
-        memoryAllocateInfo.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
-        memoryAllocateInfo.allocationSize = allocSize;
-        memoryAllocateInfo.memoryTypeIndex = memoryType;
-
-        const VkResult result = vkAllocateMemory(device, &memoryAllocateInfo, nullptr, &outMemory);
-        if (result != VK_SUCCESS)
-        {
-            ASSERT(false, "AllocateMemory 실패. allocSize(%u), memoryType(%u) resultCode(%d)", allocSize, memoryType, result);
-            return false;
-        }
-        return true;
-    }
-
-    void VkHelper::GetMemoryType(const VkMemoryRequirements& memoryRequirements, uint32_t flag, uint32_t& outMemoryType)
-    {
-        ASSERT(sDeviceMemoryProperties.memoryTypeCount != 0 && sDeviceMemoryProperties.memoryHeapCount != 0, "초기화 시 sDeviceMemoryProperties가 등록되지 않은 것 같습니다.");
-
-        for (uint32_t bit = 0; bit < sDeviceMemoryProperties.memoryTypeCount; ++bit)
-        {
-            if (memoryRequirements.memoryTypeBits & (1 << bit) &&
-                sDeviceMemoryProperties.memoryTypes[bit].propertyFlags == flag)
-            {
-                outMemoryType = bit;
-            }
-        }
-    }
+    VkFormat VkHelper::sSwapchainImageFormat = {};
+    VkFormat VkHelper::sDepthStencilImageFormat = {};
+    VkFormat VkHelper::sShadowImageFormat = {};
 
     VkFormat VkHelper::GetSupportImageFormat(const std::vector<VkFormat>& candidates, VkImageTiling tiling, VkFormatFeatureFlags featureFlags)
     {
@@ -62,9 +36,14 @@ namespace renderer
         return ((((value) + (alignment) - 1) / (alignment)) * (alignment));
     }
 
-    void VkHelper::SetFrameInFlightCount(uint32_t inFlightCount)
+    void VkHelper::SetApiVersion(uint32_t apiVersion)
     {
-        sFrameInFlightCount = inFlightCount;
+        sApiVersion = apiVersion;
+    }
+
+    void VkHelper::SetMaxFrameInFlightCount(uint32_t maxInFlightCount)
+    {
+        sMaxFrameInFlightCount = maxInFlightCount;
     }
 
     void VkHelper::SetQueueFamilyIndices(uint32_t graphics, uint32_t transfer)
@@ -88,9 +67,29 @@ namespace renderer
         sbSupportStagingUpload = bEnable;
     }
 
-    uint32_t VkHelper::GetFrameInFlightCount()
+    void VkHelper::SetSwapchainImageFormat(VkFormat format)
     {
-        return sFrameInFlightCount;
+        sSwapchainImageFormat = format;
+    }
+
+    void VkHelper::SetDepthStencilImageFormat(VkFormat format)
+    {
+        sDepthStencilImageFormat = format;
+    }
+
+    void VkHelper::SetShadowImageFormat(VkFormat format)
+    {
+        sShadowImageFormat = format;
+    }
+
+    uint32_t VkHelper::GetApiVersion()
+    {
+        return sApiVersion;
+    }
+
+    uint32_t VkHelper::GetMaxFrameInFlightCount()
+    {
+        return sMaxFrameInFlightCount;
     }
 
     uint32_t VkHelper::GetGraphicsQueueFamilyIndex()
@@ -101,6 +100,21 @@ namespace renderer
     uint32_t VkHelper::GetTransferQueueFamilyIndex()
     {
         return sTransferQueueFamilyIndex;
+    }
+
+    VkFormat VkHelper::GetSwapchainImageFormat()
+    {
+        return sSwapchainImageFormat;
+    }
+
+    VkFormat VkHelper::GetDepthStencilImageFormat()
+    {
+        return sDepthStencilImageFormat;
+    }
+
+    VkFormat VkHelper::GetShadowImageFormat()
+    {
+        return sShadowImageFormat;
     }
 
     bool VkHelper::IsSupportStagingUpload()

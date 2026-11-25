@@ -83,14 +83,14 @@
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <LinkIncremental>true</LinkIncremental>
-    <IncludePath>..\Libs\include\;$(VULKAN_SDK)\Include;$(IncludePath)</IncludePath>
+    <IncludePath>..\Libs\imgui-1.92.9b;..\Libs\imgui-1.92.9b\backends;..\Libs\include\;$(VULKAN_SDK)\Include;..\Libs\include\mimalloc;$(IncludePath)</IncludePath>
     <LibraryPath>..\Libs\lib\x64\debug;$(VULKAN_SDK)\lib;$(LibraryPath)</LibraryPath>
     <ExternalIncludePath>$(SolutionDir)Libs\include\;$(ExternalIncludePath)</ExternalIncludePath>
     <EnableClangTidyCodeAnalysis>true</EnableClangTidyCodeAnalysis>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <LinkIncremental>false</LinkIncremental>
-    <IncludePath>..\Libs\include;$(VULKAN_SDK)\Include;$(IncludePath)</IncludePath>
+    <IncludePath>..\Libs\include;$(VULKAN_SDK)\Include;..\Libs\imgui-1.92.9b\backends;..\Libs\imgui-1.92.9b;..\Libs\include\mimalloc;$(IncludePath)</IncludePath>
     <LibraryPath>..\Libs\lib\x64\release;$(VULKAN_SDK)\Lib;$(LibraryPath)</LibraryPath>
     <ExternalIncludePath>$(SolutionDir)Libs\include\;$(ExternalIncludePath)</ExternalIncludePath>
     <EnableClangTidyCodeAnalysis>true</EnableClangTidyCodeAnalysis>
@@ -148,7 +148,8 @@
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>..\Libs\lib\x64\debug;$(VULKAN_SDK)\Lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalOptions>/ignore:4099 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions>/ignore:4099 /include:mi_version %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalDependencies>mimalloc.dll.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PreBuildEvent>
       <Command>cd /d "$(ProjectDir)Renderer\Shader"
@@ -174,8 +175,9 @@ call "compileShaders.bat"</Command>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalLibraryDirectories>%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalOptions>/ignore:4099 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalLibraryDirectories>$(VULKAN_SDK)\lib;..\Libs\lib\x64\release;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalOptions>/ignore:4099 /include:mi_version %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalDependencies>mimalloc.dll.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PreBuildEvent>
       <Command>cd /d "$(ProjectDir)Renderer\Shader"
@@ -206,6 +208,8 @@ call "compileShaders.bat"</Command>
     <ClInclude Include="Renderer\Uploader.h" />
     <ClInclude Include="Renderer\VkHelper.h" />
     <ClInclude Include="Scene\Billboard.h" />
+    <ClInclude Include="Scene\ObjectBase.h" />
+    <ClInclude Include="Scene\ObjectManager.h" />
     <ClInclude Include="UI\DebugPanel.h" />
     <ClInclude Include="Renderer\Importer\ImportedModelData.h" />
     <ClInclude Include="Renderer\Primitive\MeshGenerator.h" />
@@ -218,7 +222,7 @@ call "compileShaders.bat"</Command>
     <ClInclude Include="framework.h" />
     <ClInclude Include="Core\Input.h" />
     <ClInclude Include="Scene\Light.h" />
-    <ClInclude Include="Renderer\Resources\Model.h" />
+    <ClInclude Include="Scene\Model.h" />
     <ClInclude Include="Renderer\Importer\ModelImporter.h" />
     <ClInclude Include="ModelViewerDx11.h" />
     <ClInclude Include="Renderer\Renderer.h" />
@@ -233,6 +237,12 @@ call "compileShaders.bat"</Command>
     <ClInclude Include="Window.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\Libs\imgui-1.92.9b\backends\imgui_impl_vulkan.cpp" />
+    <ClCompile Include="..\Libs\imgui-1.92.9b\backends\imgui_impl_win32.cpp" />
+    <ClCompile Include="..\Libs\imgui-1.92.9b\imgui.cpp" />
+    <ClCompile Include="..\Libs\imgui-1.92.9b\imgui_draw.cpp" />
+    <ClCompile Include="..\Libs\imgui-1.92.9b\imgui_tables.cpp" />
+    <ClCompile Include="..\Libs\imgui-1.92.9b\imgui_widgets.cpp" />
     <ClCompile Include="Application.cpp" />
     <ClCompile Include="Renderer\Loader.cpp" />
     <ClCompile Include="Renderer\Shader\DescriptorAllocator.cpp" />
@@ -249,6 +259,8 @@ call "compileShaders.bat"</Command>
     <ClCompile Include="Renderer\Uploader.cpp" />
     <ClCompile Include="Renderer\VkHelper.cpp" />
     <ClCompile Include="Scene\Billboard.cpp" />
+    <ClCompile Include="Scene\ObjectBase.cpp" />
+    <ClCompile Include="Scene\ObjectManager.cpp" />
     <ClCompile Include="UI\DebugPanel.cpp" />
     <ClCompile Include="Renderer\Primitive\MeshGenerator.cpp" />
     <ClCompile Include="Renderer\Resources\ResourceManager.cpp" />
@@ -256,7 +268,7 @@ call "compileShaders.bat"</Command>
     <ClCompile Include="Scene\Floor.cpp" />
     <ClCompile Include="Core\Input.cpp" />
     <ClCompile Include="Scene\Light.cpp" />
-    <ClCompile Include="Renderer\Resources\Model.cpp" />
+    <ClCompile Include="Scene\Model.cpp" />
     <ClCompile Include="Renderer\Importer\ModelImporter.cpp" />
     <ClCompile Include="ModelViewerDx11.cpp" />
     <ClCompile Include="Renderer\Renderer.cpp" />

@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <stack>
 #include "Buffer.h"
 #include "VertexType.h"
 #include "../Uploader.h"
@@ -6,10 +8,16 @@
 
 namespace renderer
 {
-    Buffer::Buffer(const VkDevice& device)
+    bool CompareBufferDataIncrByIndex(const BufferRange& first, const BufferRange& second)
+    {
+        return first.StartIndex < second.StartIndex;
+    }
+
+    Buffer::Buffer(const VkDevice& device, VmaAllocator vmaAllocator)
         : mDevice(device)
+        , mVmaAllocator(vmaAllocator)
         , mBuffer(nullptr)
-        , mMemory(nullptr)
+        , mVmaAllocation(nullptr)
         , mAlignment(0)
         , mAllocationSize(0)
         , mCursor(0)
@@ -19,11 +27,19 @@ namespace renderer
 
     Buffer::~Buffer()
     {
-        vkFreeMemory(mDevice, mMemory, nullptr);
-        vkDestroyBuffer(mDevice, mBuffer, nullptr);
-        mRemovedSpaces.clear();
-        std::vector<BufferRange>().swap(mRemovedSpaces);
+        mFreeSubResources.clear();
+        std::vector<BufferRange>().swap(mFreeSubResources);
+        for(const auto& subResource : mSubResources)
+        {
+            ASSERT(subResource.second.RefCount == 0, "깔끔하게 제거되지 않은 BufferData가 존재합니다. hash(%u), ref(%u)", subResource.first, subResource.second.RefCount);
+        }
         mSubResources.clear();
+
+        vmaDestroyBuffer(mVmaAllocator, mBuffer, mVmaAllocation);
+        mVmaAllocation = nullptr;
+        mBuffer = nullptr;
+        mVmaAllocator = nullptr;
+        mDevice = nullptr;
     }
 
     bool Buffer::Create(uint32_t requestSizeInBytes, eBufferType type, uint32_t memProperties, uint32_t queueFamilyIndex)
@@ -35,6 +51,15 @@ namespace renderer
             VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
             (VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT),
             VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
+        };
+
+        constexpr VmaAllocationCreateFlags ALLOCATION_CREATE_FLAGS[] =
+        {
+            VMA_ALLOCATION_CREATE_MAPPED_BIT | VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT,
+            VMA_ALLOCATION_CREATE_MAPPED_BIT | VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT,
+            VMA_ALLOCATION_CREATE_MAPPED_BIT | VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT,
+            {},
+            VMA_ALLOCATION_CREATE_MAPPED_BIT | VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT,
         };
         static_assert(std::size(BUFFER_USAGE_FLAG) == static_cast<EnumInt>(eBufferType::BufferTypeCount), "BUFFER_USAGE_FLAG 요소 수와 eBufferType열거형 수가 맞아야 합니다.");
         VkBufferCreateInfo createInfo{};
@@ -54,8 +79,25 @@ namespace renderer
         {
             ASSERT(false, "staging 이 필요하지 않은 GPU일 수 있습니다.");
         }
-    
-        vkCreateBuffer(mDevice, &createInfo, nullptr, &mBuffer);
+
+        VmaAllocationCreateInfo allocationCreateInfo = {};
+        allocationCreateInfo.usage = VMA_MEMORY_USAGE_AUTO;
+        if ((memProperties & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) && bIsSupportStagingUpload)
+        {
+            allocationCreateInfo.flags = {};
+        }
+        else
+        {
+            allocationCreateInfo.requiredFlags = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT;
+            allocationCreateInfo.preferredFlags = VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+            allocationCreateInfo.flags = ALLOCATION_CREATE_FLAGS[static_cast<EnumInt>(type)];
+        }
+        VkResult result = vmaCreateBuffer(mVmaAllocator, &createInfo, &allocationCreateInfo, &mBuffer, &mVmaAllocation, nullptr);
+        if(result != VK_SUCCESS)
+        {
+            ASSERT(false, "Buffer 메모리 할당 실패. result(%d) size(%u), memProperties(%u), VmaFlags(%u), VmaRequiredFlags(%u), VmaPreferredFlags(%u)", result, requestSizeInBytes, memProperties, allocationCreateInfo.flags, allocationCreateInfo.requiredFlags, allocationCreateInfo.preferredFlags);
+            return false;
+        }
 
         VkBufferMemoryRequirementsInfo2 bufferMemoryRequirements{};
         bufferMemoryRequirements.sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_REQUIREMENTS_INFO_2;
@@ -65,21 +107,9 @@ namespace renderer
         memoryRequirements2.sType = VK_STRUCTURE_TYPE_MEMORY_REQUIREMENTS_2;
         vkGetBufferMemoryRequirements2(mDevice, &bufferMemoryRequirements, &memoryRequirements2);
 
-
-        uint32_t memoryType = 0;
-        VkHelper::GetMemoryType(memoryRequirements2.memoryRequirements, memProperties, memoryType);
         mMemoryProperties = memProperties;
         mAlignment = memoryRequirements2.memoryRequirements.alignment;
         mAllocationSize = memoryRequirements2.memoryRequirements.size;
-
-        VkHelper::AllocateMemory(mDevice, mAllocationSize, memoryType, mMemory);
-
-        VkBindBufferMemoryInfo bindBufferMemoryInfo{};
-        bindBufferMemoryInfo.sType = VK_STRUCTURE_TYPE_BIND_BUFFER_MEMORY_INFO;
-        bindBufferMemoryInfo.buffer = mBuffer;
-        bindBufferMemoryInfo.memory = mMemory;
-        bindBufferMemoryInfo.memoryOffset = 0;
-        vkBindBufferMemory2(mDevice, 1, &bindBufferMemoryInfo);
 
         return true;
     }
@@ -92,17 +122,80 @@ namespace renderer
     void Buffer::AddData(const void* const pData, uint32_t count, uint32_t elementSize, HashID hash, BufferRange& outRange)
     {
         // TODO: elementSize가 alignment보다 작을 경우 alignment로 정렬
-        if (mSubResources.find(hash) == mSubResources.end())
+        const auto& subResourceIt = mSubResources.find(hash);
+        if (subResourceIt == mSubResources.end())
         {
             const uint32_t vertexSizeInBytes = count * elementSize;
-            mCursor = VkHelper::AlignedSize(mCursor, elementSize);
-            const BufferRange range{ (int32_t)mCursor, (int32_t)vertexSizeInBytes };
+            // 재활용
+            uint32_t writeCursor = VkHelper::AlignedSize(mCursor, elementSize);
+            uint32_t minRemainSpace = UINT32_MAX;
+            auto bestFitSpaceIt = mFreeSubResources.end();
+            for (auto rangeIt = mFreeSubResources.begin(); rangeIt != mFreeSubResources.end(); ++rangeIt)
+            {
+                const uint32_t startIndexAligned = VkHelper::AlignedSize(rangeIt->StartIndex, elementSize);
+                const int32_t remainSpace = (rangeIt->Count - (startIndexAligned - rangeIt->StartIndex)) - vertexSizeInBytes;
+                if (remainSpace >= 0)
+                {
+                    // MEMO: save best-fit.
+                    if (remainSpace < minRemainSpace)
+                    {
+                        writeCursor = startIndexAligned;
+                        minRemainSpace = remainSpace;
+                        bestFitSpaceIt = rangeIt;
+                    }
+                }
+            }
 
-            Uploader::UploadBuffer(pData, vertexSizeInBytes, mCursor, mMemoryProperties, mMemory, mBuffer);
+            // MEMO: 병합 시 연속성 보장을 위해 Alignment하며 생긴 자그만 블록도 처리
+            BufferRange remain{ (int32_t)mCursor, (int32_t)(writeCursor - mCursor) };
+            // MEMO: bestFitSpaceIt 무효화 회피
+            const bool bIsFoundBestFit = bestFitSpaceIt != mFreeSubResources.end();
+            if (bIsFoundBestFit)
+            {
+                remain.StartIndex = bestFitSpaceIt->StartIndex;
+                remain.Count = writeCursor - bestFitSpaceIt->StartIndex;
 
-            outRange = BufferRange{ static_cast<int32_t>(mCursor / elementSize) , static_cast<int32_t>(count) };
-            mCursor += vertexSizeInBytes;
-            mSubResources.insert({ hash, std::move(range) });
+                if (minRemainSpace == 0)
+                {
+                    // MEMO: 딱맞는 공간이므로 제거
+                    *bestFitSpaceIt = mFreeSubResources.back();
+                    mFreeSubResources.pop_back();
+                }
+                else
+                {
+                    // MEMO: 재활용하고 남은 공간은 또 재활용을 하기 위함.
+                    bestFitSpaceIt->StartIndex = writeCursor + vertexSizeInBytes;
+                    bestFitSpaceIt->Count = minRemainSpace;
+                }
+            }
+
+            if(remain.Count > 0)
+            {
+                mFreeSubResources.push_back(remain);
+            }
+
+            if(writeCursor + vertexSizeInBytes > mAllocationSize)
+            {
+                resize();
+            }
+
+            Uploader::UploadBuffer(pData, vertexSizeInBytes, writeCursor, mMemoryProperties, mVmaAllocation, mBuffer);
+            if (!bIsFoundBestFit)
+            {
+                mCursor = writeCursor + vertexSizeInBytes;
+            }
+
+            BufferData bufferData{};
+            bufferData.Range = { (int32_t)writeCursor, (int32_t)vertexSizeInBytes };
+            bufferData.RefCount = 1;
+            outRange = BufferRange{ static_cast<int32_t>(writeCursor / elementSize) , static_cast<int32_t>(count) };
+
+            mSubResources.insert({ hash, std::move(bufferData) });
+        }
+        else
+        {
+            outRange = BufferRange{ static_cast<int32_t>(subResourceIt->second.Range.StartIndex / elementSize) , static_cast<int32_t>(count) };
+            ++subResourceIt->second.RefCount;
         }
     }
 
@@ -112,7 +205,59 @@ namespace renderer
         mCursor = offset;
         mCursor = VkHelper::AlignedSize(mCursor, elementSize);
 
-        Uploader::UploadBuffer(pData, vertexSizeInBytes, offset, mMemoryProperties, mMemory, mBuffer);
+        Uploader::UploadBuffer(pData, vertexSizeInBytes, offset, mMemoryProperties, mVmaAllocation, mBuffer);
+    }
+
+    void Buffer::RemoveData(HashID hash)
+    {
+        const auto& subResourceIt = mSubResources.find(hash);
+        ASSERT(subResourceIt != mSubResources.end(), "존재하지 않는 데이터(BufferData)를 제거하려고 합니다. hash(%u)", hash);
+        --subResourceIt->second.RefCount;
+        if (subResourceIt->second.RefCount > 0)
+        {
+            return;
+        }
+
+        const BufferRange freeData = subResourceIt->second.Range;
+        mSubResources.erase(subResourceIt);
+
+        if ((freeData.StartIndex + freeData.Count) == mCursor)
+        {
+            mCursor = freeData.StartIndex;
+            return;
+        }
+
+        mFreeSubResources.push_back(freeData);
+        if (mFreeSubResources.size() >= 2)
+        {
+            std::sort(mFreeSubResources.begin(), mFreeSubResources.end(), CompareBufferDataIncrByIndex);
+            // MEMO: 순방향 제거하면 잘못된 인덱스 참조하는 문제를 해결
+            std::stack<int32_t> removeIndices;
+            int32_t pivot = 0;
+            int32_t cursor = 1;
+            while (cursor < static_cast<int32_t>(mFreeSubResources.size()))
+            {
+                if ((mFreeSubResources[pivot].StartIndex + mFreeSubResources[pivot].Count) == mFreeSubResources[cursor].StartIndex)
+                {
+                    mFreeSubResources[pivot].Count += mFreeSubResources[cursor].Count;
+                    removeIndices.push(cursor);
+                }
+                else
+                {
+                    pivot = cursor;
+                }
+                ++cursor;
+            }
+            // MEMO: 병합이 끝나고 필요 없어진 요소들 제거
+            while (removeIndices.empty() == false)
+            {
+                const int32_t removeIndex = removeIndices.top();
+                removeIndices.pop();
+
+                mFreeSubResources[removeIndex] = mFreeSubResources.back();
+                mFreeSubResources.pop_back();
+            }
+        }
     }
 
     VkBuffer Buffer::GetBuffer() const

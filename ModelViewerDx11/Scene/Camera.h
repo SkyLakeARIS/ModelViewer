@@ -26,6 +26,7 @@ namespace scene
 
         inline XMMATRIX GetViewMatrix() const;
         inline XMMATRIX GetViewProjectionMatrix() const;
+        inline const XMMATRIX& GetViewProjectionMatrixInverse() const;
         inline XMMATRIX GetProjectionMatrix() const;
         XMFLOAT3 GetEye() const;
 
@@ -50,6 +51,7 @@ namespace scene
         XMMATRIX    mMatView;
         XMMATRIX    mMatProjection;
         XMMATRIX    mMatViewProjection;
+        XMMATRIX    mMatViewProjectionInverse;
     };
 
     inline XMMATRIX Camera::GetViewMatrix() const
@@ -65,5 +67,10 @@ namespace scene
     inline XMMATRIX Camera::GetViewProjectionMatrix() const
     {
         return mMatViewProjection;
+    }
+
+    inline const XMMATRIX& Camera::GetViewProjectionMatrixInverse() const
+    {
+        return mMatViewProjectionInverse;
     }
 }

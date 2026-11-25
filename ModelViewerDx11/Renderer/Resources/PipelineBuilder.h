@@ -42,7 +42,7 @@ namespace renderer
         PipelineBuilder(const VkDevice& device);
         ~PipelineBuilder();
 
-        void SetViewportState(uint32_t viewportWidth, uint32_t viewportHeight);
+        void SetViewportState();
         void SetDynamicState(bool bViewport, bool bScissor);
         void SetShaderStage(const Shader& shader);
         void SetInputAssemblyState(ePrimitiveTopology topology);
@@ -66,8 +66,6 @@ namespace renderer
     private:
         VkDevice mDevice;
 
-        VkViewport mViewport;
-        VkRect2D mScissorExtent;
         VkPipelineViewportStateCreateInfo mViewportState;
 
         std::vector<VkDynamicState> mDynamicStates;

@@ -10,7 +10,7 @@ namespace renderer
     class Texture
     {
     public:
-        Texture(const VkDevice& device);
+        Texture(const VkDevice& device, VmaAllocator vmaAllocator);
         ~Texture();
 
         bool Create(const int8_t* const filePath, bool bIsDDS);
@@ -21,6 +21,7 @@ namespace renderer
         bool loadImage(const int8_t* const filePath, DirectX::ScratchImage& outImage, bool bIsDDS);
     private:
         VkDevice mDevice;
+        VmaAllocator mVmaAllocator;
         Image* mImage;
         VkImageView mImageView;
 

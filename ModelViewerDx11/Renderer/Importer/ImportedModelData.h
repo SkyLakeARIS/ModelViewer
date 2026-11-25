@@ -20,7 +20,7 @@ namespace renderer
         uint32_t VertexCount;
         std::unique_ptr<uint32_t[]> IndexBuffer;
         uint32_t IndexCount;
-        MaterialFactors MaterialParam;
+        PhongFactors MaterialParam;
         XMFLOAT3 MinBound;
         XMFLOAT3 MaxBound;
         ImportedTextureData Textures[static_cast<int32_t>(eTextureType::TextureTypeCount)];

@@ -11,6 +11,12 @@ namespace core
     {
         KEYBOARD_MOVEMENT_MODE = 1, // 1 == keyboard control, 0 == mouse control
     };
+    enum class eMouseButton : uint8_t
+    {
+        Left,
+        Right,
+        ButtonCount
+    };
     class DirectInput final
     {
 
@@ -24,7 +30,7 @@ namespace core
 
         void        UpdateWindowSize(int newWidth, int newHeight);
 
-        HRESULT     UpdateInput();
+        HRESULT     UpdateInput(bool& bLmbPressed, bool& bRmbPressed);
 
         void        SetControlMode(uint32_t flag);
 
@@ -48,6 +54,7 @@ namespace core
 
         int                     mMouseX;
         int                     mMouseY;
+        uint8_t                 mPrevMouseState[static_cast<EnumInt>(eMouseButton::ButtonCount)];
         int                     mOriginalMouseX;
         int                     mOriginalMouseY;
 

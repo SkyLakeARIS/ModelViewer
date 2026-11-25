@@ -1,17 +1,20 @@
 #include "Buffer.h"
+#include "PipelineBuilder.h"
 #include "ResourceManager.h"
 #include "Sampler.h"
 #include "Texture.h"
 #include "../VkHelper.h"
 #include "../../Util/Macro.h"
+#include "../Shader/DescriptorLayout.h"
 #include "../Shader/Shader.h"
 #include "../Shader/ShaderModule.h"
 #include "../Shader/ShaderType.h"
 
 namespace renderer
 {
-    ResourceManager::ResourceManager(VkDevice device)
+    ResourceManager::ResourceManager(VkDevice device, VmaAllocator vmaAllocator)
         : mDevice(device)
+        , mVmaAllocator(vmaAllocator)
         , mVertexBuffer(nullptr)
         , mIndexBuffer(nullptr)
     {
@@ -38,19 +41,24 @@ namespace renderer
 
         for(auto& texIt : mTextures)
         {
-            delete texIt.second;
-            texIt.second = nullptr;
+            ASSERT(texIt.second.RefCount == 0, "깔끔하게 제거되지 않은 Texture 발견. hash(%u)", texIt.first);
+            delete texIt.second.Texture;
+            texIt.second.Texture = nullptr;
         }
         mTextures.clear();
 
         for (auto& pipelineIt : mPipelines)
         {
-            vkDestroyPipeline(mDevice, pipelineIt.second, nullptr);
+            ASSERT(pipelineIt.second.RefCount == 0, "깔끔하게 제거되지 않은 Pipeline 발견. hash(%u)", pipelineIt.first);
+            vkDestroyPipeline(mDevice, pipelineIt.second.Pipeline, nullptr);
         }
         mPipelines.clear();
 
         delete mVertexBuffer;
         delete mIndexBuffer;
+
+        mVmaAllocator = nullptr;
+        mDevice = nullptr;
     }
 
     bool ResourceManager::CreateShaders()
@@ -182,12 +190,12 @@ namespace renderer
     bool ResourceManager::CreateBuffers()
     {
         const uint32_t graphicsQueueIndex = VkHelper::GetGraphicsQueueFamilyIndex();
-        mVertexBuffer = new Buffer(mDevice);
+        mVertexBuffer = new Buffer(mDevice, mVmaAllocator);
         if (mVertexBuffer->Create(771336 * 2, Buffer::eBufferType::Vertex, (VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT), graphicsQueueIndex) == false)
         {
             return false;
         }
-        mIndexBuffer = new Buffer(mDevice);
+        mIndexBuffer = new Buffer(mDevice, mVmaAllocator);
         if (mIndexBuffer->Create(189792 * 2, Buffer::eBufferType::Index, (VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT), graphicsQueueIndex) == false)
         {
             return false;
@@ -207,16 +215,117 @@ namespace renderer
         }
     }
 
-    void ResourceManager::AddTexture(HashID hash, Texture* const texture)
+    void ResourceManager::RemoveBufferData(HashID hash, bool bVertexData)
     {
-        ASSERT(mTextures.find(hash) == mTextures.end(), "texture 개체가 중복 삽입 되었습니다. 릭 가능성이 있습니다. hash(%u)", hash);
-        mTextures.insert({ hash, texture });
+        if (bVertexData)
+        {
+            mVertexBuffer->RemoveData(hash);
+        }
+        else
+        {
+            mIndexBuffer->RemoveData(hash);
+        }
     }
 
-    void ResourceManager::AddPipeline(HashID hash, VkPipeline pipeline)
+    void ResourceManager::AddTexture(HashID hash, const int8_t* const filePath, bool bIsDDS)
     {
-        ASSERT(mPipelines.find(hash) == mPipelines.end(), "pipeline 개체가 중복 삽입 되었습니다. 릭 가능성이 있습니다. hash(%u)", hash);
-        mPipelines.insert({ hash, pipeline });
+        const auto& textureIt = mTextures.find(hash);
+        if (textureIt == mTextures.end())
+        {
+            Texture* texture = new Texture(mDevice, mVmaAllocator);
+            if(texture->Create(filePath, bIsDDS) == false)
+            {
+                delete texture;
+                texture = nullptr;
+                return;
+            }
+            TextureRef textureRef{};
+            textureRef.Texture = texture;
+            textureRef.RefCount = 1;
+            mTextures.insert({ hash, std::move(textureRef) });
+        }
+        else
+        {
+            ++textureIt->second.RefCount;
+        }
+    }
+
+    void ResourceManager::RemoveTexture(HashID hash)
+    {
+        const auto textureIt = mTextures.find(hash);
+        ASSERT(textureIt != mTextures.end(), "존재하지 않는 texture를 제거하려고 합니다. hash(%u)", hash);
+        --textureIt->second.RefCount;
+        if (textureIt->second.RefCount == 0)
+        {
+            delete textureIt->second.Texture;
+            mTextures.erase(textureIt);
+        }
+    }
+
+    void ResourceManager::AddPipeline(HashID& outPipelineHash, eShader shader, eVertexFormat vertexFormat, ePrimitiveTopology topology, eRasterType rasterType, eBlendState blendState, eDepthStencilState depthStencilState, eRenderPass renderPass)
+    {
+        PipelineBuilder pipelineBuilder(mDevice);
+        const HashID peekHash = pipelineBuilder.PeekPipelineHash(shader, vertexFormat, topology, rasterType, blendState, depthStencilState, renderPass);
+        outPipelineHash = peekHash;
+
+        const auto& pipelineIt = mPipelines.find(peekHash);
+        if (pipelineIt != mPipelines.end())
+        {
+            ++pipelineIt->second.RefCount;
+        }
+        else
+        {
+            pipelineBuilder.SetRenderPass(renderPass);
+            pipelineBuilder.SetColorBlendState(blendState);
+            pipelineBuilder.SetDynamicState(true, true);
+            pipelineBuilder.SetDepthStencilState(depthStencilState);
+            pipelineBuilder.SetInputAssemblyState(topology);
+            pipelineBuilder.SetMultiSamplerState(false);
+            pipelineBuilder.SetRasterizationState(rasterType);
+            pipelineBuilder.SetVertexInputState(vertexFormat);
+            pipelineBuilder.SetShaderStage(*GetShaderByType(shader));
+            pipelineBuilder.SetViewportState();
+            const eLayoutType layoutType = DescriptorLayout::GetLayoutTypeByShaderType(shader);
+            pipelineBuilder.SetPipelineLayout(DescriptorLayout::GetPipelineLayout(layoutType));
+
+            if (renderPass == eRenderPass::Shadow)
+            {
+                std::vector<VkFormat> formats;
+                pipelineBuilder.SetColorAttachInfo(formats, VkHelper::GetShadowImageFormat());
+            }
+            else
+            {
+                std::vector<VkFormat> formats(1, VkHelper::GetSwapchainImageFormat());
+                pipelineBuilder.SetColorAttachInfo(formats, VkHelper::GetDepthStencilImageFormat());
+            }
+
+            VkPipeline pipeline;
+            HashID pipelineHash;
+            if (pipelineBuilder.Create(pipeline, pipelineHash))
+            {
+                PipelineRef pipelineRef{};
+                pipelineRef.Pipeline = pipeline;
+                pipelineRef.RefCount = 1;
+                mPipelines.insert({ peekHash, std::move(pipelineRef) });
+                ASSERT(pipelineHash == peekHash, "Pipeline hash가 서로 다릅니다. 로직 점검이 필요합니다.");
+            }
+            else
+            {
+                outPipelineHash = 0;
+            }
+        }
+    }
+
+    void ResourceManager::RemovePipeline(HashID hash)
+    {
+        const auto pipelineIt = mPipelines.find(hash);
+        ASSERT(pipelineIt != mPipelines.end(), "존재하지 않는 pipeline을 제거하려고 합니다. hash(%u)", hash);
+        --pipelineIt->second.RefCount;
+        if (pipelineIt->second.RefCount == 0)
+        {
+            vkDestroyPipeline(mDevice, pipelineIt->second.Pipeline, nullptr);
+            mPipelines.erase(pipelineIt);
+        }
     }
 
     Texture* ResourceManager::TryGetTexture(HashID hash)
@@ -225,7 +334,7 @@ namespace renderer
         const auto& texIt = mTextures.find(hash);
         if (texIt != mTextures.end())
         {
-            tex = texIt->second;
+            tex = texIt->second.Texture;
         }
         return tex;
     }
@@ -242,14 +351,14 @@ namespace renderer
         return samplerIt->second;
     }
 
-    VkPipeline ResourceManager::TryGetPipeline(HashID hash) const
+    VkPipeline ResourceManager::TryGetPipeline(HashID hash)
     {
         VkPipeline pipeline = nullptr;
 
-        const auto& pipelineIt = mPipelines.find(hash);
+        const auto pipelineIt = mPipelines.find(hash);
         if(pipelineIt != mPipelines.end())
         {
-            pipeline = pipelineIt->second;
+            pipeline = pipelineIt->second.Pipeline;
         }
         return pipeline;
     }
