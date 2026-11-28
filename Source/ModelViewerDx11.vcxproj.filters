@@ -66,8 +66,6 @@
     <ClInclude Include="Core\Timer.h">
       <Filter>헤더 파일</Filter>
     </ClInclude>
-      <Filter>헤더 파일</Filter>
-    </ClInclude>
     <ClInclude Include="Util\Macro.h">
       <Filter>헤더 파일</Filter>
     </ClInclude>
@@ -205,8 +203,6 @@
     <ClCompile Include="Core\Timer.cpp">
       <Filter>소스 파일</Filter>
     </ClCompile>
-      <Filter>소스 파일</Filter>
-    </ClCompile>
     <ClCompile Include="Application.cpp">
       <Filter>소스 파일</Filter>
     </ClCompile>
@@ -307,5 +303,14 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
+  </ItemGroup>
+  <ItemGroup>
+    <CopyFileToFolders Include="..\Libs\lib\x64\debug\mimalloc.dll" />
+    <CopyFileToFolders Include="..\Libs\lib\x64\debug\mimalloc-redirect.dll" />
+    <CopyFileToFolders Include="..\Libs\lib\x64\release\mimalloc.dll" />
+    <CopyFileToFolders Include="..\Libs\lib\x64\release\mimalloc-redirect.dll" />
+    <CopyFileToFolders Include="..\EngineAssets\Textures\default.png" />
+    <CopyFileToFolders Include="..\EngineAssets\Textures\lightIcon.png" />
+    <CopyFileToFolders Include="..\EngineAssets\Textures\skybox.dds" />
   </ItemGroup>
 </Project>
