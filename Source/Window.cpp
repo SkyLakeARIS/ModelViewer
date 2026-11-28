@@ -1,5 +1,5 @@
 #include "Window.h"
-#include "ModelViewerDx11.h"
+#include "ModelViewer.h"
 #include "imgui_impl_win32.h"
 LRESULT CALLBACK    WndProc(HWND, UINT, WPARAM, LPARAM);
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
@@ -46,7 +46,7 @@ void Window::RegisterWindowClass() const
     wcex.cbClsExtra = 0;
     wcex.cbWndExtra = 0;
     wcex.hInstance = mHandleInstance;
-    wcex.hIcon = LoadIcon(mHandleInstance, MAKEINTRESOURCE(IDI_MODELVIEWERDX11));
+    wcex.hIcon = LoadIcon(mHandleInstance, MAKEINTRESOURCE(IDI_MODELVIEWER));
     wcex.hCursor = LoadCursor(nullptr, IDC_ARROW);
     wcex.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
     wcex.lpszMenuName = MAKEINTRESOURCEW(IDC_MODELVIEWER);

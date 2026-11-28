@@ -1,14 +1,14 @@
 //{{NO_DEPENDENCIES}}
 // Microsoft Visual C++에서 생성한 포함 파일입니다.
-// ModelViewerDx11.rc에서 사용되고 있습니다.
+// ModelViewer.rc에서 사용되고 있습니다.
 //
 #define IDC_MYICON                      2
-#define IDD_MODELVIEWERDX11_DIALOG      102
+#define IDD_MODELVIEWER_DIALOG          102
 #define IDS_APP_TITLE                   103
 #define IDD_ABOUTBOX                    103
 #define IDM_ABOUT                       104
 #define IDM_EXIT                        105
-#define IDI_MODELVIEWERDX11             107
+#define IDI_MODELVIEWER                 107
 #define IDI_SMALL                       108
 #define IDC_MODELVIEWER                 109
 #define IDR_MAINFRAME                   128

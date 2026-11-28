@@ -30,7 +30,7 @@
     <ClInclude Include="Resource.h">
       <Filter>헤더 파일</Filter>
     </ClInclude>
-    <ClInclude Include="ModelViewerDx11.h">
+    <ClInclude Include="ModelViewer.h">
       <Filter>헤더 파일</Filter>
     </ClInclude>
     <ClInclude Include="Renderer\Resources\Mesh.h">
@@ -173,7 +173,7 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="ModelViewerDx11.cpp">
+    <ClCompile Include="ModelViewer.cpp">
       <Filter>소스 파일</Filter>
     </ClCompile>
     <ClCompile Include="Scene\Camera.cpp">
@@ -289,7 +289,7 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ResourceCompile Include="ModelViewerDx11.rc">
+    <ResourceCompile Include="ModelViewer.rc">
       <Filter>리소스 파일</Filter>
     </ResourceCompile>
   </ItemGroup>
@@ -297,7 +297,7 @@
     <Image Include="small.ico">
       <Filter>리소스 파일</Filter>
     </Image>
-    <Image Include="ModelViewerDx11.ico">
+    <Image Include="ModelViewer.ico">
       <Filter>리소스 파일</Filter>
     </Image>
   </ItemGroup>

@@ -1,6 +1,6 @@
-// ModelViewerDx11.cpp : 애플리케이션에 대한 진입점을 정의합니다.
+// ModelViewer.cpp : 애플리케이션에 대한 진입점을 정의합니다.
 //
-#include "ModelViewerDx11.h"
+#include "ModelViewer.h"
 #include "Application.h"
 #include "mimalloc/mimalloc-new-delete.h"
 

@@ -22,7 +22,7 @@
     <VCProjectVersion>16.0</VCProjectVersion>
     <Keyword>Win32Proj</Keyword>
     <ProjectGuid>{42912977-96ec-4f30-9854-f8744aed0b57}</ProjectGuid>
-    <RootNamespace>ModelViewerDx11</RootNamespace>
+    <RootNamespace>ModelViewer</RootNamespace>
     <WindowsTargetPlatformVersion>10.0.22621.0</WindowsTargetPlatformVersion>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
@@ -228,7 +228,7 @@
     <ClInclude Include="Scene\Light.h" />
     <ClInclude Include="Scene\Model.h" />
     <ClInclude Include="Renderer\Importer\ModelImporter.h" />
-    <ClInclude Include="ModelViewerDx11.h" />
+    <ClInclude Include="ModelViewer.h" />
     <ClInclude Include="Renderer\Renderer.h" />
     <ClInclude Include="Resource.h" />
     <ClInclude Include="Scene\Sky.h" />
@@ -274,17 +274,17 @@
     <ClCompile Include="Scene\Light.cpp" />
     <ClCompile Include="Scene\Model.cpp" />
     <ClCompile Include="Renderer\Importer\ModelImporter.cpp" />
-    <ClCompile Include="ModelViewerDx11.cpp" />
+    <ClCompile Include="ModelViewer.cpp" />
     <ClCompile Include="Renderer\Renderer.cpp" />
     <ClCompile Include="Scene\Sky.cpp" />
     <ClCompile Include="Core\Timer.cpp" />
     <ClCompile Include="Window.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ResourceCompile Include="ModelViewerDx11.rc" />
+    <ResourceCompile Include="ModelViewer.rc" />
   </ItemGroup>
   <ItemGroup>
-    <Image Include="ModelViewerDx11.ico" />
+    <Image Include="ModelViewer.ico" />
     <Image Include="small.ico" />
   </ItemGroup>
   <ItemGroup>
