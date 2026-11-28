@@ -27,3 +27,7 @@
 | 11-11 | 사용 중인 셰이더를 `PerObject` push constant(World + MaterialFactors, 128B)로 전환 | VsSimple, VsShadow, VsSkybox, VsTexture, PsColor, PsSkybox | push constant 방식과 BasicWithShadow 적용은 사용자가 먼저 함. AI는 나머지를 같은 형태로 맞춤 |
 | 11-11 | Floor 포워드 조명용 `PsColorWithShadow` 추가. Color 매핑을 VsBasicWithShadow + PsColorWithShadow로 변경 | PsColorWithShadow.hlsl, 등록 3곳, ResourceManager 매핑 | 별도 셰이더로 만든다는 방향과 이름은 사용자 결정. 선택지 정리는 AI |
 | 11-12 | `[[vk::binding]]`이 달린 선언에서 중복 `: register(...)` 제거 (수정, 12개 파일 27곳) | PsBasicWithShadow(MRT), PsColorMRT, PsDeferred, PsSkybox(MRT), PsTexture(MRT), VsShadow, VsSimple, VsSkybox, VsTexture | 제거 시점은 사용자 결정(코드 정리 때 일괄) |
+| 11-28 | 프로젝트 구조 정비 (폴더 이동, 출력 폴더 지정, 셰이더 bat 인자화, 코드 내 에셋·셰이더 경로 수정) | sln, vcxproj, Tools/compileShaders.bat, ResourceManager.cpp, Loader.cpp, Application.cpp, ModelImporter.cpp | 구조는 사용자가 설계 담당 모델과 결정 |
+| | Copy File 적용 (mimalloc DLL 구성별 복사, EngineAssets 복사) | vcxproj, vcxproj.filters | 방식은 사용자 결정 |
+| | 실행 경로 정비 (작업 디렉터리를 OutDir로, Clean 시 출력 폴더 정리, 필터 파일 XML 깨짐 수정) | vcxproj, vcxproj.filters | |
+| 11-29 | 프로젝트 이름 변경 (ModelViewerDx11 → ModelViewer) | sln, vcxproj, vcxproj.filters, ModelViewer.cpp/.h/.rc/.ico, Resource.h, Window.cpp | 범위는 사용자 결정. .rc의 메뉴 리소스 이름과 정보 대화상자 문자열은 제외 |

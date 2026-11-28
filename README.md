@@ -1,4 +1,4 @@
-# ModelViewerDx11
+# ModelViewer
 
 D3D11로 만든 간단한 모델 뷰어를 Vulkan으로 포팅한 프로젝트입니다.
 
@@ -6,10 +6,10 @@ D3D11로 만든 간단한 모델 뷰어를 Vulkan으로 포팅한 프로젝트�
 
 ## 개발 환경
 
-- Visual Studio 2022 (`ModelViewerDx11.sln`)
+- Visual Studio 2022 (`ModelViewer.sln`)
 - Vulkan SDK 1.4 이상 (`VULKAN_SDK` 환경변수 사용)
 - Vulkan 1.3 이상 지원 GPU (확인: RTX 5070, RTX 4060 Laptop)
-- DXC: HLSL 셰이더를 SPIR-V로 컴파일 (`Renderer/Shader/compileShaders.bat`)
+- DXC: HLSL 셰이더를 SPIR-V로 컴파일 (`Tools/compileShaders.bat`)
 - FBX SDK 2020.2.1
 - DirectXTex 2026.5.8.1 (NuGet)
 - Dear ImGui 1.92.9b
@@ -30,7 +30,7 @@ Application          메인 루프 · 씬 객체 소유
     ├── Resources    ResourceManager · PipelineBuilder · Buffer · Image · Texture · Sampler
     │                Model · Mesh · Material
     ├── Shader       DescriptorLayout · DescriptorAllocator · DescriptorSet
-    │                Shader · ShaderModule · ShaderSources/*.hlsl
+    │                Shader · ShaderModule
     ├── Importer     ModelImporter (FBX)
     └── Primitive    MeshGenerator
 ```
