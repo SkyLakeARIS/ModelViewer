@@ -82,6 +82,8 @@
     <LibraryPath>F:\내 폴더\프로그래밍\Git_repo\archive_dx11\Libs\lib\vs2019\x86\release;$(LibraryPath)</LibraryPath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <OutDir>$(SolutionDir)Build\Bin\$(Configuration)\</OutDir>
+    <IntDir>$(SolutionDir)Build\Intermediate\$(Configuration)\</IntDir>
     <LinkIncremental>true</LinkIncremental>
     <IncludePath>..\Libs\imgui-1.92.9b;..\Libs\imgui-1.92.9b\backends;..\Libs\include\;$(VULKAN_SDK)\Include;..\Libs\include\mimalloc;$(IncludePath)</IncludePath>
     <LibraryPath>..\Libs\lib\x64\debug;$(VULKAN_SDK)\lib;$(LibraryPath)</LibraryPath>
@@ -89,6 +91,8 @@
     <EnableClangTidyCodeAnalysis>true</EnableClangTidyCodeAnalysis>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <OutDir>$(SolutionDir)Build\Bin\$(Configuration)\</OutDir>
+    <IntDir>$(SolutionDir)Build\Intermediate\$(Configuration)\</IntDir>
     <LinkIncremental>false</LinkIncremental>
     <IncludePath>..\Libs\include;$(VULKAN_SDK)\Include;..\Libs\imgui-1.92.9b\backends;..\Libs\imgui-1.92.9b;..\Libs\include\mimalloc;$(IncludePath)</IncludePath>
     <LibraryPath>..\Libs\lib\x64\release;$(VULKAN_SDK)\Lib;$(LibraryPath)</LibraryPath>
@@ -152,8 +156,7 @@
       <AdditionalDependencies>mimalloc.dll.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PreBuildEvent>
-      <Command>cd /d "$(ProjectDir)Renderer\Shader"
-call "compileShaders.bat"</Command>
+      <Command>call "$(SolutionDir)Tools\compileShaders.bat" "$(ProjectDir)Shaders" "$(OutDir)Shaders" "$(IntDir)Shaders"</Command>
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -180,8 +183,7 @@ call "compileShaders.bat"</Command>
       <AdditionalDependencies>mimalloc.dll.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PreBuildEvent>
-      <Command>cd /d "$(ProjectDir)Renderer\Shader"
-call "compileShaders.bat"</Command>
+      <Command>call "$(SolutionDir)Tools\compileShaders.bat" "$(ProjectDir)Shaders" "$(OutDir)Shaders" "$(IntDir)Shaders"</Command>
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>

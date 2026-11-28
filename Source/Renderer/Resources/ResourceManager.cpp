@@ -78,15 +78,15 @@ namespace renderer
 
         constexpr VertexShaderSourceInfo VertexShaderSourceList[] =
         {
-            {eVertexShader::VsOutline, "Renderer/Shader/Precompiled/VsOutline.spv"},
-            {eVertexShader::VsBasicWithShadow, "Renderer/Shader/Precompiled/VsBasicWithShadow.spv"},
-            {eVertexShader::VsSimple, "Renderer/Shader/Precompiled/VsSimple.spv"},
-            {eVertexShader::VsSkybox, "Renderer/Shader/Precompiled/VsSkybox.spv"},
-            {eVertexShader::VsTexture, "Renderer/Shader/Precompiled/VsTexture.spv"},
-            {eVertexShader::VsScreen, "Renderer/Shader/Precompiled/VsScreen.spv"},
-            {eVertexShader::VsShadow, "Renderer/Shader/Precompiled/VsShadow.spv"},
-            {eVertexShader::VsDeferred, "Renderer/Shader/Precompiled/VsDeferred.spv"},
-            {eVertexShader::VsDebugColor, "Renderer/Shader/Precompiled/VsDebugColor.spv"},
+            {eVertexShader::VsOutline, "Shaders/VsOutline.spv"},
+            {eVertexShader::VsBasicWithShadow, "Shaders/VsBasicWithShadow.spv"},
+            {eVertexShader::VsSimple, "Shaders/VsSimple.spv"},
+            {eVertexShader::VsSkybox, "Shaders/VsSkybox.spv"},
+            {eVertexShader::VsTexture, "Shaders/VsTexture.spv"},
+            {eVertexShader::VsScreen, "Shaders/VsScreen.spv"},
+            {eVertexShader::VsShadow, "Shaders/VsShadow.spv"},
+            {eVertexShader::VsDeferred, "Shaders/VsDeferred.spv"},
+            {eVertexShader::VsDebugColor, "Shaders/VsDebugColor.spv"},
         };
         static_assert(std::size(VertexShaderSourceList) == static_cast<uint8_t>(eVertexShader::VertexShaderCount), "열거형값과 List의 요소가 서로 일치해야 합니다.");
 
@@ -99,18 +99,18 @@ namespace renderer
 
         constexpr PixelShaderSourceInfo PixelShaderSourceList[] =
         {
-            {ePixelShader::PsOutline, "Renderer/Shader/Precompiled/PsOutline.spv"},
-            {ePixelShader::PsBasicWithShadow, "Renderer/Shader/Precompiled/PsBasicWithShadow.spv"},
-            {ePixelShader::PsBasicWithShadowMRT, "Renderer/Shader/Precompiled/PsBasicWithShadowMRT.spv"},
-            {ePixelShader::PsShadow, "Renderer/Shader/Precompiled/PsShadow.spv"},
-            {ePixelShader::PsTexture, "Renderer/Shader/Precompiled/PsTexture.spv"},
-            {ePixelShader::PsSkybox, "Renderer/Shader/Precompiled/PsSkybox.spv"},
-            {ePixelShader::PsSkyboxMRT, "Renderer/Shader/Precompiled/PsSkyboxMRT.spv"},
-            {ePixelShader::PsColor, "Renderer/Shader/Precompiled/PsColor.spv"},
-            {ePixelShader::PsColorMRT, "Renderer/Shader/Precompiled/PsColorMRT.spv"},
-            {ePixelShader::PsColorWithShadow, "Renderer/Shader/Precompiled/PsColorWithShadow.spv"},
-            {ePixelShader::PsDeferred, "Renderer/Shader/Precompiled/PsDeferred.spv"},
-            {ePixelShader::PsTextureMRT, "Renderer/Shader/Precompiled/PsTextureMRT.spv"},
+            {ePixelShader::PsOutline, "Shaders/PsOutline.spv"},
+            {ePixelShader::PsBasicWithShadow, "Shaders/PsBasicWithShadow.spv"},
+            {ePixelShader::PsBasicWithShadowMRT, "Shaders/PsBasicWithShadowMRT.spv"},
+            {ePixelShader::PsShadow, "Shaders/PsShadow.spv"},
+            {ePixelShader::PsTexture, "Shaders/PsTexture.spv"},
+            {ePixelShader::PsSkybox, "Shaders/PsSkybox.spv"},
+            {ePixelShader::PsSkyboxMRT, "Shaders/PsSkyboxMRT.spv"},
+            {ePixelShader::PsColor, "Shaders/PsColor.spv"},
+            {ePixelShader::PsColorMRT, "Shaders/PsColorMRT.spv"},
+            {ePixelShader::PsColorWithShadow, "Shaders/PsColorWithShadow.spv"},
+            {ePixelShader::PsDeferred, "Shaders/PsDeferred.spv"},
+            {ePixelShader::PsTextureMRT, "Shaders/PsTextureMRT.spv"},
         };
         static_assert(std::size(PixelShaderSourceList) == static_cast<uint8_t>(ePixelShader::PixelShaderCount), "열거형값과 List의 요소가 서로 일치해야 합니다.");
 

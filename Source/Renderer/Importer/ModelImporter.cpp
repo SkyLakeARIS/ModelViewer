@@ -10,7 +10,7 @@
 namespace renderer
 {
 
-    const int8_t* const ModelImporter::TEXTURE_FILE_PATH_A = reinterpret_cast<const int8_t*>("./AssetData/textures/");
+    const int8_t* const ModelImporter::TEXTURE_FILE_PATH_A = reinterpret_cast<const int8_t*>("../../../SampleAssets/Textures/");
     const int8_t* const ModelImporter::TEXTURE_FILE_EXTENSION_A = reinterpret_cast<const int8_t*>(".png");
     const int8_t ModelImporter::NORMAL_TEXTURE_FILE_SUFFIX_A = ('N');
 

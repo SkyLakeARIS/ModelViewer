@@ -175,7 +175,7 @@ namespace renderer
         mResourceManager->AddBufferData(vertices.data(), sizeof(VertexP), vertices.size(), mesh.MeshHash, subMesh.VertexRange, true);
         mResourceManager->AddBufferData(indices.data(), sizeof(uint32_t), indices.size(), mesh.MeshHash, subMesh.IndexRange, false);
 
-        const int8_t* const filePath = reinterpret_cast<const int8_t*>("./AssetData/textures/skybox.dds");
+        const int8_t* const filePath = reinterpret_cast<const int8_t*>("Assets/Textures/skybox.dds");
         const HashID texHash = util::GetDjb2Hash(filePath);
         mResourceManager->AddTexture(texHash, filePath, true);
 
@@ -234,7 +234,7 @@ namespace renderer
         mResourceManager->AddBufferData(vertices.data(), sizeof(VertexPT), vertices.size(), mesh.MeshHash, subMesh.VertexRange, true);
         mResourceManager->AddBufferData(indices.data(), sizeof(uint32_t), indices.size(), mesh.MeshHash, subMesh.IndexRange, false);
 
-        const int8_t* const filePath = reinterpret_cast<const int8_t*>("./AssetData/textures/lightIcon.png");
+        const int8_t* const filePath = reinterpret_cast<const int8_t*>("Assets/Textures/lightIcon.png");
         const HashID texHash = util::GetDjb2Hash(filePath);
         mResourceManager->AddTexture(texHash, filePath, false);
 
