@@ -431,14 +431,9 @@ $RECYCLE.BIN/
 *.lnk
 
 # my
-*.fbx
-*/models/*.*
-*/textures/*.*
-*.spv
-*.asm
+/Build/
+/SampleAssets/
 # End of https://www.toptal.com/developers/gitignore/api/csharp,windows
-
-imgui.ini
 
 # mimalloc DLL/lib/pdb (위의 [Dd]ebug/, [Rr]elease/, x64/, *.pdb 규칙을 다시 풂)
 !/Libs/lib/
