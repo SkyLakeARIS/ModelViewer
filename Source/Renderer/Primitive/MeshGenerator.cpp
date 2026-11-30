@@ -430,7 +430,7 @@ namespace renderer
     void MeshGenerator::calcMeshBounds(const void* const vertices, uint32_t count, uint32_t stride, XMFLOAT3& outMinBound, XMFLOAT3& outMaxBound)
     {
         XMFLOAT3 minBound{ FLT_MAX, FLT_MAX, FLT_MAX };
-        XMFLOAT3 maxBound{ FLT_MIN, FLT_MIN, FLT_MIN };
+        XMFLOAT3 maxBound{ -FLT_MAX, -FLT_MAX, -FLT_MAX };
         constexpr XMINT3 ComponentOffset{ 0, 1, 2 };
         const uint32_t strideOffset = stride / sizeof(float);
         const float* const cursor = static_cast<const float*>(vertices);

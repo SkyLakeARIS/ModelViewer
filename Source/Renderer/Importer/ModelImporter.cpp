@@ -123,7 +123,7 @@ namespace renderer
         std::set<int> vertexDuplicationCheck;
         std::map<int, int> indexMap;
         FbxVector4 minBound = {DBL_MAX, DBL_MAX , DBL_MAX , DBL_MAX };
-        FbxVector4 maxBound = {DBL_MIN, DBL_MIN , DBL_MIN ,DBL_MIN };
+        FbxVector4 maxBound = { -DBL_MAX, -DBL_MAX , -DBL_MAX ,-DBL_MAX };
 
         // 이전에 구성한 메시를 가지는 노드들을 순회.
         for (size_t nodeIndex = 0; nodeIndex < outNodes.size(); ++nodeIndex)
