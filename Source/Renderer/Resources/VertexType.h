@@ -5,8 +5,8 @@ namespace renderer
 {
     struct BufferRange
     {
-        int32_t StartIndex;
-        int32_t Count;
+        uint32_t StartIndex;
+        uint32_t Count;
     };
 
     enum class eBufferUsage : uint8_t

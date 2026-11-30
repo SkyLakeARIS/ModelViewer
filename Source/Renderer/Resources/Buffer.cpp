@@ -133,7 +133,7 @@ namespace renderer
             for (auto rangeIt = mFreeSubResources.begin(); rangeIt != mFreeSubResources.end(); ++rangeIt)
             {
                 const uint32_t startIndexAligned = VkHelper::AlignedSize(rangeIt->StartIndex, elementSize);
-                const int32_t remainSpace = (rangeIt->Count - (startIndexAligned - rangeIt->StartIndex)) - vertexSizeInBytes;
+                const int32_t remainSpace = (static_cast<int32_t>(rangeIt->Count) - static_cast<int32_t>(startIndexAligned - rangeIt->StartIndex)) - static_cast<int32_t>(vertexSizeInBytes);
                 if (remainSpace >= 0)
                 {
                     // MEMO: save best-fit.
@@ -147,7 +147,7 @@ namespace renderer
             }
 
             // MEMO: 병합 시 연속성 보장을 위해 Alignment하며 생긴 자그만 블록도 처리
-            BufferRange remain{ (int32_t)mCursor, (int32_t)(writeCursor - mCursor) };
+            BufferRange remain{ mCursor, writeCursor - mCursor };
             // MEMO: bestFitSpaceIt 무효화 회피
             const bool bIsFoundBestFit = bestFitSpaceIt != mFreeSubResources.end();
             if (bIsFoundBestFit)
@@ -186,15 +186,15 @@ namespace renderer
             }
 
             BufferData bufferData{};
-            bufferData.Range = { (int32_t)writeCursor, (int32_t)vertexSizeInBytes };
+            bufferData.Range = { writeCursor, vertexSizeInBytes };
             bufferData.RefCount = 1;
-            outRange = BufferRange{ static_cast<int32_t>(writeCursor / elementSize) , static_cast<int32_t>(count) };
+            outRange = BufferRange{ writeCursor / elementSize, count };
 
             mSubResources.insert({ hash, std::move(bufferData) });
         }
         else
         {
-            outRange = BufferRange{ static_cast<int32_t>(subResourceIt->second.Range.StartIndex / elementSize) , static_cast<int32_t>(count) };
+            outRange = BufferRange{ subResourceIt->second.Range.StartIndex / elementSize, count };
             ++subResourceIt->second.RefCount;
         }
     }
