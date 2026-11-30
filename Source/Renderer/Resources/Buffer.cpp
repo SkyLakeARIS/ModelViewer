@@ -121,7 +121,6 @@ namespace renderer
 
     void Buffer::AddData(const void* const pData, uint32_t count, uint32_t elementSize, HashID hash, BufferRange& outRange)
     {
-        // TODO: elementSize가 alignment보다 작을 경우 alignment로 정렬
         const auto& subResourceIt = mSubResources.find(hash);
         if (subResourceIt == mSubResources.end())
         {
