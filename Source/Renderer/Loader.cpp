@@ -175,7 +175,7 @@ namespace renderer
         mResourceManager->AddBufferData(indices.data(), sizeof(uint32_t), indices.size(), mesh.MeshHash, subMesh.IndexRange, false);
 
         const int8_t* const filePath = reinterpret_cast<const int8_t*>("Assets/Textures/skybox.dds");
-        mResourceManager->AddTexture(filePath, subMesh.Material.TextureHashes[static_cast<EnumInt>(eTextureType::Cube)], true);
+        mResourceManager->AddTexture(filePath, subMesh.Material.TextureHashes[static_cast<EnumInt>(eTextureType::Diffuse)], true);
 
         HashID pipelineHash;
         mResourceManager->AddPipeline(pipelineHash, eShader::Skybox, mesh.VertexFormat, ePrimitiveTopology::Triangles, eRasterType::Skybox, eBlendState::Opaque, eDepthStencilState::DepthOnMaskAllCompLessEqual, eRenderPass::Main);

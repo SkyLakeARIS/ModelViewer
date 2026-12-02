@@ -208,13 +208,6 @@ namespace renderer
             break;
         }
         case eShader::Skybox:
-        {
-            textureSlots =
-            {
-                {7, eTextureType::Cube},
-            };
-            break;
-        }
         case eShader::BasicWithShadow:
         case eShader::Texture:
         case eShader::DebugHUD:

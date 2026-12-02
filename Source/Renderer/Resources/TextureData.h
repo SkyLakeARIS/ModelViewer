@@ -7,14 +7,6 @@ namespace renderer
     {
         Diffuse,
         Normal,
-        Shadow,
-        GBufferColor,
-        GBufferNormal,
-        GBufferPosition,
-        GBufferSpecular,
-        GBufferAmbient,
-        Default,
-        Cube,
         TextureTypeCount,
     };
 }
