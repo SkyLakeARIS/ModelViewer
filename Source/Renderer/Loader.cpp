@@ -56,10 +56,9 @@ namespace renderer
 
             for (EnumInt textureType = 0; textureType < static_cast<EnumInt>(renderer::eTextureType::TextureTypeCount); ++textureType)
             {
-                if (subMesh.Textures[textureType].TextureHash > 0)
+                if (subMesh.Textures[textureType].FilePath[0] != 0)
                 {
-                    mResourceManager->AddTexture(subMesh.Textures[textureType].TextureHash, subMesh.Textures[textureType].FilePath, false);
-                    newSubMesh.Material.TextureHashes[textureType] = subMesh.Textures[textureType].TextureHash;
+                    mResourceManager->AddTexture(subMesh.Textures[textureType].FilePath, newSubMesh.Material.TextureHashes[textureType], false);
                 }
             }
 
@@ -176,10 +175,7 @@ namespace renderer
         mResourceManager->AddBufferData(indices.data(), sizeof(uint32_t), indices.size(), mesh.MeshHash, subMesh.IndexRange, false);
 
         const int8_t* const filePath = reinterpret_cast<const int8_t*>("Assets/Textures/skybox.dds");
-        const HashID texHash = util::GetDjb2Hash(filePath);
-        mResourceManager->AddTexture(texHash, filePath, true);
-
-        subMesh.Material.TextureHashes[static_cast<EnumInt>(eTextureType::Cube)] = texHash;
+        mResourceManager->AddTexture(filePath, subMesh.Material.TextureHashes[static_cast<EnumInt>(eTextureType::Cube)], true);
 
         HashID pipelineHash;
         mResourceManager->AddPipeline(pipelineHash, eShader::Skybox, mesh.VertexFormat, ePrimitiveTopology::Triangles, eRasterType::Skybox, eBlendState::Opaque, eDepthStencilState::DepthOnMaskAllCompLessEqual, eRenderPass::Main);
@@ -235,10 +231,7 @@ namespace renderer
         mResourceManager->AddBufferData(indices.data(), sizeof(uint32_t), indices.size(), mesh.MeshHash, subMesh.IndexRange, false);
 
         const int8_t* const filePath = reinterpret_cast<const int8_t*>("Assets/Textures/lightIcon.png");
-        const HashID texHash = util::GetDjb2Hash(filePath);
-        mResourceManager->AddTexture(texHash, filePath, false);
-
-        subMesh.Material.TextureHashes[static_cast<EnumInt>(eTextureType::Diffuse)] = texHash;
+        mResourceManager->AddTexture(filePath, subMesh.Material.TextureHashes[static_cast<EnumInt>(eTextureType::Diffuse)], false);
 
 
         HashID pipelineHash;

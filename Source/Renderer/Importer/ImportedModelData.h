@@ -9,7 +9,6 @@ namespace renderer
     struct ImportedTextureData
     {
         int8_t FilePath[util::MAX_PATH_LENGTH];
-        HashID TextureHash;
         eTextureType TextureType;
     };
 

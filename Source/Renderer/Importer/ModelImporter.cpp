@@ -354,9 +354,6 @@ namespace renderer
                                 {
                                     memcpy(outModelContainer.SubMeshes[nodeIndex].Textures[static_cast<int32_t>(eTextureType::Diffuse)].FilePath, filePath, util::MAX_PATH_LENGTH);
                                     outModelContainer.SubMeshes[nodeIndex].Textures[static_cast<int32_t>(eTextureType::Diffuse)].TextureType = eTextureType::Diffuse;
-
-                                    const HashID hash = util::GetDjb2Hash(filePath);
-                                    outModelContainer.SubMeshes[nodeIndex].Textures[static_cast<int32_t>(eTextureType::Diffuse)].TextureHash = hash;
                                 }
                             }
 
@@ -377,9 +374,6 @@ namespace renderer
                                 outModelContainer.SubMeshes[nodeIndex].Textures[static_cast<int32_t>(eTextureType::Normal)].TextureType = eTextureType::Normal;
 
                                 memcpy(outModelContainer.SubMeshes[nodeIndex].Textures[static_cast<int32_t>(eTextureType::Normal)].FilePath, pathNormalTex, util::MAX_PATH_LENGTH);
-
-                                const HashID hash = util::GetDjb2Hash(pathNormalTex);
-                                outModelContainer.SubMeshes[nodeIndex].Textures[static_cast<int32_t>(eTextureType::Normal)].TextureHash = hash;
                             }
                         }
                         else

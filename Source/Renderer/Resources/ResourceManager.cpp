@@ -5,6 +5,7 @@
 #include "Texture.h"
 #include "../VkHelper.h"
 #include "../../Util/Macro.h"
+#include "../../Util/Util.h"
 #include "../Shader/DescriptorLayout.h"
 #include "../Shader/Shader.h"
 #include "../Shader/ShaderModule.h"
@@ -227,8 +228,10 @@ namespace renderer
         }
     }
 
-    void ResourceManager::AddTexture(HashID hash, const int8_t* const filePath, bool bIsDDS)
+    void ResourceManager::AddTexture(const int8_t* const filePath, HashID& outHash, bool bIsDDS)
     {
+        const HashID hash = util::GetDjb2Hash(filePath);
+
         const auto& textureIt = mTextures.find(hash);
         if (textureIt == mTextures.end())
         {
@@ -237,6 +240,7 @@ namespace renderer
             {
                 delete texture;
                 texture = nullptr;
+                outHash = 0;
                 return;
             }
             TextureRef textureRef{};
@@ -248,6 +252,7 @@ namespace renderer
         {
             ++textureIt->second.RefCount;
         }
+        outHash = hash;
     }
 
     void ResourceManager::RemoveTexture(HashID hash)
