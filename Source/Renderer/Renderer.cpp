@@ -228,6 +228,11 @@ namespace renderer
             return false;
         }
 
+        if (mResourceManager->CreateDefaultResources() == false)
+        {
+            return false;
+        }
+
         return true;
     }
 

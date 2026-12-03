@@ -43,21 +43,45 @@ namespace renderer
             return false;
         }
 
+        const uint32_t imagePixelSize = rawImage.GetImageCount() > 1 ? rawImage.GetImage(0, 1, 0)->pixels - rawImage.GetImage(0, 0, 0)->pixels : rawImage.GetPixelsSize();
+
+        return create((void*)rawImage.GetPixels(), rawImage.GetMetadata().width, rawImage.GetMetadata().height, imagePixelSize / static_cast<uint32_t>(rawImage.GetMetadata().width * rawImage.GetMetadata().height), rawImage.GetImageCount(), bIsDDS);
+    }
+
+    bool Texture::Create(const void* const data, uint32_t width, uint32_t height, uint32_t componentCount, uint32_t imageCount)
+    {
+        ASSERT(data != nullptr, "invalid data. (data is nullptr) ");
+
+        return create(data, width, height, componentCount, imageCount, false);
+    }
+
+    void Texture::Release()
+    {
+        // MEMO: Pooling 시에 활용할 리셋 함수
+    }
+
+    VkImageView Texture::GetImageView() const
+    {
+        return mImageView;
+    }
+
+    bool Texture::create(const void* const data, uint32_t width, uint32_t height, uint32_t componentCount, uint32_t imageCount, bool bIsDDS)
+    {
         const uint32_t graphicsQueueFamilyIndex = VkHelper::GetGraphicsQueueFamilyIndex();
         std::unique_ptr<Buffer> stagingBuffer = std::make_unique<Buffer>(mDevice, mVmaAllocator);
-        if(stagingBuffer->Create(rawImage.GetPixelsSize(), Buffer::eBufferType::Staging, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, graphicsQueueFamilyIndex) == false)
+        if (stagingBuffer->Create(width * height * componentCount * imageCount, Buffer::eBufferType::Staging, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, graphicsQueueFamilyIndex) == false)
         {
+            ASSERT(false, "텍스처 생성 중 실패(staging 단계) requestSize(%u)", width * height * componentCount * imageCount);
             return false;
         }
 
-        stagingBuffer->AddDataOffset(rawImage.GetPixels(), rawImage.GetPixelsSize(), 1, 0);
+        stagingBuffer->AddDataOffset(data, width * height * imageCount, componentCount, 0);
         //
         // MEMO: 이미지 및 메모리 생성
 
         mImage = new Image(mDevice, mVmaAllocator);
 
-        const uint32_t imageCount = rawImage.GetImageCount();
-        VkExtent3D imageExtent{ static_cast<uint32_t>(rawImage.GetMetadata().width), static_cast<uint32_t>(rawImage.GetMetadata().height), 1 };
+        VkExtent3D imageExtent{ width, height, 1 };
         const VkImageCreateFlags createFlags = bIsDDS ? VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT : 0;
         mImage->Create(VK_IMAGE_LAYOUT_UNDEFINED, graphicsQueueFamilyIndex, VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, imageExtent, imageCount, VK_IMAGE_TYPE_2D, VK_FORMAT_R8G8B8A8_SRGB, createFlags, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
 
@@ -67,11 +91,11 @@ namespace renderer
         {
             VkBufferImageCopy2 copyImageInfo2{};
             copyImageInfo2.sType = VK_STRUCTURE_TYPE_BUFFER_IMAGE_COPY_2;
-            VkImageSubresourceLayers subresourceLayers{ VK_IMAGE_ASPECT_COLOR_BIT, 0, nowImage, 1};
+            VkImageSubresourceLayers subresourceLayers{ VK_IMAGE_ASPECT_COLOR_BIT, 0, nowImage, 1 };
             copyImageInfo2.imageSubresource = subresourceLayers;
             copyImageInfo2.imageOffset = { 0, 0, 0 };
             copyImageInfo2.imageExtent = imageExtent;
-            copyImageInfo2.bufferOffset = rawImage.GetImage(0, nowImage, 0)->pixels - rawImage.GetPixels();
+            copyImageInfo2.bufferOffset = static_cast<VkDeviceSize>(width) * height * componentCount * nowImage;
             copyImageInfo2.bufferImageHeight = 0;
             copyImageInfo2.bufferRowLength = 0;
             regions.push_back(copyImageInfo2);
@@ -89,22 +113,13 @@ namespace renderer
         subresourceRange.layerCount = imageCount;
         imageViewCreateInfo.subresourceRange = subresourceRange;
         const VkResult result = vkCreateImageView(mDevice, &imageViewCreateInfo, nullptr, &mImageView);
-        if(result != VK_SUCCESS)
+        if (result != VK_SUCCESS)
         {
+            ASSERT(false, "텍스처 생성 중 실패(ImageView)");
             return false;
         }
 
         return true;
-    }
-
-    void Texture::Release()
-    {
-        // MEMO: Pooling 시에 활용할 리셋 함수
-    }
-
-    VkImageView Texture::GetImageView() const
-    {
-        return mImageView;
     }
 
     bool Texture::loadImage(const int8_t* const filePath, DirectX::ScratchImage& outImage, bool bIsDDS)

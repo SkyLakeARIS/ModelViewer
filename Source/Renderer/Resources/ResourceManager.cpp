@@ -6,6 +6,7 @@
 #include "../VkHelper.h"
 #include "../../Util/Macro.h"
 #include "../../Util/Util.h"
+#include "../Primitive/MeshGenerator.h"
 #include "../Shader/DescriptorLayout.h"
 #include "../Shader/Shader.h"
 #include "../Shader/ShaderModule.h"
@@ -16,6 +17,7 @@ namespace renderer
     ResourceManager::ResourceManager(VkDevice device, VmaAllocator vmaAllocator)
         : mDevice(device)
         , mVmaAllocator(vmaAllocator)
+        , mDefaultTextureHash(0)
         , mVertexBuffer(nullptr)
         , mIndexBuffer(nullptr)
     {
@@ -23,6 +25,8 @@ namespace renderer
 
     ResourceManager::~ResourceManager()
     {
+        RemoveTexture(mDefaultTextureHash);
+
         for (const auto& samplerIt : mSamplers)
         {
             delete samplerIt.second;
@@ -60,6 +64,36 @@ namespace renderer
 
         mVmaAllocator = nullptr;
         mDevice = nullptr;
+    }
+
+    bool ResourceManager::CreateDefaultResources()
+    {
+        // MEMO: default texture 구성(1*1 - magenta)
+        int8_t virtualFilePath[util::MAX_PATH_LENGTH] = {};
+        (void)sprintf_s(reinterpret_cast<char*>(virtualFilePath), util::MAX_PATH_LENGTH, "%sDefaultTexture.tex", reinterpret_cast<const char*>(MeshGenerator::VIRTUAL_ROOT_PATH));
+
+        const HashID defaultTexHash = util::GetDjb2Hash(virtualFilePath);
+        constexpr uint8_t DEFAULT_TEXTURE_IMAGE[4] = { 255, 0, 255, 255};
+
+
+        const auto& textureIt = mTextures.find(defaultTexHash);
+        ASSERT(textureIt == mTextures.end(), "기본 텍스처가 이미 존재합니다. 기본 리소스 초기화가 두 번 호출된 것 같습니다.");
+
+        Texture* texture = new Texture(mDevice, mVmaAllocator);
+        if (texture->Create(DEFAULT_TEXTURE_IMAGE, 1, 1, 4, 1) == false)
+        {
+            delete texture;
+            texture = nullptr;
+            ASSERT(false, "default texture 생성 실패.");
+            return false;
+        }
+        TextureRef textureRef{};
+        textureRef.Texture = texture;
+        textureRef.RefCount = 1;
+        mTextures.insert({ defaultTexHash, std::move(textureRef) });
+        mDefaultTextureHash = defaultTexHash;
+
+        return true;
     }
 
     bool ResourceManager::CreateShaders()
@@ -240,7 +274,9 @@ namespace renderer
             {
                 delete texture;
                 texture = nullptr;
-                outHash = 0;
+                outHash = mDefaultTextureHash;
+                const auto& defaultTextureIt = mTextures.find(mDefaultTextureHash);
+                ++defaultTextureIt->second.RefCount;
                 return;
             }
             TextureRef textureRef{};
