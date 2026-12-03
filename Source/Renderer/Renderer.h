@@ -109,6 +109,7 @@ namespace renderer
         VkCommandPool mCommandPoolTransfer;
         // imgui
         VkDescriptorPool mDescriptorPoolImGUI;
+        std::vector<uint8_t> mShaderSourcesImGUI;
         //
         VmaAllocator mVmaAllocator;
     };

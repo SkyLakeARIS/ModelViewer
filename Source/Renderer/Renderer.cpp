@@ -1,6 +1,7 @@
 #define VMA_IMPLEMENTATION
 #include "Renderer.h"
 #include <algorithm>
+#include <fstream>
 #include "imgui.h"
 #include "imgui_impl_vulkan.h"
 #include "imgui_impl_win32.h"
@@ -67,6 +68,8 @@ namespace renderer
 
             vkDestroyDescriptorPool(mDevice, mDescriptorPoolImGUI, nullptr);
             mDescriptorPoolImGUI = nullptr;
+            mShaderSourcesImGUI.clear();
+            std::vector<uint8_t>().swap(mShaderSourcesImGUI);
         }
 
         Uploader::Release();
@@ -238,6 +241,23 @@ namespace renderer
 
     bool Renderer::initializeImGuiWithVulkan(HWND handleWindow)
     {
+        constexpr const char* const ImGuiShaderPath = "./Shaders/PsImGui.spv";
+        std::ifstream shaderFile(ImGuiShaderPath, std::ios::ate | std::ios::binary);
+
+        if (shaderFile.is_open() == false)
+        {
+            ASSERT(false, "셰이더 파일 로드 실패 path(%d)", ImGuiShaderPath);
+            return false;
+        }
+
+        const uint32_t fileSize = shaderFile.tellg();
+        shaderFile.seekg(0, std::ios::beg);
+
+        mShaderSourcesImGUI.resize(fileSize);
+
+        shaderFile.read(reinterpret_cast<char*>(mShaderSourcesImGUI.data()), fileSize);
+        shaderFile.close();
+
         constexpr VkDescriptorPoolSize poolSizes[] =
         {
             { VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, IMGUI_IMPL_VULKAN_MINIMUM_SAMPLED_IMAGE_POOL_SIZE },
@@ -285,6 +305,9 @@ namespace renderer
         initInfo.PipelineInfoMain.PipelineRenderingCreateInfo.colorAttachmentCount = 1;
         initInfo.PipelineInfoMain.PipelineRenderingCreateInfo.pColorAttachmentFormats = &mSurfaceFormat.format;
         initInfo.PipelineInfoMain.MSAASamples = VK_SAMPLE_COUNT_1_BIT;
+        initInfo.CustomShaderFragCreateInfo.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
+        initInfo.CustomShaderFragCreateInfo.pCode = reinterpret_cast<uint32_t*>(mShaderSourcesImGUI.data());
+        initInfo.CustomShaderFragCreateInfo.codeSize = mShaderSourcesImGUI.size();
         initInfo.CheckVkResultFn = ImGuiErrorCallback;
         // MEMO: 성공밖에 없는 함수
         ImGui_ImplVulkan_Init(&initInfo);

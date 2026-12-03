@@ -31,3 +31,4 @@
 | | Copy File 적용 (mimalloc DLL 구성별 복사, EngineAssets 복사) | vcxproj, vcxproj.filters | 방식은 사용자 결정 |
 | | 실행 경로 정비 (작업 디렉터리를 OutDir로, Clean 시 출력 폴더 정리, 필터 파일 XML 깨짐 수정) | vcxproj, vcxproj.filters | |
 | 11-29 | 프로젝트 이름 변경 (ModelViewerDx11 → ModelViewer) | sln, vcxproj, vcxproj.filters, ModelViewer.cpp/.h/.rc/.ico, Resource.h, Window.cpp | 범위는 사용자 결정. .rc의 메뉴 리소스 이름과 정보 대화상자 문자열은 제외 |
+| 12-02 | ImGui 프래그먼트 셰이더 대체용 `PsImGui` 추가 (신규): 정점 색과 텍스처를 곱한 값을 sRGB에서 선형으로 바꿔 출력, bat 목록에 등록 | Shaders/PsImGui.hlsl, Tools/compileShaders.bat | `CustomShaderFragCreateInfo`로 재정의하는 방식과 HLSL 사용은 사용자 결정. 연결은 사용자가 함 |

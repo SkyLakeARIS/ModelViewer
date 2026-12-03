@@ -38,6 +38,7 @@ for %%S in (
     PsColorWithShadow
     PsDeferred
     PsTextureMRT
+    PsImGui
 ) do (
     "%DXC%" -spirv -O2 -T ps_5_1 -E main -fvk-use-dx-layout "%SHADER_DIR%\%%S.hlsl" -Fo "%OUTPUT_DIR%\%%S.spv" -Fc "%ASM_DIR%\%%S.asm"
     if not "!errorlevel!"=="0" exit /b 1
