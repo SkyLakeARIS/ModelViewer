@@ -1,5 +1,4 @@
 #include <filesystem>
-#include <memory>
 #include "Buffer.h"
 #include "Image.h"
 #include "Texture.h"
@@ -42,7 +41,6 @@ namespace renderer
         {
             return false;
         }
-
         const uint32_t imageCount = static_cast<uint32_t>(rawImage.GetImageCount());
         const uint32_t imagePixelSize = imageCount > 1 ? static_cast<uint32_t>(rawImage.GetImage(0, 1, 0)->pixels - rawImage.GetImage(0, 0, 0)->pixels) : static_cast<uint32_t>(rawImage.GetPixelsSize());
 
@@ -132,18 +130,18 @@ namespace renderer
     bool Texture::loadImage(const int8_t* const filePath, DirectX::ScratchImage& outImage)
     {
         wchar_t texFilePath[util::MAX_PATH_LENGTH];
-        
         const uint32_t filePathLength = static_cast<int32_t>(strlen(reinterpret_cast<char const*>(filePath)));
+
         std::filesystem::path path(reinterpret_cast<const char* const>(filePath));
         std::string fileExtension(path.extension().string());
         std::transform(fileExtension.begin(), fileExtension.end(), fileExtension.begin(), tolower);
-        
+
         size_t  numConverted = 0;
         (void)mbstowcs_s(&numConverted, texFilePath, util::MAX_PATH_LENGTH, reinterpret_cast<char const*>(filePath), filePathLength);
         ASSERT(numConverted == (filePathLength + 1), "conversion result is incorrect. converted(%u) pathLength(%u)", numConverted, filePathLength);
 
         HRESULT result;
-        
+
         if(fileExtension == ".dds")
         {
             result = LoadFromDDSFile(texFilePath, DirectX::DDS_FLAGS_FORCE_RGB, nullptr, outImage);
