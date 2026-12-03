@@ -43,13 +43,14 @@ namespace renderer
             return false;
         }
 
-        const uint32_t imagePixelSize = rawImage.GetImageCount() > 1 ? rawImage.GetImage(0, 1, 0)->pixels - rawImage.GetImage(0, 0, 0)->pixels : rawImage.GetPixelsSize();
+        const uint32_t imageCount = static_cast<uint32_t>(rawImage.GetImageCount());
+        const uint32_t imagePixelSize = imageCount > 1 ? static_cast<uint32_t>(rawImage.GetImage(0, 1, 0)->pixels - rawImage.GetImage(0, 0, 0)->pixels) : static_cast<uint32_t>(rawImage.GetPixelsSize());
 
         const VkImageCreateFlags createFlags = rawImage.GetMetadata().IsCubemap() ? VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT : 0;
-        VkImageViewType viewType = rawImage.GetImageCount() > 1 ? VK_IMAGE_VIEW_TYPE_2D_ARRAY : VK_IMAGE_VIEW_TYPE_2D;
+        VkImageViewType viewType = imageCount > 1 ? VK_IMAGE_VIEW_TYPE_2D_ARRAY : VK_IMAGE_VIEW_TYPE_2D;
         viewType = rawImage.GetMetadata().IsCubemap() ? VK_IMAGE_VIEW_TYPE_CUBE : viewType;
 
-        return create((void*)rawImage.GetPixels(), rawImage.GetMetadata().width, rawImage.GetMetadata().height, imagePixelSize / static_cast<uint32_t>(rawImage.GetMetadata().width * rawImage.GetMetadata().height), rawImage.GetImageCount(), createFlags, viewType);
+        return create((void*)rawImage.GetPixels(), static_cast<uint32_t>(rawImage.GetMetadata().width), static_cast<uint32_t>(rawImage.GetMetadata().height), imagePixelSize / static_cast<uint32_t>(rawImage.GetMetadata().width * rawImage.GetMetadata().height), imageCount, createFlags, viewType);
     }
 
     bool Texture::Create(const void* const data, uint32_t width, uint32_t height, uint32_t componentCount, uint32_t imageCount)
@@ -131,8 +132,8 @@ namespace renderer
     bool Texture::loadImage(const int8_t* const filePath, DirectX::ScratchImage& outImage)
     {
         wchar_t texFilePath[util::MAX_PATH_LENGTH];
-        const uint32_t filePathLength = strlen(reinterpret_cast<char const*>(filePath));
         
+        const uint32_t filePathLength = static_cast<int32_t>(strlen(reinterpret_cast<char const*>(filePath)));
         std::filesystem::path path(reinterpret_cast<const char* const>(filePath));
         std::string fileExtension(path.extension().string());
         std::transform(fileExtension.begin(), fileExtension.end(), fileExtension.begin(), tolower);
