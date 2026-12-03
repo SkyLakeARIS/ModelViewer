@@ -270,7 +270,7 @@ namespace renderer
         if (textureIt == mTextures.end())
         {
             Texture* texture = new Texture(mDevice, mVmaAllocator);
-            if(texture->Create(filePath, bIsDDS) == false)
+            if(texture->Create(filePath) == false)
             {
                 delete texture;
                 texture = nullptr;

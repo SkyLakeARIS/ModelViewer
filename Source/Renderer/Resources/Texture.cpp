@@ -1,3 +1,4 @@
+#include <filesystem>
 #include <memory>
 #include "Buffer.h"
 #include "Image.h"
@@ -29,7 +30,7 @@ namespace renderer
         mDevice = nullptr;
     }
 
-    bool Texture::Create(const int8_t* const filePath, bool bIsDDS)
+    bool Texture::Create(const int8_t* const filePath)
     {
         ASSERT(filePath != nullptr, "invalid path. (filePath is nullptr) ");
         ASSERT(*filePath != ' ', "invalid path. (filePath may empty string) ");
@@ -37,22 +38,28 @@ namespace renderer
 
 
         DirectX::ScratchImage rawImage;
-        if (loadImage(filePath, rawImage, bIsDDS) == false)
+        if (loadImage(filePath, rawImage) == false)
         {
-            ASSERT(false, "텍스처 로드 실패");
             return false;
         }
 
         const uint32_t imagePixelSize = rawImage.GetImageCount() > 1 ? rawImage.GetImage(0, 1, 0)->pixels - rawImage.GetImage(0, 0, 0)->pixels : rawImage.GetPixelsSize();
 
-        return create((void*)rawImage.GetPixels(), rawImage.GetMetadata().width, rawImage.GetMetadata().height, imagePixelSize / static_cast<uint32_t>(rawImage.GetMetadata().width * rawImage.GetMetadata().height), rawImage.GetImageCount(), bIsDDS);
+        const VkImageCreateFlags createFlags = rawImage.GetMetadata().IsCubemap() ? VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT : 0;
+        VkImageViewType viewType = rawImage.GetImageCount() > 1 ? VK_IMAGE_VIEW_TYPE_2D_ARRAY : VK_IMAGE_VIEW_TYPE_2D;
+        viewType = rawImage.GetMetadata().IsCubemap() ? VK_IMAGE_VIEW_TYPE_CUBE : viewType;
+
+        return create((void*)rawImage.GetPixels(), rawImage.GetMetadata().width, rawImage.GetMetadata().height, imagePixelSize / static_cast<uint32_t>(rawImage.GetMetadata().width * rawImage.GetMetadata().height), rawImage.GetImageCount(), createFlags, viewType);
     }
 
     bool Texture::Create(const void* const data, uint32_t width, uint32_t height, uint32_t componentCount, uint32_t imageCount)
     {
         ASSERT(data != nullptr, "invalid data. (data is nullptr) ");
+        ASSERT(imageCount, "imageCount는 1 이상이어야 합니다. imageCount(%u)", imageCount);
+        ASSERT(componentCount, "componentCount는 1 이상이어야 합니다. componentCount(%u)", componentCount);
 
-        return create(data, width, height, componentCount, imageCount, false);
+        const VkImageViewType viewType = imageCount > 1 ? VK_IMAGE_VIEW_TYPE_2D_ARRAY : VK_IMAGE_VIEW_TYPE_2D;
+        return create(data, width, height, componentCount, imageCount, 0, viewType);
     }
 
     void Texture::Release()
@@ -65,7 +72,7 @@ namespace renderer
         return mImageView;
     }
 
-    bool Texture::create(const void* const data, uint32_t width, uint32_t height, uint32_t componentCount, uint32_t imageCount, bool bIsDDS)
+    bool Texture::create(const void* const data, uint32_t width, uint32_t height, uint32_t componentCount, uint32_t imageCount, VkImageCreateFlags createFlags, VkImageViewType viewType)
     {
         const uint32_t graphicsQueueFamilyIndex = VkHelper::GetGraphicsQueueFamilyIndex();
         std::unique_ptr<Buffer> stagingBuffer = std::make_unique<Buffer>(mDevice, mVmaAllocator);
@@ -82,7 +89,6 @@ namespace renderer
         mImage = new Image(mDevice, mVmaAllocator);
 
         VkExtent3D imageExtent{ width, height, 1 };
-        const VkImageCreateFlags createFlags = bIsDDS ? VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT : 0;
         mImage->Create(VK_IMAGE_LAYOUT_UNDEFINED, graphicsQueueFamilyIndex, VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, imageExtent, imageCount, VK_IMAGE_TYPE_2D, VK_FORMAT_R8G8B8A8_SRGB, createFlags, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
 
         // MEMO: staging buffer에서 이미지 메모리로 복사
@@ -108,7 +114,7 @@ namespace renderer
         imageViewCreateInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
         imageViewCreateInfo.format = VK_FORMAT_R8G8B8A8_SRGB;
         imageViewCreateInfo.image = mImage->GetImage();
-        imageViewCreateInfo.viewType = bIsDDS ? VK_IMAGE_VIEW_TYPE_CUBE : VK_IMAGE_VIEW_TYPE_2D;
+        imageViewCreateInfo.viewType = viewType;
         VkImageSubresourceRange subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
         subresourceRange.layerCount = imageCount;
         imageViewCreateInfo.subresourceRange = subresourceRange;
@@ -122,26 +128,38 @@ namespace renderer
         return true;
     }
 
-    bool Texture::loadImage(const int8_t* const filePath, DirectX::ScratchImage& outImage, bool bIsDDS)
+    bool Texture::loadImage(const int8_t* const filePath, DirectX::ScratchImage& outImage)
     {
         wchar_t texFilePath[util::MAX_PATH_LENGTH];
         const uint32_t filePathLength = strlen(reinterpret_cast<char const*>(filePath));
+        
+        std::filesystem::path path(reinterpret_cast<const char* const>(filePath));
+        std::string fileExtension(path.extension().string());
+        std::transform(fileExtension.begin(), fileExtension.end(), fileExtension.begin(), tolower);
+        
         size_t  numConverted = 0;
         (void)mbstowcs_s(&numConverted, texFilePath, util::MAX_PATH_LENGTH, reinterpret_cast<char const*>(filePath), filePathLength);
         ASSERT(numConverted == (filePathLength + 1), "conversion result is incorrect. converted(%u) pathLength(%u)", numConverted, filePathLength);
 
         HRESULT result;
-        if(bIsDDS)
+        
+        if(fileExtension == ".dds")
         {
             result = LoadFromDDSFile(texFilePath, DirectX::DDS_FLAGS_FORCE_RGB, nullptr, outImage);
         }
-        else
+        else if(fileExtension == ".png" || fileExtension == ".jpg")
         {
             result = LoadFromWICFile(texFilePath, DirectX::WIC_FLAGS_FORCE_RGB, nullptr, outImage);
+        }
+        else
+        {
+            ASSERT(false, "지원하지 않는 확장자 입니다. extension(%hs)", fileExtension.c_str());
+            return false;
         }
 
         if (FAILED(result))
         {
+            ASSERT(false, "리소스 로드 실패. result(%d)", result);
             return false;
         }
 
