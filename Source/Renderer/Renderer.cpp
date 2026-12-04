@@ -978,24 +978,6 @@ namespace renderer
             return false;
         }
 
-        uint32_t surfaceFormatCount = 0;
-        result = vkGetPhysicalDeviceSurfaceFormats2KHR(mPhysicalDevice, &deviceSurfaceInfo, &surfaceFormatCount, nullptr);
-        if (result != VK_SUCCESS)
-        {
-            ASSERT(false, "SurfaceFormats2 쿼리 실패 resultCode(%d)", result);
-            return false;
-        }
-
-        VkSurfaceFormat2KHR surfaceFormat{};
-        surfaceFormat.sType = VK_STRUCTURE_TYPE_SURFACE_FORMAT_2_KHR;
-        std::vector<VkSurfaceFormat2KHR> surfaceFormats(surfaceFormatCount, surfaceFormat);
-        result = vkGetPhysicalDeviceSurfaceFormats2KHR(mPhysicalDevice, &deviceSurfaceInfo, &surfaceFormatCount, surfaceFormats.data());
-        if (result != VK_SUCCESS)
-        {
-            ASSERT(false, "SurfaceFormats2 구성 실패 resultCode(%d)", result);
-            return false;
-        }
-
         uint32_t surfacePresentModeCount = 0;
         result = vkGetPhysicalDeviceSurfacePresentModesKHR(mPhysicalDevice, mSurface, &surfacePresentModeCount, nullptr);
         if (result != VK_SUCCESS)
@@ -1016,15 +998,21 @@ namespace renderer
         swapChainCreateInfo.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
         swapChainCreateInfo.surface = mSurface;
 
-        for (const auto& format : surfaceFormats)
+        const std::vector<VkSurfaceFormatKHR> preferredFormats=
         {
-            // MEMO: preferred format
-            if (format.surfaceFormat.format == VkFormat::VK_FORMAT_R8G8B8A8_SRGB && format.surfaceFormat.colorSpace == VK_COLORSPACE_SRGB_NONLINEAR_KHR)
-            {
-                swapChainCreateInfo.imageFormat = format.surfaceFormat.format;
-                swapChainCreateInfo.imageColorSpace = format.surfaceFormat.colorSpace;
-            }
+            { VkFormat::VK_FORMAT_R8G8B8A8_SRGB, VK_COLOR_SPACE_SRGB_NONLINEAR_KHR},
+            { VkFormat::VK_FORMAT_B8G8R8A8_SRGB, VK_COLOR_SPACE_SRGB_NONLINEAR_KHR},
+            { VkFormat::VK_FORMAT_R8G8B8A8_UNORM, VK_COLOR_SPACE_SRGB_NONLINEAR_KHR},
+        };
+        VkSurfaceFormatKHR format;
+        if (VkHelper::GetSupportSwapchainFormats(deviceSurfaceInfo, preferredFormats, format) == false)
+        {
+            return false;
         }
+
+        swapChainCreateInfo.imageFormat = format.format;
+        swapChainCreateInfo.imageColorSpace = format.colorSpace;
+
         mSurfaceFormat.format = swapChainCreateInfo.imageFormat;
         VkHelper::SetSwapchainImageFormat(swapChainCreateInfo.imageFormat);
         mSurfaceFormat.colorSpace = swapChainCreateInfo.imageColorSpace;

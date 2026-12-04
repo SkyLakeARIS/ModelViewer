@@ -31,6 +31,49 @@ namespace renderer
         return VK_FORMAT_MAX_ENUM;
     }
 
+    bool VkHelper::GetSupportSwapchainFormats(const VkPhysicalDeviceSurfaceInfo2KHR& deviceSurfaceInfo, const std::vector<VkSurfaceFormatKHR>& preferredFormats, VkSurfaceFormatKHR& outFormat)
+    {
+        ASSERT(sPhysicalDevice, "sPhysicalDevice 이 세팅되지 않았습니다.");
+        ASSERT(preferredFormats.empty() == false, "preferredFormats이 비어있습니다. 요소가 한 개 이상 존재해야 합니다. size(%d)", preferredFormats.size());
+
+        bool bIsFound = false;
+        uint32_t surfaceFormatCount = 0;
+        VkResult result = vkGetPhysicalDeviceSurfaceFormats2KHR(sPhysicalDevice, &deviceSurfaceInfo, &surfaceFormatCount, nullptr);
+        if (result != VK_SUCCESS)
+        {
+            ASSERT(false, "SurfaceFormats2 쿼리 실패 resultCode(%d)", result);
+            return bIsFound;
+        }
+
+        VkSurfaceFormat2KHR surfaceFormat{};
+        surfaceFormat.sType = VK_STRUCTURE_TYPE_SURFACE_FORMAT_2_KHR;
+        std::vector<VkSurfaceFormat2KHR> surfaceFormats(surfaceFormatCount, surfaceFormat);
+        result = vkGetPhysicalDeviceSurfaceFormats2KHR(sPhysicalDevice, &deviceSurfaceInfo, &surfaceFormatCount, surfaceFormats.data());
+        if (result != VK_SUCCESS)
+        {
+            ASSERT(false, "SurfaceFormats2 구성 실패 resultCode(%d)", result);
+            return bIsFound;
+        }
+
+        for(const auto& preferred : preferredFormats)
+        {
+            for (const auto& format : surfaceFormats)
+            {
+                // MEMO: preferred format
+                if (format.surfaceFormat.format == preferred.format && format.surfaceFormat.colorSpace == preferred.colorSpace)
+                {
+                    outFormat.format = format.surfaceFormat.format;
+                    outFormat.colorSpace = format.surfaceFormat.colorSpace;
+                    bIsFound = true;
+                    goto FORMAT_FOUND;
+                }
+            }
+        }
+
+        FORMAT_FOUND:
+        return bIsFound;
+    }
+
     uint32_t VkHelper::AlignedSize(uint32_t value, uint32_t alignment)
     {
         return ((((value) + (alignment) - 1) / (alignment)) * (alignment));
