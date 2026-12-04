@@ -956,7 +956,7 @@ namespace renderer
         VkDeviceQueueInfo2 deviceQueueInfo{};
         deviceQueueInfo.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_INFO_2;
         deviceQueueInfo.queueFamilyIndex = graphicsQueueIndex;
-        deviceQueueInfo.queueIndex = graphicsQueueIndex;
+        deviceQueueInfo.queueIndex = 0;
 
         vkGetDeviceQueue2(mDevice, &deviceQueueInfo, &mQueue);
         return true;
