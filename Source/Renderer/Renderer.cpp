@@ -1037,8 +1037,11 @@ namespace renderer
             swapChainCreateInfo.imageExtent = surfaceCapabilities.surfaceCapabilities.currentExtent;
         }
 
-        swapChainCreateInfo.minImageCount = (surfaceCapabilities.surfaceCapabilities.maxImageCount > 0) ? surfaceCapabilities.surfaceCapabilities.maxImageCount : 3;
-        swapChainCreateInfo.minImageCount = (swapChainCreateInfo.minImageCount > surfaceCapabilities.surfaceCapabilities.maxImageCount) ? surfaceCapabilities.surfaceCapabilities.maxImageCount : swapChainCreateInfo.minImageCount;
+        swapChainCreateInfo.minImageCount = std::max(surfaceCapabilities.surfaceCapabilities.maxImageCount, static_cast<uint32_t>(sMaxFrameInFlightCount) + 1);
+        if(surfaceCapabilities.surfaceCapabilities.maxImageCount > 0 && surfaceCapabilities.surfaceCapabilities.maxImageCount < swapChainCreateInfo.minImageCount)
+        {
+            swapChainCreateInfo.minImageCount = surfaceCapabilities.surfaceCapabilities.maxImageCount;
+        }
 
         mSwapChainExtent = swapChainCreateInfo.imageExtent;
 
