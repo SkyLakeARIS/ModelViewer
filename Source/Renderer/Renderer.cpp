@@ -158,8 +158,6 @@ namespace renderer
             return false;
         }
 
-        mResourceManager = new ResourceManager(mDevice, mVmaAllocator);
-
         if(createSwapChain(width, height) == false)
         {
             return false;
@@ -180,8 +178,15 @@ namespace renderer
             return false;
         }
 
+        return true;
+    }
+
+    bool Renderer::initializeManagers()
+    {
+        mResourceManager = new ResourceManager(mDevice, mVmaAllocator);
+
         DescriptorLayout::Initialize(mDevice);
-        if(mResourceManager->CreateShaders() == false)
+        if (mResourceManager->CreateShaders() == false)
         {
             return false;
         }
@@ -201,32 +206,33 @@ namespace renderer
         }
 
         DescriptorSet* commonDescriptorSet = nullptr;
-        if(mDescriptorAllocator->AllocateSet(eLayoutType::Common, &commonDescriptorSet) == false)
+        if (mDescriptorAllocator->AllocateSet(eLayoutType::Common, &commonDescriptorSet) == false)
         {
             return false;
         }
+
         mFrameContext = new FrameContext(mDevice, mVmaAllocator);
-        if(mFrameContext->Initialize(commonDescriptorSet, mResourceManager->GetSamplerByType(eSamplerType::Linear)) == false)
+        if (mFrameContext->Initialize(commonDescriptorSet, mResourceManager->GetSamplerByType(eSamplerType::Linear)) == false)
         {
             return false;
         }
 
-        if(createCommandPool(mGraphicsQueueIndex, VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT, mCommandPoolTransfer) == false)
-        {
-            return false;
-        }
-        
-        if(createCommandBuffers(mCommandPoolTransfer, 1, VK_COMMAND_BUFFER_LEVEL_PRIMARY, mCommandBufferTransfer) == false)
+        if (createCommandPool(mGraphicsQueueIndex, VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT, mCommandPoolTransfer) == false)
         {
             return false;
         }
 
-        if(Uploader::Initialize(mDevice, mVmaAllocator, mCommandBufferTransfer, mCommandPoolTransfer, mQueue, mGraphicsQueueIndex) == false)
+        if (createCommandBuffers(mCommandPoolTransfer, 1, VK_COMMAND_BUFFER_LEVEL_PRIMARY, mCommandBufferTransfer) == false)
         {
             return false;
         }
 
-        if(mResourceManager->CreateBuffers() == false)
+        if (Uploader::Initialize(mDevice, mVmaAllocator, mCommandBufferTransfer, mCommandPoolTransfer, mQueue, mGraphicsQueueIndex) == false)
+        {
+            return false;
+        }
+
+        if (mResourceManager->CreateBuffers() == false)
         {
             return false;
         }

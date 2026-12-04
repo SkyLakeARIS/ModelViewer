@@ -233,6 +233,10 @@ bool Application::initializeScene()
 
 bool Application::initializeManagers()
 {
+    if(mVkRenderer->initializeManagers() == false)
+    {
+        return false;
+    }
     mLoader = new renderer::Loader(mImporter, mVkRenderer, mVkRenderer->GetDescriptorAllocator());
     mObjectManager = new scene::ObjectManager(mVkRenderer);
     return true;

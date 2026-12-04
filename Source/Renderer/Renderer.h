@@ -32,6 +32,7 @@ namespace renderer
         ~Renderer();
 
         bool initializeWithVulkan(HWND handleWindow, HINSTANCE handleInstance, int16_t width, int16_t height, const char* const appName);
+        bool initializeManagers();
         bool initializeImGuiWithVulkan(HWND handleWindow);
         void UpdateScene(const PerFrameUniformBlock& uniformBlock);
         void RenderScene();
