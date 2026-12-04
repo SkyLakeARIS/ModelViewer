@@ -40,7 +40,6 @@ namespace renderer
         , mSwapChain(nullptr)
         , mSwapChainExtent()
         , mDepthStencil(nullptr)
-        , mDepthStencilView(nullptr)
         , mFrameContext(nullptr)
         , mCurImageIndex(0)
         , mResourceManager(nullptr)
@@ -102,8 +101,6 @@ namespace renderer
         mImageViews.clear();
         std::vector<VkImageView>().swap(mImageViews);
 
-        vkDestroyImageView(mDevice, mDepthStencilView, nullptr);
-        mDepthStencilView = nullptr;
         delete mDepthStencil;
         mDepthStencil = nullptr;
 
@@ -459,7 +456,7 @@ namespace renderer
         VkRenderingAttachmentInfo renderingAttachmentInfoDepth{};
         renderingAttachmentInfoDepth.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
         renderingAttachmentInfoDepth.imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-        renderingAttachmentInfoDepth.imageView = mDepthStencilView;
+        renderingAttachmentInfoDepth.imageView = mDepthStencil->GetImageView();
         renderingAttachmentInfoDepth.loadOp = VkAttachmentLoadOp::VK_ATTACHMENT_LOAD_OP_CLEAR;
         renderingAttachmentInfoDepth.storeOp = VkAttachmentStoreOp::VK_ATTACHMENT_STORE_OP_DONT_CARE;
         renderingAttachmentInfoDepth.clearValue = ClearDepthStencilValue;
@@ -1168,21 +1165,14 @@ namespace renderer
             return false;
         }
         mDepthStencil = new Image(mDevice, mVmaAllocator);
-        mDepthStencil->Create(VK_IMAGE_LAYOUT_UNDEFINED, mGraphicsQueueIndex, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT, { mSwapChainExtent.width, mSwapChainExtent.height, 1 }, 1, VK_IMAGE_TYPE_2D, depthStencilFormat, {}, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+        mDepthStencil->Create(VK_IMAGE_LAYOUT_UNDEFINED, mGraphicsQueueIndex, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT, { mSwapChainExtent.width, mSwapChainExtent.height, 1 }, 1, VK_IMAGE_TYPE_2D, depthStencilFormat, {}, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, true, VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT);
 
-        VkImageViewCreateInfo imageViewCreateInfo{};
-        imageViewCreateInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-        imageViewCreateInfo.format = depthStencilFormat;
-        imageViewCreateInfo.components = {};
-        imageViewCreateInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
-        imageViewCreateInfo.image = mDepthStencil->GetImage();
-        imageViewCreateInfo.subresourceRange = { VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT, 0, 1, 0, 1 };
-        const VkResult result = vkCreateImageView(mDevice, &imageViewCreateInfo, nullptr, &mDepthStencilView);
-        if(result != VK_SUCCESS)
+        if (mDepthStencil->GetImageView() == nullptr)
         {
-            ASSERT(false, "DepthStencilView 생성 실패. result(%d)", result);
+            ASSERT(false, "DepthStencilView 생성 실패.");
             return false;
         }
+
         VkHelper::SetDepthStencilImageFormat(depthStencilFormat);
         return true;
     }

@@ -56,6 +56,5 @@ namespace renderer
         uint32_t mNowInFlightIndex;
         DescriptorSet* mCommonDescriptorSet;
         std::vector<Image*> mShadowImages;
-        std::vector<VkImageView> mShadowImageViews;
     };
 }

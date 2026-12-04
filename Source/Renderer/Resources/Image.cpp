@@ -9,12 +9,15 @@ namespace renderer
         , mVmaAllocator(vmaAllocator)
         , mImage(nullptr)
         , mVmaAllocation(nullptr)
+        , mImageView(nullptr)
         , mImageCount(0)
     {
     }
 
     Image::~Image()
     {
+        vkDestroyImageView(mDevice, mImageView, nullptr);
+        mImageView = nullptr;
         vmaDestroyImage(mVmaAllocator, mImage, mVmaAllocation);
         mImage = nullptr;
         mVmaAllocation = nullptr;
@@ -22,7 +25,7 @@ namespace renderer
         mDevice = nullptr;
     }
 
-    void Image::Create(VkImageLayout layout, uint32_t queueFamilyIndex, VkImageUsageFlags usage, VkExtent3D imageExtent, uint32_t imageCount, VkImageType type, VkFormat format, VkImageCreateFlags createFlags, VkMemoryPropertyFlagBits memoryProperty)
+    void Image::Create(VkImageLayout layout, uint32_t queueFamilyIndex, VkImageUsageFlags usage, VkExtent3D imageExtent, uint32_t imageCount, VkImageType type, VkFormat format, VkImageCreateFlags createFlags, VkMemoryPropertyFlagBits memoryProperty, bool bMakeView, VkImageAspectFlags aspectFlags)
     {
         mImageCount = imageCount;
 
@@ -46,6 +49,23 @@ namespace renderer
         allocationCreateInfo.usage = VMA_MEMORY_USAGE_AUTO;
         const VkResult result = vmaCreateImage(mVmaAllocator, &imageCreateInfo, &allocationCreateInfo, &mImage, &mVmaAllocation, nullptr);
         ASSERT(result == VK_SUCCESS, "이미지 메모리 할당 실패. result(%d)", result);
+
+        if(bMakeView)
+        {
+            VkImageViewCreateInfo imageViewCreateInfo{};
+            imageViewCreateInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
+            imageViewCreateInfo.format = format;
+            imageViewCreateInfo.components = {};
+            imageViewCreateInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
+            imageViewCreateInfo.subresourceRange = { aspectFlags, 0, 1, 0, 1 };
+            imageViewCreateInfo.image = mImage;
+
+            const VkResult resultViewCreation = vkCreateImageView(mDevice, &imageViewCreateInfo, nullptr, &mImageView);
+            if (resultViewCreation != VK_SUCCESS)
+            {
+                ASSERT(false, "ImageView 생성 실패 format(%u), aspectFlags(%u), resultCode(%d)", format, aspectFlags, resultViewCreation);
+            }
+        }
     }
 
     void Image::Release()
@@ -56,5 +76,10 @@ namespace renderer
     VkImage Image::GetImage() const
     {
         return mImage;
+    }
+
+    VkImageView Image::GetImageView() const
+    {
+        return mImageView;
     }
 }

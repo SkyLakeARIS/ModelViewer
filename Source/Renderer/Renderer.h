@@ -96,7 +96,6 @@ namespace renderer
         std::vector<VkImage> mImages;
         std::vector<VkImageView> mImageViews;
         Image* mDepthStencil;
-        VkImageView mDepthStencilView;
 
         FrameContext* mFrameContext;
         std::vector<VkSemaphore> mRenderFinishedSemaphores;

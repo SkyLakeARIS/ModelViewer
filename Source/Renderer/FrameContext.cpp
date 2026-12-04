@@ -31,12 +31,6 @@ namespace renderer
         mShadowImages.clear();
         std::vector<Image*>().swap(mShadowImages);
 
-        for (auto& shadowImageView : mShadowImageViews)
-        {
-            vkDestroyImageView(mDevice, shadowImageView, nullptr);
-        }
-        mShadowImageViews.clear();
-        std::vector<VkImageView>().swap(mShadowImageViews);
 
         for (const auto& frame : mInFlights)
         {
@@ -119,7 +113,7 @@ namespace renderer
             {
                 if (writeInfo.bTexture)
                 {
-                    writeInfo.ImageView = mShadowImageViews[inFlightIndex];
+                    writeInfo.ImageView = mShadowImages[inFlightIndex]->GetImageView();
                 }
                 else if (writeInfo.Descriptor.Type == VK_DESCRIPTOR_TYPE_SAMPLER)
                 {
@@ -214,7 +208,7 @@ namespace renderer
 
     VkImageView FrameContext::GetShadowImageViewInFlight() const
     {
-        return mShadowImageViews[mNowInFlightIndex];
+        return mShadowImages[mNowInFlightIndex]->GetImageView();
     }
 
     VkExtent2D FrameContext::GetShadowMapResolution()
@@ -225,7 +219,6 @@ namespace renderer
     bool FrameContext::createShadowMapResources()
     {
         mShadowImages.reserve(mMaxFrameInFlightCount);
-        mShadowImageViews.reserve(mMaxFrameInFlightCount);
         const uint32_t graphicsQueueFamilyIndex = VkHelper::GetGraphicsQueueFamilyIndex();
         const VkFormat shadowImageFormat = VkHelper::GetSupportImageFormat({ VK_FORMAT_D32_SFLOAT , VK_FORMAT_D24_UNORM_S8_UINT, VK_FORMAT_D16_UNORM }, VK_IMAGE_TILING_OPTIMAL, VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT);
         VkHelper::SetShadowImageFormat(shadowImageFormat);
@@ -235,26 +228,14 @@ namespace renderer
         {
             Image* shadowImage = new Image(mDevice, mVmaAllocator);
 
-            shadowImage->Create({}, graphicsQueueFamilyIndex, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, SHADOW_IMAGE_EXTENT, 1, VK_IMAGE_TYPE_2D, shadowImageFormat, {}, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+            shadowImage->Create({}, graphicsQueueFamilyIndex, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, SHADOW_IMAGE_EXTENT, 1, VK_IMAGE_TYPE_2D, shadowImageFormat, {}, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, true, VK_IMAGE_ASPECT_DEPTH_BIT);
 
             mShadowImages.push_back(shadowImage);
-
-            VkImageViewCreateInfo imageCreateInfo{};
-            imageCreateInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-            imageCreateInfo.format = shadowImageFormat;
-            imageCreateInfo.components = {};
-            imageCreateInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
-            imageCreateInfo.subresourceRange = { VK_IMAGE_ASPECT_DEPTH_BIT, 0, 1, 0, 1 };
-            imageCreateInfo.image = shadowImage->GetImage();
-
-            VkImageView shadowImageView;
-            const VkResult result = vkCreateImageView(mDevice, &imageCreateInfo, nullptr, &shadowImageView);
-            if(result != VK_SUCCESS)
+            if(shadowImage->GetImageView() == nullptr)
             {
-                ASSERT(false, "ShadowImageView 생성 실패 resultCode(%d)", result);
+                ASSERT(false, "ShadowImageView 생성 실패.");
                 return false;
             }
-            mShadowImageViews.push_back(shadowImageView);
         }
         return true;
     }

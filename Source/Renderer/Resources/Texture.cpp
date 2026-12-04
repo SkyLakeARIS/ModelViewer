@@ -88,7 +88,7 @@ namespace renderer
         mImage = new Image(mDevice, mVmaAllocator);
 
         VkExtent3D imageExtent{ width, height, 1 };
-        mImage->Create(VK_IMAGE_LAYOUT_UNDEFINED, graphicsQueueFamilyIndex, VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, imageExtent, imageCount, VK_IMAGE_TYPE_2D, VK_FORMAT_R8G8B8A8_SRGB, createFlags, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+        mImage->Create(VK_IMAGE_LAYOUT_UNDEFINED, graphicsQueueFamilyIndex, VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, imageExtent, imageCount, VK_IMAGE_TYPE_2D, VK_FORMAT_R8G8B8A8_SRGB, createFlags, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, false, {});
 
         // MEMO: staging buffer에서 이미지 메모리로 복사
         std::vector<VkBufferImageCopy2> regions;
