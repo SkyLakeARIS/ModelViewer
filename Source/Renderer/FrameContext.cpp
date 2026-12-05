@@ -127,7 +127,7 @@ namespace renderer
         return true;
     }
 
-    uint32_t FrameContext::AcquireSwapchainImage(const VkSwapchainKHR& swapchain) const
+    VkResult FrameContext::AcquireSwapchainImage(const VkSwapchainKHR& swapchain, uint32_t& outImageIndex) const
     {
         uint32_t nextImageIndex = UINT32_MAX;
         VkAcquireNextImageInfoKHR acqNextImageInfo{};
@@ -138,12 +138,9 @@ namespace renderer
         acqNextImageInfo.deviceMask = 1;
 
         const VkResult result = vkAcquireNextImage2KHR(mDevice, &acqNextImageInfo, &nextImageIndex);
-        if (result != VK_SUCCESS)
-        {
-            ASSERT(false, "next image 획득 실패 resultCode(%d)", result);
-        }
-        //ASSERT(nextImageIndex < mImages.size(), "유효하지 않은 image Index를 획득했거나, index 획득에 실패했습니다.  nextImageIndex(%u)", nextImageIndex);
-        return nextImageIndex;
+        outImageIndex = nextImageIndex;
+
+        return result;
     }
 
     void FrameContext::WaitForLastFrame() const

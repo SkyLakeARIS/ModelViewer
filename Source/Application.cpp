@@ -142,7 +142,11 @@ void Application::Run()
         lastFrameTime = startTime;
 
 
-        mVkRenderer->WaitForLastFrame();
+        if (mVkRenderer->ReadyForFrame() == false)
+        {
+            continue;
+        }
+
         mObjectManager->RemovePendingObjects();
         mVkRenderer->BeginRender();
 

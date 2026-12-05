@@ -70,8 +70,27 @@ namespace renderer
             }
         }
 
+        ASSERT(bIsFound, "적절한 swapchain format을 찾지 못했습니다. 다른 포멧을 시도하세요.");
         FORMAT_FOUND:
         return bIsFound;
+    }
+
+    void VkHelper::GetSurfaceCapabilities(VkSurfaceKHR surface, VkSurfaceCapabilitiesKHR& outSurfaceCapabilities)
+    {
+        ASSERT(sPhysicalDevice, "sPhysicalDevice 이 세팅되지 않았습니다.");
+        ASSERT(surface, "유효하지 않은 surface가 전달되었습니다. nullptr이 아니어야 합니다. surface(%p)", surface);
+
+        VkSurfaceCapabilities2KHR surfaceCapabilities{};
+        surfaceCapabilities.sType = VK_STRUCTURE_TYPE_SURFACE_CAPABILITIES_2_KHR;
+
+        VkPhysicalDeviceSurfaceInfo2KHR deviceSurfaceInfo{};
+        deviceSurfaceInfo.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SURFACE_INFO_2_KHR;
+        deviceSurfaceInfo.surface = surface;
+
+        const VkResult result = vkGetPhysicalDeviceSurfaceCapabilities2KHR(sPhysicalDevice, &deviceSurfaceInfo, &surfaceCapabilities);
+        ASSERT(result == VK_SUCCESS, "SurfaceCapabilities2 쿼리 실패 resultCode(%d)", result);
+
+        (void)memcpy(&outSurfaceCapabilities, &surfaceCapabilities.surfaceCapabilities, sizeof(VkSurfaceCapabilitiesKHR));
     }
 
     uint32_t VkHelper::AlignedSize(uint32_t value, uint32_t alignment)

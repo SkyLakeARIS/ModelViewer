@@ -34,11 +34,12 @@ namespace renderer
         bool initializeWithVulkan(HWND handleWindow, HINSTANCE handleInstance, int16_t width, int16_t height, const char* const appName);
         bool initializeManagers();
         bool initializeImGuiWithVulkan(HWND handleWindow);
+        bool RecreateSwapchain();
         void UpdateScene(const PerFrameUniformBlock& uniformBlock);
         void RenderScene();
         void DrawIndexed(uint32_t indexCount, uint32_t vertexOffset, uint32_t indexOffset);
         //
-        void WaitForLastFrame() const;
+        bool ReadyForFrame();
         void BeginRender();
         void EndRender();
         void BeginShadowPass();
@@ -55,6 +56,8 @@ namespace renderer
 
         void WaitForDevice() const;
 
+        void RemovePendingResources();
+
         void UpdateUniformData(const std::vector<renderer::UniformWriteInfo>& uniformWriteInfos) const;
         void UploadPushConstant(const PushConstantBlock& dataBlock, eShader shaderType) const;
         void BindDescriptorSet(const DescriptorSet* const descriptorSet);
@@ -70,13 +73,14 @@ namespace renderer
         bool createSurface(HWND handleWindow, HINSTANCE handleInstance);
         bool choosePhysicalDevice();
         bool createLogicalDevice();
-        bool createSwapChain(uint16_t width, uint16_t height);
+        bool createSwapChain(uint16_t width, uint16_t height, VkSwapchainKHR oldSwapchain);
         bool createImageViews();
         bool createSyncObjects();
         bool createCommandPool(uint32_t queueFamilyIndex, VkCommandPoolCreateFlags flag, VkCommandPool& outCommandPool) const;
         bool createCommandBuffers(VkCommandPool commandPool, uint32_t bufferCount, VkCommandBufferLevel level, VkCommandBuffer& outBuffers) const;
         bool createDepthStencil();
         bool createVmaAllocator();
+        void setSurfaceExtent();
     private:
         int16_t mWindowHeight;
         int16_t mWindowWidth;
@@ -100,6 +104,11 @@ namespace renderer
         FrameContext* mFrameContext;
         std::vector<VkSemaphore> mRenderFinishedSemaphores;
         uint32_t mCurImageIndex;
+        std::vector<std::vector<Image*>> mPendingImages;
+        std::vector< std::vector<VkSwapchainKHR>> mPendingSwapchains;
+        std::vector<std::vector<VkImageView>> mPendingSwapchainImageViews;
+        std::vector<std::vector<VkSemaphore>> mPendingSemaphores;
+        uint32_t mPrevInFlightIndex;
         // pipeline
         ResourceManager* mResourceManager;
         // shader

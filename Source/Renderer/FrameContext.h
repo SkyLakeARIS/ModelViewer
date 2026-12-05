@@ -25,7 +25,7 @@ namespace renderer
 
         bool Initialize(DescriptorSet* const commonDescriptorSet, Sampler* const shadowMapSampler);
 
-        uint32_t AcquireSwapchainImage(const VkSwapchainKHR& swapchain) const;
+        VkResult AcquireSwapchainImage(const VkSwapchainKHR& swapchain, uint32_t& outImageIndex) const;
         void WaitForLastFrame() const;
         void ResetFence() const;
 

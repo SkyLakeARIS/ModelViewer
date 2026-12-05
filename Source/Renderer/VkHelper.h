@@ -8,6 +8,7 @@ namespace renderer
     public:
         static VkFormat GetSupportImageFormat(const std::vector<VkFormat>& candidates, VkImageTiling tiling, VkFormatFeatureFlags featureFlags);
         static bool GetSupportSwapchainFormats(const VkPhysicalDeviceSurfaceInfo2KHR& deviceSurfaceInfo, const std::vector<VkSurfaceFormatKHR>& preferredFormats, VkSurfaceFormatKHR& outFormat);
+        static void GetSurfaceCapabilities(VkSurfaceKHR surface, VkSurfaceCapabilitiesKHR& outSurfaceCapabilities);
         static uint32_t AlignedSize(uint32_t value, uint32_t alignment);
 
         static void SetApiVersion(uint32_t apiVersion);
