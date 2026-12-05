@@ -73,7 +73,7 @@ namespace renderer
         bool createSurface(HWND handleWindow, HINSTANCE handleInstance);
         bool choosePhysicalDevice();
         bool createLogicalDevice();
-        bool createSwapChain(uint16_t width, uint16_t height, VkSwapchainKHR oldSwapchain);
+        bool createSwapChain(VkSwapchainKHR oldSwapchain);
         bool createImageViews();
         bool createSyncObjects();
         bool createCommandPool(uint32_t queueFamilyIndex, VkCommandPoolCreateFlags flag, VkCommandPool& outCommandPool) const;

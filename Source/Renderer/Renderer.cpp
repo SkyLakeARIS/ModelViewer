@@ -210,7 +210,7 @@ namespace renderer
 
         setSurfaceExtent();
 
-        if(createSwapChain(width, height, nullptr) == false)
+        if(createSwapChain(nullptr) == false)
         {
             return false;
         }
@@ -404,7 +404,7 @@ namespace renderer
         mSwapChain = nullptr;
         mImages.clear();
 
-        if (createSwapChain(mWindowWidth, mWindowHeight, oldSwapchain) == false)
+        if (createSwapChain(oldSwapchain) == false)
         {
             ASSERT(false, "swapchain 재생성 과정에 실패. - swapchain");
             return false;
@@ -1129,7 +1129,7 @@ namespace renderer
         return true;
     }
 
-    bool Renderer::createSwapChain(uint16_t width, uint16_t height, VkSwapchainKHR oldSwapchain)
+    bool Renderer::createSwapChain(VkSwapchainKHR oldSwapchain)
     {
 
         VkPhysicalDeviceSurfaceInfo2KHR deviceSurfaceInfo{};
