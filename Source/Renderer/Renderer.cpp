@@ -1189,7 +1189,7 @@ namespace renderer
 
         VkHelper::GetSurfaceCapabilities(mSurface, surfaceCapabilities);
 
-        swapChainCreateInfo.minImageCount = std::max(surfaceCapabilities.maxImageCount, static_cast<uint32_t>(sMaxFrameInFlightCount) + 1);
+        swapChainCreateInfo.minImageCount = std::max(surfaceCapabilities.minImageCount, static_cast<uint32_t>(sMaxFrameInFlightCount) + 1);
         if(surfaceCapabilities.maxImageCount > 0 && surfaceCapabilities.maxImageCount < swapChainCreateInfo.minImageCount)
         {
             swapChainCreateInfo.minImageCount = surfaceCapabilities.maxImageCount;
