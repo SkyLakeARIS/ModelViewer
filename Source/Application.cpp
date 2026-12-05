@@ -355,7 +355,7 @@ void Application::updateScene()
     perFrameUniformBlock.vLightColor = mLight->GetColor();
     perFrameUniformBlock.vLightDir= mLight->GetDirection();
 
-    const XMMATRIX uiProjMat = XMMatrixOrthographicOffCenterLH(0.0, resolution.x, resolution.y, 0.0, 0.1f, 100.0f);
+    const XMMATRIX uiProjMat = mCamera->GetOrthographicMatrix();
     perFrameUniformBlock.MatOrthographic = XMMatrixTranspose(uiProjMat);
 
     mVkRenderer->UpdateScene(perFrameUniformBlock);

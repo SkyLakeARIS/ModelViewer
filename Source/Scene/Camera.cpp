@@ -33,6 +33,7 @@ namespace scene
         mFov = XMConvertToRadians(60.0f);
 
         mMatProjection = XMMatrixPerspectiveFovLH(mFov, static_cast<float>(mScreenWidth) / static_cast<float>(mScreenHeight), 0.1f, 500.0f);
+        mMatOrthographic = XMMatrixOrthographicOffCenterLH(0.0, static_cast<float>(mScreenWidth), static_cast<float>(mScreenHeight), 0.0, 0.1f, 100.0f);
         mMatViewProjection = mMatView * mMatProjection;
     }
 
@@ -130,6 +131,7 @@ namespace scene
             mScreenHeight = newResolution.y;
 
             mMatProjection = XMMatrixPerspectiveFovLH(mFov, static_cast<float>(mScreenWidth) / static_cast<float>(mScreenHeight), 0.1f, 500.0f);
+            mMatOrthographic = XMMatrixOrthographicOffCenterLH(0.0, static_cast<float>(mScreenWidth), static_cast<float>(mScreenHeight), 0.0, 0.1f, 100.0f);
         }
     }
 
