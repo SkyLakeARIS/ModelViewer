@@ -345,6 +345,8 @@ void Application::processInput(double deltaTime)
 
 void Application::updateScene()
 {
+    const XMINT2 resolution = mVkRenderer->GetSwapchainExtent();
+    mCamera->ChangeResolution(resolution);
     mCamera->Update();
     renderer::PerFrameUniformBlock perFrameUniformBlock{};
     perFrameUniformBlock.MatViewProj = XMMatrixTranspose(mCamera->GetViewProjectionMatrix());
@@ -352,7 +354,8 @@ void Application::updateScene()
     perFrameUniformBlock.CameraPosition = mCamera->GetCameraPositionFloat();
     perFrameUniformBlock.vLightColor = mLight->GetColor();
     perFrameUniformBlock.vLightDir= mLight->GetDirection();
-    const XMMATRIX uiProjMat = XMMatrixOrthographicOffCenterLH(0.0, mWindowWidth, mWindowHeight, 0.0, 0.1f, 100.0f);
+
+    const XMMATRIX uiProjMat = XMMatrixOrthographicOffCenterLH(0.0, resolution.x, resolution.y, 0.0, 0.1f, 100.0f);
     perFrameUniformBlock.MatOrthographic = XMMatrixTranspose(uiProjMat);
 
     mVkRenderer->UpdateScene(perFrameUniformBlock);
@@ -367,7 +370,6 @@ void Application::updateScene()
 
     if(mbPickingEnabled)
     {
-        const XMINT2 resolution = mVkRenderer->GetSwapchainExtent();
         uint32_t objectId = 0;
         mObjectManager->PickObject(mPickPoint, resolution, mCamera->GetEye(), mCamera->GetViewProjectionMatrixInverse(), objectId);
         mbPickingEnabled = false;

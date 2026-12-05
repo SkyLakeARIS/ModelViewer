@@ -122,6 +122,17 @@ namespace scene
         mvLookAtCenter = XMLoadFloat3(&newFocus);
     }
 
+    void Camera::ChangeResolution(const XMINT2& newResolution)
+    {
+        if(mScreenWidth != newResolution.x || mScreenHeight != newResolution.y)
+        {
+            mScreenWidth = newResolution.x;
+            mScreenHeight = newResolution.y;
+
+            mMatProjection = XMMatrixPerspectiveFovLH(mFov, static_cast<float>(mScreenWidth) / static_cast<float>(mScreenHeight), 0.1f, 500.0f);
+        }
+    }
+
     float Camera::GetFov() const
     {
         return mFov;

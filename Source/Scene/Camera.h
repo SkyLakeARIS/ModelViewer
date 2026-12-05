@@ -18,6 +18,7 @@ namespace scene
         void AddHeight(float height);
 
         void ChangeFocus(XMFLOAT3 newFocus);
+        void ChangeResolution(const XMINT2& newResolution);
 
         float GetFov() const;
         float GetAspectRatio() const;
