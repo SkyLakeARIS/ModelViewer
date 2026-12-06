@@ -44,9 +44,14 @@ private:
     void renderScene();
 
 private:
+    static const uint32_t sResolutionValues[];
+    static const char* sResolutionStrings[];
+private:
 
     int16_t mWindowWidth;
     int16_t mWindowHeight;
+    int32_t mResolutionIndex;
+    int32_t mPrevResolutionIndex;
     int16_t mAppFrameRate;
     int16_t mAppFPS;
     XMINT2 mPickPoint;

@@ -14,11 +14,23 @@
 #include "Scene/ObjectBase.h"
 #include "Util/Macro.h"
 
+const uint32_t Application::sResolutionValues[] =
+{
+    (1280<<16)|(720),
+    (1920<<16)|(1080)
+};
 
+const char* Application::sResolutionStrings[] =
+{
+    "1280*720",
+    "1920*1080"
+};
 
 Application::Application()
     : mWindowWidth(1280)
     , mWindowHeight(720)
+    , mResolutionIndex(0)
+    , mPrevResolutionIndex(-1)
     , mAppFrameRate(120)
     , mAppFPS(0)
     , mPickPoint()
@@ -341,6 +353,16 @@ void Application::processInput(double deltaTime)
     {
         SendMessage(mWindow->GetHandle(), WM_DESTROY, 0, 0);
     }
+
+    if(mResolutionIndex != mPrevResolutionIndex)
+    {
+        const int32_t width = static_cast<int32_t>(sResolutionValues[mResolutionIndex]) >> 16;
+        const int32_t height = static_cast<int32_t>(sResolutionValues[mResolutionIndex] & 0xffff);
+        (void)SetWindowPos(mWindow->GetHandle(), nullptr, 0, 0, width, height, SWP_NOMOVE | SWP_NOZORDER);
+        mPrevResolutionIndex = mResolutionIndex;
+        mWindowWidth = static_cast<int16_t>(width);
+        mWindowHeight = static_cast<int16_t>(height);
+    }
 }
 
 void Application::updateScene()
@@ -388,9 +410,12 @@ void Application::renderScene()
     mVkRenderer->EndMainPass();
 
     mVkRenderer->BeginUiPass();
-    ImGui::Begin("FpsCounter");
+    ImGui::Begin("FpsCounter", nullptr,ImGuiWindowFlags_AlwaysAutoResize);
     ImGui::Text("FPS(%hd)", mAppFPS);
     ImGui::End();
-
+    
+    ImGui::Begin("Resolutions", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
+    ImGui::Combo("Resolutions", &mResolutionIndex, sResolutionStrings, std::size(sResolutionStrings), 2);
+    ImGui::End();
     mVkRenderer->EndUiPass();
 }
