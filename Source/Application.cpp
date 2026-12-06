@@ -39,7 +39,6 @@ Application::Application()
     , mWindow(nullptr)
     , mNdcMeshDeferred{}
     , mLoader(nullptr)
-    , mResourceManager(nullptr)
     , mCurSubMeshIndexFocusModel(0)
     , mVkRenderer(nullptr)
     , mImporter(nullptr)
