@@ -8,6 +8,7 @@
 #include "Renderer/Loader.h"
 #include "Renderer/Renderer.h"
 #include "Renderer/Importer/ModelImporter.h"
+#include "Renderer/Resources/ResourceManager.h"
 #include "Scene/Camera.h"
 #include "Scene/Light.h"
 #include "Scene/ObjectManager.h"
@@ -160,6 +161,7 @@ void Application::Run()
         }
 
         mObjectManager->RemovePendingObjects();
+        mVkRenderer->GetResourceManager()->RemovePendingResources();
         mVkRenderer->BeginRender();
 
         processInput(deltaTime);
@@ -173,6 +175,7 @@ void Application::Run()
         mVkRenderer->SubmitCommands();
         mVkRenderer->Present();
 
+        mVkRenderer->GetResourceManager()->CollectOldResources();
         mVkRenderer->CountFrame();
         ++frameCount;
         if (startTime - lastFPSTime >= 1000.0)

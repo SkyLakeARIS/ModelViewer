@@ -3,6 +3,7 @@
 #include "ResourceManager.h"
 #include "Sampler.h"
 #include "Texture.h"
+#include "../FrameContext.h"
 #include "../VkHelper.h"
 #include "../../Util/Macro.h"
 #include "../../Util/Util.h"
@@ -14,17 +15,21 @@
 
 namespace renderer
 {
-    ResourceManager::ResourceManager(VkDevice device, VmaAllocator vmaAllocator)
+    ResourceManager::ResourceManager(VkDevice device, VmaAllocator vmaAllocator, FrameContext* frameContext)
         : mDevice(device)
         , mVmaAllocator(vmaAllocator)
+        , mFrameContext(frameContext)
         , mDefaultTextureHash(0)
         , mVertexBuffer(nullptr)
         , mIndexBuffer(nullptr)
     {
+        ASSERT(frameContext, "frameContext는 nullptr가 아니어야 합니다.");
     }
 
     ResourceManager::~ResourceManager()
     {
+        CollectOldResources();
+        RemovePendingResources();
         RemoveTexture(mDefaultTextureHash);
 
         for (const auto& samplerIt : mSamplers)
@@ -68,6 +73,8 @@ namespace renderer
 
     bool ResourceManager::CreateDefaultResources()
     {
+        mPendingBuffers.resize(VkHelper::GetMaxFrameInFlightCount());
+
         // MEMO: default texture 구성(1*1 - magenta)
         int8_t virtualFilePath[util::MAX_PATH_LENGTH] = {};
         (void)sprintf_s(reinterpret_cast<char*>(virtualFilePath), util::MAX_PATH_LENGTH, "%sDefaultTexture.tex", reinterpret_cast<const char*>(MeshGenerator::VIRTUAL_ROOT_PATH));
@@ -226,12 +233,12 @@ namespace renderer
     {
         const uint32_t graphicsQueueIndex = VkHelper::GetGraphicsQueueFamilyIndex();
         mVertexBuffer = new Buffer(mDevice, mVmaAllocator);
-        if (mVertexBuffer->Create(771336 * 2, Buffer::eBufferType::Vertex, (VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT), graphicsQueueIndex) == false)
+        if (mVertexBuffer->Create(8192 * 2, Buffer::eBufferType::Vertex, (VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT), graphicsQueueIndex) == false)
         {
             return false;
         }
         mIndexBuffer = new Buffer(mDevice, mVmaAllocator);
-        if (mIndexBuffer->Create(189792 * 2, Buffer::eBufferType::Index, (VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT), graphicsQueueIndex) == false)
+        if (mIndexBuffer->Create(8192 * 2, Buffer::eBufferType::Index, (VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT), graphicsQueueIndex) == false)
         {
             return false;
         }
@@ -367,6 +374,23 @@ namespace renderer
             vkDestroyPipeline(mDevice, pipelineIt->second.Pipeline, nullptr);
             mPipelines.erase(pipelineIt);
         }
+    }
+
+    void ResourceManager::CollectOldResources()
+    {
+        const uint32_t nowInFlightIndex = mFrameContext->GetNowInFlightIndex();
+        mVertexBuffer->GetOldBuffers(mPendingBuffers[nowInFlightIndex]);
+        mIndexBuffer->GetOldBuffers(mPendingBuffers[nowInFlightIndex]);
+    }
+
+    void ResourceManager::RemovePendingResources()
+    {
+        const uint32_t nowInFlightIndex = mFrameContext->GetNowInFlightIndex();
+        for(const auto& buffer : mPendingBuffers[nowInFlightIndex])
+        {
+            vmaDestroyBuffer(mVmaAllocator, buffer.first, buffer.second);
+        }
+        mPendingBuffers[nowInFlightIndex].clear();
     }
 
     Texture* ResourceManager::TryGetTexture(HashID hash)

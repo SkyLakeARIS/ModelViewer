@@ -241,7 +241,8 @@ namespace renderer
         mPendingSemaphores.resize(maxFrameInFlightCount);
         mPendingSwapchains.resize(maxFrameInFlightCount);
 
-        mResourceManager = new ResourceManager(mDevice, mVmaAllocator);
+        mFrameContext = new FrameContext(mDevice, mVmaAllocator);
+        mResourceManager = new ResourceManager(mDevice, mVmaAllocator, mFrameContext);
 
         DescriptorLayout::Initialize(mDevice);
         if (mResourceManager->CreateShaders() == false)
@@ -269,7 +270,6 @@ namespace renderer
             return false;
         }
 
-        mFrameContext = new FrameContext(mDevice, mVmaAllocator);
         if (mFrameContext->Initialize(commonDescriptorSet, mResourceManager->GetSamplerByType(eSamplerType::Linear)) == false)
         {
             return false;

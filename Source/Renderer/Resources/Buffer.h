@@ -33,20 +33,23 @@ namespace renderer
         void AddDataOffset(const void* const pData, uint32_t count, uint32_t elementSize, uint32_t offset);
         void RemoveData(HashID hash);
 
+        void GetOldBuffers(std::vector<std::pair<VkBuffer, VmaAllocation>>& pendingBuffers);
         VkBuffer GetBuffer() const;
     private:
-
-        void resize();
+        bool createBuffer(uint32_t allocSize, eBufferType type, uint32_t memProperties, uint32_t queueFamilyIndex, VkBuffer& outBuffer, VmaAllocation& outVmaAllocation) const;
+        void resize(uint32_t allocSize);
     private:
         VkDevice mDevice;
         VmaAllocator mVmaAllocator;
         VkBuffer mBuffer;
         VmaAllocation mVmaAllocation;
-        uint32_t mAlignment;
         uint32_t mAllocationSize;
         uint32_t mCursor;
         std::unordered_map<HashID, BufferData> mSubResources;
         std::vector<BufferRange> mFreeSubResources;
+        eBufferType mType;
+        uint32_t mQueueFamilyIndex;
         uint32_t mMemoryProperties;
+        std::vector<std::pair<VkBuffer, VmaAllocation>> mOldBuffers;
     };
 }

@@ -5,6 +5,7 @@
 
 namespace renderer
 {
+    class FrameContext;
     enum class eRenderPass : uint8_t;
     enum class eDepthStencilState;
     enum eBlendState : uint8_t;
@@ -34,7 +35,7 @@ namespace renderer
             uint32_t RefCount;
         };
     public:
-        ResourceManager(VkDevice device, VmaAllocator vmaAllocator);
+        ResourceManager(VkDevice device, VmaAllocator vmaAllocator, FrameContext* frameContext);
         ~ResourceManager();
 
         bool CreateDefaultResources();
@@ -49,6 +50,9 @@ namespace renderer
         void AddPipeline(HashID& outPipelineHash, eShader shader, eVertexFormat vertexFormat, ePrimitiveTopology topology, eRasterType rasterType, eBlendState blendState, eDepthStencilState depthStencilState, eRenderPass renderPass);
         void RemovePipeline(HashID hash);
 
+        void CollectOldResources();
+        void RemovePendingResources();
+
         Texture* TryGetTexture(HashID hash);
         Shader* GetShaderByType(eShader type) const;
         Sampler* GetSamplerByType(eSamplerType type) const;
@@ -57,6 +61,7 @@ namespace renderer
     private:
         VkDevice mDevice;
         VmaAllocator mVmaAllocator;
+        FrameContext* mFrameContext;
         HashID mDefaultTextureHash;
         // MEMO: 주요 리소스-- Texture, shader, sampler, shaderModule, image, buffer
         // 물체를 생성하는 과정은 Loader가 로드 리소스 생성, 초기화 - 각 매니저에 할당 - 오브젝트 매니저에 추가
@@ -69,5 +74,6 @@ namespace renderer
         // TODO: 고도화 작업 시 Vtx/Idx 통합 버퍼로 변경
         Buffer* mVertexBuffer;
         Buffer* mIndexBuffer;
+        std::vector<std::vector<std::pair<VkBuffer, VmaAllocation>>> mPendingBuffers;
     };
 }

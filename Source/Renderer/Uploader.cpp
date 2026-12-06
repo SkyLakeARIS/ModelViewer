@@ -26,7 +26,7 @@ namespace renderer
 
         VkFenceCreateInfo fenceCreateInfo{};
         fenceCreateInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
-        fenceCreateInfo.flags = VK_FENCE_CREATE_SIGNALED_BIT;
+        fenceCreateInfo.flags = {};
         const VkResult result = vkCreateFence(sDevice, &fenceCreateInfo, nullptr, &sFence);
 
         if (result != VK_SUCCESS)
@@ -95,8 +95,10 @@ namespace renderer
         submitInfo2.pCommandBufferInfos = &commandBufferSubmitInfo;
         vkQueueSubmit2(sGraphicsQueue, 1, &submitInfo2, sFence);
 
-        const VkResult result = vkWaitForFences(sDevice, 1, &sFence, VK_FALSE, UINT64_MAX);
+        VkResult result = vkWaitForFences(sDevice, 1, &sFence, VK_FALSE, UINT64_MAX);
         ASSERT(result == VK_SUCCESS, "Uploader Fence 대기 실패");
+        result = vkResetFences(sDevice, 1, &sFence);
+        ASSERT(result == VK_SUCCESS, "reset Fence 대기 실패");
     }
 
     void Uploader::CopyBufferToImage(VkBuffer srcBuf, VkImage dstImage, const std::vector<VkBufferImageCopy2>& regions)

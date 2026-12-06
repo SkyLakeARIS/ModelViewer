@@ -18,9 +18,10 @@ namespace renderer
         , mVmaAllocator(vmaAllocator)
         , mBuffer(nullptr)
         , mVmaAllocation(nullptr)
-        , mAlignment(0)
         , mAllocationSize(0)
         , mCursor(0)
+        , mType()
+        , mQueueFamilyIndex(0)
         , mMemoryProperties(0)
     {
     }
@@ -44,73 +45,15 @@ namespace renderer
 
     bool Buffer::Create(uint32_t requestSizeInBytes, eBufferType type, uint32_t memProperties, uint32_t queueFamilyIndex)
     {
-        constexpr VkBufferUsageFlags BUFFER_USAGE_FLAG[] =
+        if(createBuffer(requestSizeInBytes, type, memProperties, queueFamilyIndex, mBuffer, mVmaAllocation) == false)
         {
-            VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
-            VK_BUFFER_USAGE_INDEX_BUFFER_BIT,
-            VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
-            (VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT),
-            VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
-        };
-
-        constexpr VmaAllocationCreateFlags ALLOCATION_CREATE_FLAGS[] =
-        {
-            VMA_ALLOCATION_CREATE_MAPPED_BIT | VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT,
-            VMA_ALLOCATION_CREATE_MAPPED_BIT | VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT,
-            VMA_ALLOCATION_CREATE_MAPPED_BIT | VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT,
-            {},
-            VMA_ALLOCATION_CREATE_MAPPED_BIT | VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT,
-        };
-        static_assert(std::size(BUFFER_USAGE_FLAG) == static_cast<EnumInt>(eBufferType::BufferTypeCount), "BUFFER_USAGE_FLAG 요소 수와 eBufferType열거형 수가 맞아야 합니다.");
-        VkBufferCreateInfo createInfo{};
-        createInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-        createInfo.size = requestSizeInBytes;
-        createInfo.pQueueFamilyIndices = &queueFamilyIndex;
-        createInfo.queueFamilyIndexCount = 1;
-        createInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-        createInfo.usage = BUFFER_USAGE_FLAG[static_cast<EnumInt>(type)];
-        const bool bIsSupportStagingUpload = VkHelper::IsSupportStagingUpload();
-        if((memProperties & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) && bIsSupportStagingUpload)
-        {
-            createInfo.usage |=  VK_BUFFER_USAGE_TRANSFER_DST_BIT;
-        }
-
-        if (bIsSupportStagingUpload == false && (memProperties & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT))
-        {
-            ASSERT(false, "staging 이 필요하지 않은 GPU일 수 있습니다.");
-        }
-
-        VmaAllocationCreateInfo allocationCreateInfo = {};
-        allocationCreateInfo.usage = VMA_MEMORY_USAGE_AUTO;
-        if ((memProperties & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) && bIsSupportStagingUpload)
-        {
-            allocationCreateInfo.flags = {};
-        }
-        else
-        {
-            allocationCreateInfo.requiredFlags = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT;
-            allocationCreateInfo.preferredFlags = VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
-            allocationCreateInfo.flags = ALLOCATION_CREATE_FLAGS[static_cast<EnumInt>(type)];
-        }
-        VkResult result = vmaCreateBuffer(mVmaAllocator, &createInfo, &allocationCreateInfo, &mBuffer, &mVmaAllocation, nullptr);
-        if(result != VK_SUCCESS)
-        {
-            ASSERT(false, "Buffer 메모리 할당 실패. result(%d) size(%u), memProperties(%u), VmaFlags(%u), VmaRequiredFlags(%u), VmaPreferredFlags(%u)", result, requestSizeInBytes, memProperties, allocationCreateInfo.flags, allocationCreateInfo.requiredFlags, allocationCreateInfo.preferredFlags);
             return false;
         }
 
-        VkBufferMemoryRequirementsInfo2 bufferMemoryRequirements{};
-        bufferMemoryRequirements.sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_REQUIREMENTS_INFO_2;
-        bufferMemoryRequirements.buffer = mBuffer;
-
-        VkMemoryRequirements2 memoryRequirements2{};
-        memoryRequirements2.sType = VK_STRUCTURE_TYPE_MEMORY_REQUIREMENTS_2;
-        vkGetBufferMemoryRequirements2(mDevice, &bufferMemoryRequirements, &memoryRequirements2);
-
+        mAllocationSize = requestSizeInBytes;
         mMemoryProperties = memProperties;
-        mAlignment = memoryRequirements2.memoryRequirements.alignment;
-        mAllocationSize = memoryRequirements2.memoryRequirements.size;
-
+        mType = type;
+        mQueueFamilyIndex = queueFamilyIndex;
         return true;
     }
 
@@ -175,7 +118,8 @@ namespace renderer
 
             if(writeCursor + vertexSizeInBytes > mAllocationSize)
             {
-                resize();
+                const uint32_t allocSize = (mAllocationSize * 2 < writeCursor + vertexSizeInBytes) ? (writeCursor + vertexSizeInBytes) * 2 : mAllocationSize * 2;
+                resize(allocSize);
             }
 
             Uploader::UploadBuffer(pData, vertexSizeInBytes, writeCursor, mMemoryProperties, mVmaAllocation, mBuffer);
@@ -259,13 +203,92 @@ namespace renderer
         }
     }
 
+    void Buffer::GetOldBuffers(std::vector<std::pair<VkBuffer, VmaAllocation>>& pendingBuffers)
+    {
+        pendingBuffers.insert(pendingBuffers.end(), mOldBuffers.begin(), mOldBuffers.end());
+        mOldBuffers.clear();
+    }
+
     VkBuffer Buffer::GetBuffer() const
     {
         return mBuffer;
     }
 
-    void Buffer::resize()
+    bool Buffer::createBuffer(uint32_t allocSize, eBufferType type, uint32_t memProperties, uint32_t queueFamilyIndex, VkBuffer& outBuffer, VmaAllocation& outVmaAllocation) const
     {
+        constexpr VkBufferUsageFlags BUFFER_USAGE_FLAG[] =
+        {
+            VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
+            VK_BUFFER_USAGE_INDEX_BUFFER_BIT,
+            VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
+            (VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT),
+            VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
+        };
 
+        constexpr VmaAllocationCreateFlags ALLOCATION_CREATE_FLAGS[] =
+        {
+            VMA_ALLOCATION_CREATE_MAPPED_BIT | VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT,
+            VMA_ALLOCATION_CREATE_MAPPED_BIT | VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT,
+            VMA_ALLOCATION_CREATE_MAPPED_BIT | VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT,
+            {},
+            VMA_ALLOCATION_CREATE_MAPPED_BIT | VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT,
+        };
+        static_assert(std::size(BUFFER_USAGE_FLAG) == static_cast<EnumInt>(eBufferType::BufferTypeCount), "BUFFER_USAGE_FLAG 요소 수와 eBufferType열거형 수가 맞아야 합니다.");
+        VkBufferCreateInfo createInfo{};
+        createInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+        createInfo.size = allocSize;
+        createInfo.pQueueFamilyIndices = &queueFamilyIndex;
+        createInfo.queueFamilyIndexCount = 1;
+        createInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+        createInfo.usage = BUFFER_USAGE_FLAG[static_cast<EnumInt>(type)];
+        const bool bIsSupportStagingUpload = VkHelper::IsSupportStagingUpload();
+        if ((memProperties & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) && bIsSupportStagingUpload)
+        {
+            createInfo.usage |= (VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT);
+        }
+
+        if (bIsSupportStagingUpload == false && (memProperties & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT))
+        {
+            ASSERT(false, "staging 이 필요하지 않은 GPU일 수 있습니다.");
+        }
+
+        VmaAllocationCreateInfo allocationCreateInfo = {};
+        allocationCreateInfo.usage = VMA_MEMORY_USAGE_AUTO;
+        if ((memProperties & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) && bIsSupportStagingUpload)
+        {
+            allocationCreateInfo.flags = {};
+        }
+        else
+        {
+            allocationCreateInfo.requiredFlags = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT;
+            allocationCreateInfo.preferredFlags = VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+            allocationCreateInfo.flags = ALLOCATION_CREATE_FLAGS[static_cast<EnumInt>(type)];
+        }
+        const VkResult result = vmaCreateBuffer(mVmaAllocator, &createInfo, &allocationCreateInfo, &outBuffer, &outVmaAllocation, nullptr);
+        if (result != VK_SUCCESS)
+        {
+            ASSERT(false, "Buffer 메모리 할당 실패. result(%d) size(%u), memProperties(%u), VmaFlags(%u), VmaRequiredFlags(%u), VmaPreferredFlags(%u)", result, allocSize, memProperties, allocationCreateInfo.flags, allocationCreateInfo.requiredFlags, allocationCreateInfo.preferredFlags);
+            return false;
+        }
+
+        return true;
+    }
+
+    void Buffer::resize(uint32_t allocSize)
+    {
+        VkBuffer newBuffer = nullptr;
+        VmaAllocation newVmaAllocation = nullptr;
+        if (createBuffer(allocSize, mType, mMemoryProperties, mQueueFamilyIndex, newBuffer, newVmaAllocation) == false)
+        {
+            ASSERT(false, "메모리 확장 과정 중 실패가 발생했습니다. oldAllocSize(%u), triedAllocSizeBuffer(%u)", mAllocationSize, allocSize);
+            return;
+        }
+
+        Uploader::CopyBufferToBuffer(mBuffer, newBuffer, mAllocationSize);
+
+        mOldBuffers.push_back(std::make_pair(mBuffer, mVmaAllocation));
+        mBuffer = newBuffer;
+        mVmaAllocation = newVmaAllocation;
+        mAllocationSize = allocSize;
     }
 }
