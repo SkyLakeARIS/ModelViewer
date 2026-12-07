@@ -43,7 +43,7 @@ namespace renderer
         bool CreateSamplers();
         bool CreateBuffers();
 
-        void AddBufferData(const void* const pData, uint32_t elementSize, uint32_t count, HashID hash, BufferRange& outRange, bool bVertexData);
+        void AddBufferData(const void* const pVtxData, uint32_t vtxCount, uint32_t vtxElementSize, const void* const pIdxData, uint32_t idxCount, uint32_t idxElementSize, HashID hash, BufferRange& outVtxRange, BufferRange& outIdxRange);
         void RemoveBufferData(HashID hash, bool bVertexData);
         void AddTexture(const int8_t* const filePath, HashID& outHash, bool bIsDDS);
         void RemoveTexture(HashID hash);
@@ -71,9 +71,7 @@ namespace renderer
         std::vector<Shader*> mShaders;
         std::unordered_map<eSamplerType, Sampler*> mSamplers;
         std::unordered_map<HashID, PipelineRef> mPipelines;
-        // TODO: 고도화 작업 시 Vtx/Idx 통합 버퍼로 변경
         Buffer* mVertexBuffer;
-        Buffer* mIndexBuffer;
         std::vector<std::vector<std::pair<VkBuffer, VmaAllocation>>> mPendingBuffers;
     };
 }

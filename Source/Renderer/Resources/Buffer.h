@@ -20,7 +20,10 @@ namespace renderer
     private:
         struct BufferData
         {
-            BufferRange Range;
+            BufferRange VertexRange;
+            BufferRange IndexRange;
+            // MEMO: 31~16 - VertexElementSize, 15~0 - IndexElementSize
+            uint32_t ElementSize;
             uint32_t RefCount;
         };
     public:
@@ -29,6 +32,7 @@ namespace renderer
 
         bool Create(uint32_t requestSizeInBytes, eBufferType type, uint32_t memProperties, uint32_t queueFamilyIndex);
         void Release();
+        void AddMeshData(const void* const pVtxData, uint32_t vtxCount, uint32_t vtxElementSize, const void* const pIdxData, uint32_t idxCount, uint32_t idxElementSize, HashID hash, BufferRange& outVtxRange, BufferRange& outIdxRange);
         void AddData(const void* const pData, uint32_t count, uint32_t elementSize, HashID hash, BufferRange& outRange);
         void AddDataOffset(const void* const pData, uint32_t count, uint32_t elementSize, uint32_t offset);
         void RemoveData(HashID hash);

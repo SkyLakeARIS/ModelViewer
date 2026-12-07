@@ -51,8 +51,7 @@ namespace renderer
             renderer::SubMesh newSubMesh = {};
 
             newSubMesh.SubMeshHash = util::GetDjb2Hash(subMesh.MeshName, modelHash);
-            mResourceManager->AddBufferData(subMesh.VertexBuffer.get(), sizeof(renderer::VertexPTN), subMesh.VertexCount, newSubMesh.SubMeshHash, newSubMesh.VertexRange, true);
-            mResourceManager->AddBufferData(subMesh.IndexBuffer.get(), sizeof(uint32_t), subMesh.IndexCount, newSubMesh.SubMeshHash, newSubMesh.IndexRange, false);
+            mResourceManager->AddBufferData(subMesh.VertexBuffer.get(), subMesh.VertexCount, sizeof(renderer::VertexPTN), subMesh.IndexBuffer.get(), subMesh.IndexCount, sizeof(uint32_t), newSubMesh.SubMeshHash, newSubMesh.VertexRange, newSubMesh.IndexRange);
 
             for (EnumInt textureType = 0; textureType < static_cast<EnumInt>(renderer::eTextureType::TextureTypeCount); ++textureType)
             {
@@ -171,8 +170,7 @@ namespace renderer
         ASSERT(mesh.SubMeshes.empty() == false, "skybox의 subMesh가 비어 있습니다. CreateSphere가 실패한 것 같습니다.");
         SubMesh& subMesh = mesh.SubMeshes.front();
         subMesh.Material.PhongFactors.IsLitOn = static_cast<float>(false);
-        mResourceManager->AddBufferData(vertices.data(), sizeof(VertexP), vertices.size(), mesh.MeshHash, subMesh.VertexRange, true);
-        mResourceManager->AddBufferData(indices.data(), sizeof(uint32_t), indices.size(), mesh.MeshHash, subMesh.IndexRange, false);
+        mResourceManager->AddBufferData(vertices.data(), vertices.size(), sizeof(VertexP), indices.data(), indices.size(), sizeof(uint32_t), mesh.MeshHash, subMesh.VertexRange, subMesh.IndexRange);
 
         const int8_t* const filePath = reinterpret_cast<const int8_t*>("Assets/Textures/skybox.dds");
         mResourceManager->AddTexture(filePath, subMesh.Material.TextureHashes[static_cast<EnumInt>(eTextureType::Diffuse)], true);
@@ -227,8 +225,7 @@ namespace renderer
         ASSERT(mesh.SubMeshes.empty() == false, "billboard의 subMesh가 비어 있습니다. CreateSphere가 실패한 것 같습니다.");
         SubMesh& subMesh = mesh.SubMeshes.front();
         subMesh.Material.PhongFactors.IsLitOn = static_cast<float>(false);
-        mResourceManager->AddBufferData(vertices.data(), sizeof(VertexPT), vertices.size(), mesh.MeshHash, subMesh.VertexRange, true);
-        mResourceManager->AddBufferData(indices.data(), sizeof(uint32_t), indices.size(), mesh.MeshHash, subMesh.IndexRange, false);
+        mResourceManager->AddBufferData(vertices.data(), vertices.size(), sizeof(VertexPT), indices.data(), indices.size(), sizeof(uint32_t), mesh.MeshHash, subMesh.VertexRange, subMesh.IndexRange);
 
         const int8_t* const filePath = reinterpret_cast<const int8_t*>("Assets/Textures/lightIcon.png");
         mResourceManager->AddTexture(filePath, subMesh.Material.TextureHashes[static_cast<EnumInt>(eTextureType::Diffuse)], false);
@@ -291,8 +288,7 @@ namespace renderer
         subMesh.Material.PhongFactors.Shininess = 8;
         subMesh.Material.PhongFactors.Specular = XMFLOAT3(0.16f, 0.144f, 0.112f);
 
-        mResourceManager->AddBufferData(vertices.data(), sizeof(VertexPTN), vertices.size(), mesh.MeshHash, subMesh.VertexRange, true);
-        mResourceManager->AddBufferData(indices.data(), sizeof(uint32_t), indices.size(), mesh.MeshHash, subMesh.IndexRange, false);
+        mResourceManager->AddBufferData(vertices.data(), vertices.size(), sizeof(VertexPTN), indices.data(), indices.size(), sizeof(uint32_t), mesh.MeshHash, subMesh.VertexRange, subMesh.IndexRange);
 
         HashID pipelineHash;
         mResourceManager->AddPipeline(pipelineHash, eShader::Color, mesh.VertexFormat, ePrimitiveTopology::Triangles, eRasterType::Basic, eBlendState::Opaque, eDepthStencilState::DepthOnMaskAllCompLessEqual, eRenderPass::Main);

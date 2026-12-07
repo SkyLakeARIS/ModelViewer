@@ -21,7 +21,6 @@ namespace renderer
         , mFrameContext(frameContext)
         , mDefaultTextureHash(0)
         , mVertexBuffer(nullptr)
-        , mIndexBuffer(nullptr)
     {
         ASSERT(frameContext, "frameContext는 nullptr가 아니어야 합니다.");
     }
@@ -65,7 +64,6 @@ namespace renderer
         mPipelines.clear();
 
         delete mVertexBuffer;
-        delete mIndexBuffer;
 
         mVmaAllocator = nullptr;
         mDevice = nullptr;
@@ -233,40 +231,22 @@ namespace renderer
     {
         const uint32_t graphicsQueueIndex = VkHelper::GetGraphicsQueueFamilyIndex();
         mVertexBuffer = new Buffer(mDevice, mVmaAllocator);
-        if (mVertexBuffer->Create(8192 * 2, Buffer::eBufferType::Vertex, (VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT), graphicsQueueIndex) == false)
+        if (mVertexBuffer->Create(8192 * 2, Buffer::eBufferType::Integrate, (VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT), graphicsQueueIndex) == false)
         {
             return false;
         }
-        mIndexBuffer = new Buffer(mDevice, mVmaAllocator);
-        if (mIndexBuffer->Create(8192 * 2, Buffer::eBufferType::Index, (VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT), graphicsQueueIndex) == false)
-        {
-            return false;
-        }
+
         return true;
     }
 
-    void ResourceManager::AddBufferData(const void* const pData, uint32_t elementSize, uint32_t count, HashID hash, BufferRange& outRange, bool bVertexData)
+    void ResourceManager::AddBufferData(const void* const pVtxData, uint32_t vtxCount, uint32_t vtxElementSize, const void* const pIdxData, uint32_t idxCount, uint32_t idxElementSize, HashID hash, BufferRange& outVtxRange, BufferRange& outIdxRange)
     {
-        if(bVertexData)
-        {
-            mVertexBuffer->AddData(pData, count, elementSize, hash, outRange);
-        }
-        else
-        {
-            mIndexBuffer->AddData(pData, count, elementSize, hash, outRange);
-        }
+        mVertexBuffer->AddMeshData(pVtxData, vtxCount, vtxElementSize, pIdxData, idxCount, idxElementSize, hash, outVtxRange, outIdxRange);
     }
 
     void ResourceManager::RemoveBufferData(HashID hash, bool bVertexData)
     {
-        if (bVertexData)
-        {
-            mVertexBuffer->RemoveData(hash);
-        }
-        else
-        {
-            mIndexBuffer->RemoveData(hash);
-        }
+        mVertexBuffer->RemoveData(hash);
     }
 
     void ResourceManager::AddTexture(const int8_t* const filePath, HashID& outHash, bool bIsDDS)
@@ -380,7 +360,6 @@ namespace renderer
     {
         const uint32_t nowInFlightIndex = mFrameContext->GetNowInFlightIndex();
         mVertexBuffer->GetOldBuffers(mPendingBuffers[nowInFlightIndex]);
-        mIndexBuffer->GetOldBuffers(mPendingBuffers[nowInFlightIndex]);
     }
 
     void ResourceManager::RemovePendingResources()
@@ -430,6 +409,6 @@ namespace renderer
 
     Buffer* ResourceManager::GetBuffer(bool bVertexBuffer) const
     {
-        return bVertexBuffer ? mVertexBuffer : mIndexBuffer;
+        return mVertexBuffer;
     }
 }

@@ -160,13 +160,9 @@ namespace scene
                         resourceManager->RemoveTexture(subMesh.Material.TextureHashes[tex]);
                     }
                 }
-                if (subMesh.VertexRange.Count)
+                if (subMesh.VertexRange.Count || subMesh.IndexRange.Count)
                 {
                     resourceManager->RemoveBufferData(subMesh.SubMeshHash, true);
-                }
-                if (subMesh.IndexRange.Count)
-                {
-                    resourceManager->RemoveBufferData(subMesh.SubMeshHash, false);
                 }
             }
         }
@@ -265,13 +261,9 @@ namespace scene
                             resourceManager->RemoveTexture(subMesh.Material.TextureHashes[tex]);
                         }
                     }
-                    if (subMesh.VertexRange.Count)
+                    if (subMesh.VertexRange.Count || subMesh.IndexRange.Count)
                     {
                         resourceManager->RemoveBufferData(subMesh.SubMeshHash, true);
-                    }
-                    if (subMesh.IndexRange.Count)
-                    {
-                        resourceManager->RemoveBufferData(subMesh.SubMeshHash, false);
                     }
                 }
             }
