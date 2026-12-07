@@ -71,7 +71,7 @@ namespace renderer
         std::vector<Shader*> mShaders;
         std::unordered_map<eSamplerType, Sampler*> mSamplers;
         std::unordered_map<HashID, PipelineRef> mPipelines;
-        Buffer* mVertexBuffer;
+        Buffer* mBuffer;
         std::vector<std::vector<std::pair<VkBuffer, VmaAllocation>>> mPendingBuffers;
     };
 }

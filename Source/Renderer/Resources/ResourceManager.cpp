@@ -20,7 +20,7 @@ namespace renderer
         , mVmaAllocator(vmaAllocator)
         , mFrameContext(frameContext)
         , mDefaultTextureHash(0)
-        , mVertexBuffer(nullptr)
+        , mBuffer(nullptr)
     {
         ASSERT(frameContext, "frameContext는 nullptr가 아니어야 합니다.");
     }
@@ -63,7 +63,7 @@ namespace renderer
         }
         mPipelines.clear();
 
-        delete mVertexBuffer;
+        delete mBuffer;
 
         mVmaAllocator = nullptr;
         mDevice = nullptr;
@@ -230,8 +230,8 @@ namespace renderer
     bool ResourceManager::CreateBuffers()
     {
         const uint32_t graphicsQueueIndex = VkHelper::GetGraphicsQueueFamilyIndex();
-        mVertexBuffer = new Buffer(mDevice, mVmaAllocator);
-        if (mVertexBuffer->Create(8192 * 2, Buffer::eBufferType::Integrate, (VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT), graphicsQueueIndex) == false)
+        mBuffer = new Buffer(mDevice, mVmaAllocator);
+        if (mBuffer->Create(8192 * 2, Buffer::eBufferType::Integrate, (VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT), graphicsQueueIndex) == false)
         {
             return false;
         }
@@ -241,12 +241,12 @@ namespace renderer
 
     void ResourceManager::AddBufferData(const void* const pVtxData, uint32_t vtxCount, uint32_t vtxElementSize, const void* const pIdxData, uint32_t idxCount, uint32_t idxElementSize, HashID hash, BufferRange& outVtxRange, BufferRange& outIdxRange)
     {
-        mVertexBuffer->AddMeshData(pVtxData, vtxCount, vtxElementSize, pIdxData, idxCount, idxElementSize, hash, outVtxRange, outIdxRange);
+        mBuffer->AddMeshData(pVtxData, vtxCount, vtxElementSize, pIdxData, idxCount, idxElementSize, hash, outVtxRange, outIdxRange);
     }
 
     void ResourceManager::RemoveBufferData(HashID hash, bool bVertexData)
     {
-        mVertexBuffer->RemoveData(hash);
+        mBuffer->RemoveData(hash);
     }
 
     void ResourceManager::AddTexture(const int8_t* const filePath, HashID& outHash, bool bIsDDS)
@@ -359,7 +359,7 @@ namespace renderer
     void ResourceManager::CollectOldResources()
     {
         const uint32_t nowInFlightIndex = mFrameContext->GetNowInFlightIndex();
-        mVertexBuffer->GetOldBuffers(mPendingBuffers[nowInFlightIndex]);
+        mBuffer->GetOldBuffers(mPendingBuffers[nowInFlightIndex]);
     }
 
     void ResourceManager::RemovePendingResources()
@@ -409,6 +409,6 @@ namespace renderer
 
     Buffer* ResourceManager::GetBuffer(bool bVertexBuffer) const
     {
-        return mVertexBuffer;
+        return mBuffer;
     }
 }
