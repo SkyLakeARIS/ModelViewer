@@ -33,13 +33,13 @@ namespace renderer
         bool Create(uint32_t requestSizeInBytes, eBufferType type, uint32_t memProperties, uint32_t queueFamilyIndex);
         void Release();
         void AddMeshData(const void* const pVtxData, uint32_t vtxCount, uint32_t vtxElementSize, const void* const pIdxData, uint32_t idxCount, uint32_t idxElementSize, HashID hash, BufferRange& outVtxRange, BufferRange& outIdxRange);
-        void AddData(const void* const pData, uint32_t count, uint32_t elementSize, HashID hash, BufferRange& outRange);
         void AddDataOffset(const void* const pData, uint32_t count, uint32_t elementSize, uint32_t offset);
         void RemoveData(HashID hash);
 
         void GetOldBuffers(std::vector<std::pair<VkBuffer, VmaAllocation>>& pendingBuffers);
         VkBuffer GetBuffer() const;
     private:
+        void addData(const void* const pData, uint32_t count, uint32_t elementSize, HashID hash, BufferRange& outRange);
         bool createBuffer(uint32_t allocSize, eBufferType type, uint32_t memProperties, uint32_t queueFamilyIndex, VkBuffer& outBuffer, VmaAllocation& outVmaAllocation) const;
         void resize(uint32_t allocSize);
     private:

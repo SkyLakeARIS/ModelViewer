@@ -71,12 +71,12 @@ namespace renderer
             BufferRange indexRange{};
             if (pVtxData)
             {
-                AddData(pVtxData, vtxCount, vtxElementSize, hash, vertexRange);
+                addData(pVtxData, vtxCount, vtxElementSize, hash, vertexRange);
             }
 
             if (pIdxData)
             {
-                AddData(pIdxData, idxCount, idxElementSize, hash, indexRange);
+                addData(pIdxData, idxCount, idxElementSize, hash, indexRange);
             }
 
             BufferData bufferData{};
@@ -99,72 +99,6 @@ namespace renderer
             outIdxRange = BufferRange{ subResourceIt->second.IndexRange.StartIndex / indexElementSize, subResourceIt->second.IndexRange.Count / indexElementSize };
             ++subResourceIt->second.RefCount;
         }
-    }
-
-    void Buffer::AddData(const void* const pData, uint32_t count, uint32_t elementSize, HashID hash, BufferRange& outRange)
-    {
-        const uint32_t vertexSizeInBytes = count * elementSize;
-        // 재활용
-        uint32_t writeCursor = VkHelper::AlignedSize(mCursor, elementSize);
-        uint32_t minRemainSpace = UINT32_MAX;
-        auto bestFitSpaceIt = mFreeSubResources.end();
-        for (auto rangeIt = mFreeSubResources.begin(); rangeIt != mFreeSubResources.end(); ++rangeIt)
-        {
-            const uint32_t startIndexAligned = VkHelper::AlignedSize(rangeIt->StartIndex, elementSize);
-            const int32_t remainSpace = (static_cast<int32_t>(rangeIt->Count) - static_cast<int32_t>(startIndexAligned - rangeIt->StartIndex)) - static_cast<int32_t>(vertexSizeInBytes);
-            if (remainSpace >= 0)
-            {
-                // MEMO: save best-fit.
-                if (remainSpace < minRemainSpace)
-                {
-                    writeCursor = startIndexAligned;
-                    minRemainSpace = remainSpace;
-                    bestFitSpaceIt = rangeIt;
-                }
-            }
-        }
-
-        // MEMO: 병합 시 연속성 보장을 위해 Alignment하며 생긴 자그만 블록도 처리
-        BufferRange remain{ mCursor, writeCursor - mCursor };
-        // MEMO: bestFitSpaceIt 무효화 회피
-        const bool bIsFoundBestFit = bestFitSpaceIt != mFreeSubResources.end();
-        if (bIsFoundBestFit)
-        {
-            remain.StartIndex = bestFitSpaceIt->StartIndex;
-            remain.Count = writeCursor - bestFitSpaceIt->StartIndex;
-
-            if (minRemainSpace == 0)
-            {
-                // MEMO: 딱맞는 공간이므로 제거
-                *bestFitSpaceIt = mFreeSubResources.back();
-                mFreeSubResources.pop_back();
-            }
-            else
-            {
-                // MEMO: 재활용하고 남은 공간은 또 재활용을 하기 위함.
-                bestFitSpaceIt->StartIndex = writeCursor + vertexSizeInBytes;
-                bestFitSpaceIt->Count = minRemainSpace;
-            }
-        }
-
-        if(remain.Count > 0)
-        {
-            mFreeSubResources.push_back(remain);
-        }
-
-        if(writeCursor + vertexSizeInBytes > mAllocationSize)
-        {
-            const uint32_t allocSize = (mAllocationSize * 2 < writeCursor + vertexSizeInBytes) ? (writeCursor + vertexSizeInBytes) * 2 : mAllocationSize * 2;
-            resize(allocSize);
-        }
-
-        Uploader::UploadBuffer(pData, vertexSizeInBytes, writeCursor, mMemoryProperties, mVmaAllocation, mBuffer);
-        if (!bIsFoundBestFit)
-        {
-            mCursor = writeCursor + vertexSizeInBytes;
-        }
-
-        outRange = BufferRange{ writeCursor, vertexSizeInBytes };
     }
 
     void Buffer::AddDataOffset(const void* const pData, uint32_t count, uint32_t elementSize, uint32_t offset)
@@ -250,6 +184,72 @@ namespace renderer
     VkBuffer Buffer::GetBuffer() const
     {
         return mBuffer;
+    }
+
+    void Buffer::addData(const void* const pData, uint32_t count, uint32_t elementSize, HashID hash, BufferRange& outRange)
+    {
+        const uint32_t vertexSizeInBytes = count * elementSize;
+        // 재활용
+        uint32_t writeCursor = VkHelper::AlignedSize(mCursor, elementSize);
+        uint32_t minRemainSpace = UINT32_MAX;
+        auto bestFitSpaceIt = mFreeSubResources.end();
+        for (auto rangeIt = mFreeSubResources.begin(); rangeIt != mFreeSubResources.end(); ++rangeIt)
+        {
+            const uint32_t startIndexAligned = VkHelper::AlignedSize(rangeIt->StartIndex, elementSize);
+            const int32_t remainSpace = (static_cast<int32_t>(rangeIt->Count) - static_cast<int32_t>(startIndexAligned - rangeIt->StartIndex)) - static_cast<int32_t>(vertexSizeInBytes);
+            if (remainSpace >= 0)
+            {
+                // MEMO: save best-fit.
+                if (remainSpace < minRemainSpace)
+                {
+                    writeCursor = startIndexAligned;
+                    minRemainSpace = remainSpace;
+                    bestFitSpaceIt = rangeIt;
+                }
+            }
+        }
+
+        // MEMO: 병합 시 연속성 보장을 위해 Alignment하며 생긴 자그만 블록도 처리
+        BufferRange remain{ mCursor, writeCursor - mCursor };
+        // MEMO: bestFitSpaceIt 무효화 회피
+        const bool bIsFoundBestFit = bestFitSpaceIt != mFreeSubResources.end();
+        if (bIsFoundBestFit)
+        {
+            remain.StartIndex = bestFitSpaceIt->StartIndex;
+            remain.Count = writeCursor - bestFitSpaceIt->StartIndex;
+
+            if (minRemainSpace == 0)
+            {
+                // MEMO: 딱맞는 공간이므로 제거
+                *bestFitSpaceIt = mFreeSubResources.back();
+                mFreeSubResources.pop_back();
+            }
+            else
+            {
+                // MEMO: 재활용하고 남은 공간은 또 재활용을 하기 위함.
+                bestFitSpaceIt->StartIndex = writeCursor + vertexSizeInBytes;
+                bestFitSpaceIt->Count = minRemainSpace;
+            }
+        }
+
+        if (remain.Count > 0)
+        {
+            mFreeSubResources.push_back(remain);
+        }
+
+        if (writeCursor + vertexSizeInBytes > mAllocationSize)
+        {
+            const uint32_t allocSize = (mAllocationSize * 2 < writeCursor + vertexSizeInBytes) ? (writeCursor + vertexSizeInBytes) * 2 : mAllocationSize * 2;
+            resize(allocSize);
+        }
+
+        Uploader::UploadBuffer(pData, vertexSizeInBytes, writeCursor, mMemoryProperties, mVmaAllocation, mBuffer);
+        if (!bIsFoundBestFit)
+        {
+            mCursor = writeCursor + vertexSizeInBytes;
+        }
+
+        outRange = BufferRange{ writeCursor, vertexSizeInBytes };
     }
 
     bool Buffer::createBuffer(uint32_t allocSize, eBufferType type, uint32_t memProperties, uint32_t queueFamilyIndex, VkBuffer& outBuffer, VmaAllocation& outVmaAllocation) const
