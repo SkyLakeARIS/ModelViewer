@@ -57,7 +57,7 @@ namespace renderer
             {
                 if (subMesh.Textures[textureType].FilePath[0] != 0)
                 {
-                    mResourceManager->AddTexture(subMesh.Textures[textureType].FilePath, newSubMesh.Material.TextureHashes[textureType], false);
+                    mResourceManager->AddTexture(subMesh.Textures[textureType].FilePath, newSubMesh.Material.TextureHashes[textureType]);
                 }
             }
 
@@ -173,7 +173,7 @@ namespace renderer
         mResourceManager->AddBufferData(vertices.data(), vertices.size(), sizeof(VertexP), indices.data(), indices.size(), sizeof(uint32_t), mesh.MeshHash, subMesh.VertexRange, subMesh.IndexRange);
 
         const int8_t* const filePath = reinterpret_cast<const int8_t*>("Assets/Textures/skybox.dds");
-        mResourceManager->AddTexture(filePath, subMesh.Material.TextureHashes[static_cast<EnumInt>(eTextureType::Diffuse)], true);
+        mResourceManager->AddTexture(filePath, subMesh.Material.TextureHashes[static_cast<EnumInt>(eTextureType::Diffuse)]);
 
         HashID pipelineHash;
         mResourceManager->AddPipeline(pipelineHash, eShader::Skybox, mesh.VertexFormat, ePrimitiveTopology::Triangles, eRasterType::Skybox, eBlendState::Opaque, eDepthStencilState::DepthOnMaskAllCompLessEqual, eRenderPass::Main);
@@ -228,7 +228,7 @@ namespace renderer
         mResourceManager->AddBufferData(vertices.data(), vertices.size(), sizeof(VertexPT), indices.data(), indices.size(), sizeof(uint32_t), mesh.MeshHash, subMesh.VertexRange, subMesh.IndexRange);
 
         const int8_t* const filePath = reinterpret_cast<const int8_t*>("Assets/Textures/lightIcon.png");
-        mResourceManager->AddTexture(filePath, subMesh.Material.TextureHashes[static_cast<EnumInt>(eTextureType::Diffuse)], false);
+        mResourceManager->AddTexture(filePath, subMesh.Material.TextureHashes[static_cast<EnumInt>(eTextureType::Diffuse)]);
 
 
         HashID pipelineHash;

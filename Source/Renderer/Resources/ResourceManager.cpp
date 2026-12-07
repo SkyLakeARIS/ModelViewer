@@ -244,12 +244,12 @@ namespace renderer
         mBuffer->AddMeshData(pVtxData, vtxCount, vtxElementSize, pIdxData, idxCount, idxElementSize, hash, outVtxRange, outIdxRange);
     }
 
-    void ResourceManager::RemoveBufferData(HashID hash, bool bVertexData)
+    void ResourceManager::RemoveBufferData(HashID hash)
     {
         mBuffer->RemoveData(hash);
     }
 
-    void ResourceManager::AddTexture(const int8_t* const filePath, HashID& outHash, bool bIsDDS)
+    void ResourceManager::AddTexture(const int8_t* const filePath, HashID& outHash)
     {
         const HashID hash = util::GetDjb2Hash(filePath);
 
@@ -407,7 +407,7 @@ namespace renderer
         return pipeline;
     }
 
-    Buffer* ResourceManager::GetBuffer(bool bVertexBuffer) const
+    Buffer* ResourceManager::GetBuffer() const
     {
         return mBuffer;
     }

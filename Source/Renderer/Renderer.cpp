@@ -444,12 +444,12 @@ namespace renderer
 
 
         const VkDeviceSize offset = 0;
-        const Buffer* vertexBuffer = mResourceManager->GetBuffer(true);
+        const Buffer* vertexBuffer = mResourceManager->GetBuffer();
         const VkBuffer bufferVk = vertexBuffer->GetBuffer();
         vkCmdBindVertexBuffers(cmdBuffer, 0, 1, &bufferVk, &offset);
 
         const VkIndexType indexType = VK_INDEX_TYPE_UINT32;
-        const Buffer* indexBuffer = mResourceManager->GetBuffer(false);
+        const Buffer* indexBuffer = mResourceManager->GetBuffer();
         vkCmdBindIndexBuffer(cmdBuffer, indexBuffer->GetBuffer(), 0, indexType);
 
         const VkDescriptorSet descriptorSet = mFrameContext->GetCommandDescriptorSetInFlight();
