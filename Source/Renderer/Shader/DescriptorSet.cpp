@@ -78,14 +78,9 @@ namespace renderer
             }
             case VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER:
             {
-                // MEMO: 통합 버퍼 전까지는 넘어온 버퍼가 없으면 자기 버퍼를 연결한다.
-                if(writeInfo.Buffer == nullptr)
+                if(writeInfo.Buffer != nullptr)
                 {
-                    //bufferInfos.push_back({mResourceManager->GetBuffer()->GetBuffer(), 0, VK_WHOLE_SIZE});
-                }
-                else
-                {
-                    bufferInfos.push_back({ writeInfo.Buffer->GetBuffer(), writeInfo.Offset, writeInfo.Range});
+                    bufferInfos.push_back({ writeInfo.Buffer->GetBuffer(), writeInfo.Offset, writeInfo.Range });
                     writeDescriptorSet.pBufferInfo = &bufferInfos.back();
                 }
                 break;

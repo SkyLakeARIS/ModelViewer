@@ -10,7 +10,12 @@ namespace scene
         const renderer::eRenderPass renderPass = bShadowPass ? renderer::eRenderPass::Shadow : renderer::eRenderPass::Main;
  
         const auto& descriptorSetIt = mDescriptorSets.find(shaderType);
-        auto descriptorSet = descriptorSetIt->second.begin();
+        std::vector<renderer::DescriptorSet*>::iterator descriptorSet;
+        if(descriptorSetIt != mDescriptorSets.end())
+        {
+            descriptorSet = descriptorSetIt->second.begin();
+        }
+
         for (const auto& subMesh : mMesh.SubMeshes)
         {
             renderer::PushConstantBlock pushConstantBlock{ XMMatrixTranspose(mWorldMatrix), subMesh.Material.PhongFactors };

@@ -45,7 +45,6 @@ namespace renderer
         newMesh.MeshHash = modelHash;
 
         std::vector<DescriptorSet*> descriptorSets;
-        std::vector<DescriptorSet*> shadowDescriptorSets;
         for (auto& subMesh : modelContainer.SubMeshes)
         {
             renderer::SubMesh newSubMesh = {};
@@ -96,33 +95,6 @@ namespace renderer
             descriptorSet->UpdateDescriptorSet(writeInfos);
             descriptorSets.push_back(descriptorSet);
 
-            layoutType = DescriptorLayout::GetLayoutTypeByShaderType(eShader::Shadow);
-            DescriptorSet* shadowDescriptorSet = nullptr;
-            if (mDescriptorAllocator->AllocateSet(layoutType, &shadowDescriptorSet) == false)
-            {
-                ASSERT(false, "Model 로드 중 DescriptorSet 구성 실패. filePath(%s)", filePath);
-                return false;
-            }
-            writeInfos.clear();
-            DescriptorLayout::GetLayoutWriteInfosByShader(layoutType, eShader::Shadow, writeInfos);
-            for(auto& writeInfo : writeInfos)
-            {
-                // MEMO: 통합 버퍼 생성 전까지 자신의 버퍼를 연결한다.
-                if(writeInfo.bTexture && writeInfo.TextureType != eTextureType::TextureTypeCount)
-                {
-                    const Texture* const texture = mResourceManager->TryGetTexture(newSubMesh.Material.TextureHashes[static_cast<EnumInt>(writeInfo.TextureType)]);
-                    ASSERT(texture != nullptr, "Model 로드 중 텍스처가 없습니다. textureType(%u), filePath(%s)", static_cast<EnumInt>(writeInfo.TextureType), filePath);
-                    writeInfo.ImageView = texture->GetImageView();
-                }
-                else if(writeInfo.Descriptor.Type == VK_DESCRIPTOR_TYPE_SAMPLER)
-                {
-                    writeInfo.Sampler = mResourceManager->GetSamplerByType(eSamplerType::Linear);
-                }
-            }
-
-            shadowDescriptorSet->UpdateDescriptorSet(writeInfos);
-            shadowDescriptorSets.push_back(shadowDescriptorSet);
-
             HashID mainPassPipelineHash;
             mResourceManager->AddPipeline(mainPassPipelineHash, renderer::eShader::BasicWithShadow, renderer::eVertexFormat::PTN, renderer::ePrimitiveTopology::Triangles, renderer::eRasterType::Basic, renderer::Opaque, renderer::eDepthStencilState::DepthOnMaskAllCompLessEqual, renderer::eRenderPass::Main);
 
@@ -154,8 +126,6 @@ namespace renderer
 
         (*outModel)->SetMesh(newMesh);
         (*outModel)->SetDescriptorSets(eShader::BasicWithShadow, descriptorSets);
-        (*outModel)->SetDescriptorSets(eShader::Shadow, shadowDescriptorSets);
-
 
         return true;
     }
