@@ -2,6 +2,7 @@
 #include "../Util/Macro.h"
 #include "Shader/DescriptorSet.h"
 #include "VkHelper.h"
+#include "Resources/Buffer.h"
 #include "Resources/Image.h"
 #include "Shader/DescriptorAllocator.h"
 #include "Shader/DescriptorLayout.h"
@@ -14,6 +15,8 @@ namespace renderer
         : mDevice(device)
         , mVmaAllocator(vmaAllocator)
         , mMaxFrameInFlightCount(0)
+        , mBufferRangeOwnerId(UINT32_MAX)
+        , mUniformDataSize(256)
         , mNowInFlightIndex(0)
         , mCommonDescriptorSet(nullptr)
     {
@@ -21,6 +24,23 @@ namespace renderer
 
     FrameContext::~FrameContext()
     {
+        for (const auto& buffers : mUniformBuffers)
+        {
+            buffers->GetOldBuffers(mPendingUniformBuffers[mNowInFlightIndex]);
+        }
+
+        for (const auto& buffers : mPendingUniformBuffers)
+        {
+            for (const auto& buffer : buffers)
+            {
+                vmaDestroyBuffer(mVmaAllocator, buffer.first, buffer.second);
+            }
+            mPendingUniformBuffers[mNowInFlightIndex].clear();
+            std::vector<std::pair<VkBuffer, VmaAllocation>>().swap(mPendingUniformBuffers[mNowInFlightIndex]);
+        }
+        mPendingUniformBuffers[mNowInFlightIndex].clear();
+        std::vector<std::vector<std::pair<VkBuffer, VmaAllocation>>>().swap(mPendingUniformBuffers);
+
         mCommonDescriptorSet = nullptr;
 
         for(auto& shadowImage : mShadowImages)
@@ -40,6 +60,18 @@ namespace renderer
         }
         mInFlights.clear();
         std::vector<FrameData>().swap(mInFlights);
+
+        for (auto& buffer : mUniformBuffers)
+        {
+            buffer->RemoveData(mBufferRangeOwnerId, Buffer::eDataType::Uniform);
+            delete buffer;
+            buffer = nullptr;
+        }
+        mUniformBuffers.clear();
+        std::vector<Buffer*>().swap(mUniformBuffers);
+
+        mUniformDataRanges.clear();
+        std::vector<BufferRange>().swap(mUniformDataRanges);
 
         mVmaAllocator = nullptr;
         mDevice = nullptr;
@@ -105,6 +137,25 @@ namespace renderer
             return false;
         }
 
+        mPendingUniformBuffers.resize(mMaxFrameInFlightCount);
+        mUniformBuffers.reserve(mMaxFrameInFlightCount);
+        for (uint32_t inFlightIndex = 0; inFlightIndex < mMaxFrameInFlightCount; ++inFlightIndex)
+        {
+            Buffer* uniformBuffer = new Buffer(mDevice, mVmaAllocator);
+            if(uniformBuffer->Create(mUniformDataSize, Buffer::eBufferType::Uniform, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, VkHelper::GetGraphicsQueueFamilyIndex()) == false)
+            {
+                ASSERT(false, "uniform buffer 생성 실패.");
+                delete uniformBuffer;
+                uniformBuffer = nullptr;
+                return false;
+            }
+
+            mUniformBuffers.push_back(uniformBuffer);
+        }
+
+        mUniformDataRanges.reserve(mMaxFrameInFlightCount);
+        AllocateUniformData(mBufferRangeOwnerId, mUniformDataRanges);
+
         std::vector<DescriptorWriteInfo> writeInfos;
         DescriptorLayout::GetLayoutWriteInfos(eLayoutType::Common, writeInfos);
         for (uint32_t inFlightIndex = 0; inFlightIndex < mMaxFrameInFlightCount; ++inFlightIndex)
@@ -118,6 +169,12 @@ namespace renderer
                 else if (writeInfo.Descriptor.Type == VK_DESCRIPTOR_TYPE_SAMPLER)
                 {
                     writeInfo.Sampler = shadowMapSampler;
+                }
+                else if (writeInfo.Descriptor.Type == VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER)
+                {
+                    writeInfo.Buffer = mUniformBuffers[inFlightIndex];
+                    writeInfo.Offset = mUniformDataRanges[inFlightIndex].StartIndex;
+                    writeInfo.Range = mUniformDataRanges[inFlightIndex].Count;
                 }
             }
             commonDescriptorSet->UpdateDescriptorSet(writeInfos, inFlightIndex);
@@ -163,9 +220,49 @@ namespace renderer
         mNowInFlightIndex = (mNowInFlightIndex + 1) % mMaxFrameInFlightCount;
     }
 
-    void FrameContext::UpdateUniformData(const void* const pData, uint32_t count, uint32_t elementSize) const
+    void FrameContext::AllocateUniformData(HashID ownerObjectId, std::vector<BufferRange>& outRanges) const
     {
-        return mCommonDescriptorSet->UpdateUniformData(pData, count, elementSize, mNowInFlightIndex);
+        ASSERT(outRanges.empty(), "outRange는 비어있어야 합니다.");
+        ASSERT(ownerObjectId > 0, "ownerObjectId는 1 이상의 유효한 값이어야 합니다. ownerObjectId(%u)", ownerObjectId);
+        for (uint32_t inFlightIndex = 0; inFlightIndex < mMaxFrameInFlightCount; ++inFlightIndex)
+        {
+            BufferRange range{};
+            mUniformBuffers[inFlightIndex]->AddUniformData(nullptr, 1, mUniformDataSize, ownerObjectId, range);
+            outRanges.push_back(range);
+        }
+    }
+
+    void FrameContext::ReleaseUniformData(HashID ownerObjectId) const
+    {
+        for (uint32_t inFlightIndex = 0; inFlightIndex < mMaxFrameInFlightCount; ++inFlightIndex)
+        {
+            mUniformBuffers[inFlightIndex]->RemoveData(ownerObjectId, Buffer::eDataType::Uniform);
+        }
+    }
+
+    void FrameContext::UpdateUniformData(const void* const pData, uint32_t count, uint32_t elementSize, uint32_t offset) const
+    {
+        ASSERT(count*elementSize <= mUniformDataSize, "할당 받은 크기보다 큰 데이터가 감지되었습니다. 현재 uniform 데이터 사이즈(%d)", mUniformDataSize);
+        mUniformBuffers[mNowInFlightIndex]->WriteData(pData, count, elementSize, offset);
+    }
+
+    void FrameContext::UpdateCommonUniform(const void* const pData, uint32_t count, uint32_t elementSize) const
+    {
+        UpdateUniformData(pData, count, elementSize, mUniformDataRanges[mNowInFlightIndex].StartIndex);
+    }
+
+    void FrameContext::CollectOldResources()
+    {
+        mUniformBuffers[mNowInFlightIndex]->GetOldBuffers(mPendingUniformBuffers[mNowInFlightIndex]);
+    }
+
+    void FrameContext::RemovePendingResources()
+    {
+        for (const auto& buffer : mPendingUniformBuffers[mNowInFlightIndex])
+        {
+            vmaDestroyBuffer(mVmaAllocator, buffer.first, buffer.second);
+        }
+        mPendingUniformBuffers[mNowInFlightIndex].clear();
     }
 
     void FrameContext::ReleaseDescriptorSet(DescriptorAllocator* const descriptorAllocator) const

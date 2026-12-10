@@ -1,4 +1,3 @@
-#include "Buffer.h"
 #include "PipelineBuilder.h"
 #include "ResourceManager.h"
 #include "Sampler.h"
@@ -244,9 +243,10 @@ namespace renderer
         mBuffer->AddMeshData(pVtxData, vtxCount, vtxElementSize, pIdxData, idxCount, idxElementSize, hash, outVtxRange, outIdxRange);
     }
 
-    void ResourceManager::RemoveBufferData(HashID hash)
+    void ResourceManager::RemoveBufferData(HashID hash, Buffer::eDataType dataType)
     {
-        mBuffer->RemoveData(hash);
+        ASSERT(dataType == Buffer::eDataType::Mesh, "ResourceManager는 eDataType::Mesh만 관리합니다. Type(%d)", static_cast<EnumInt>(dataType));
+        mBuffer->RemoveData(hash, dataType);
     }
 
     void ResourceManager::AddTexture(const int8_t* const filePath, HashID& outHash)

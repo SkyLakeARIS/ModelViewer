@@ -1,9 +1,11 @@
 #pragma once
 #include "GfxPrerequisites.h"
 #include "../Util/Type.h"
+#include "Resources/VertexType.h"
 
 namespace renderer
 {
+    class Buffer;
     class DescriptorAllocator;
     class Sampler;
     class DescriptorSet;
@@ -31,7 +33,13 @@ namespace renderer
 
         void CountFrame();
 
-        void UpdateUniformData(const void* const pData, uint32_t count, uint32_t elementSize) const;
+        void AllocateUniformData(HashID ownerObjectId, std::vector<BufferRange>& outRanges) const;
+        void ReleaseUniformData(HashID ownerObjectId) const;
+        void UpdateUniformData(const void* const pData, uint32_t count, uint32_t elementSize, uint32_t offset) const;
+        void UpdateCommonUniform(const void* const pData, uint32_t count, uint32_t elementSize) const;
+
+        void CollectOldResources();
+        void RemovePendingResources();
 
         void ReleaseDescriptorSet(DescriptorAllocator* const descriptorAllocator) const;
 
@@ -53,6 +61,11 @@ namespace renderer
         VmaAllocator mVmaAllocator;
         uint32_t mMaxFrameInFlightCount;
         std::vector<FrameData> mInFlights;
+        uint32_t mBufferRangeOwnerId;
+        std::vector<Buffer*> mUniformBuffers;
+        std::vector<BufferRange> mUniformDataRanges;
+        uint32_t mUniformDataSize;
+        std::vector<std::vector<std::pair<VkBuffer, VmaAllocation>>> mPendingUniformBuffers;
         uint32_t mNowInFlightIndex;
         DescriptorSet* mCommonDescriptorSet;
         std::vector<Image*> mShadowImages;

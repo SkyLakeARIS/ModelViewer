@@ -1,5 +1,6 @@
 #pragma once
 #include <unordered_map>
+#include "Buffer.h"
 #include "../GfxPrerequisites.h"
 #include "../../Util/Type.h"
 
@@ -44,7 +45,7 @@ namespace renderer
         bool CreateBuffers();
 
         void AddBufferData(const void* const pVtxData, uint32_t vtxCount, uint32_t vtxElementSize, const void* const pIdxData, uint32_t idxCount, uint32_t idxElementSize, HashID hash, BufferRange& outVtxRange, BufferRange& outIdxRange);
-        void RemoveBufferData(HashID hash);
+        void RemoveBufferData(HashID hash, Buffer::eDataType dataType);
         void AddTexture(const int8_t* const filePath, HashID& outHash);
         void RemoveTexture(HashID hash);
         void AddPipeline(HashID& outPipelineHash, eShader shader, eVertexFormat vertexFormat, ePrimitiveTopology topology, eRasterType rasterType, eBlendState blendState, eDepthStencilState depthStencilState, eRenderPass renderPass);

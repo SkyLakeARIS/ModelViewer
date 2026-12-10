@@ -58,7 +58,6 @@ namespace renderer
 
         void RemovePendingResources();
 
-        void UpdateUniformData(const std::vector<renderer::UniformWriteInfo>& uniformWriteInfos) const;
         void UploadPushConstant(const PushConstantBlock& dataBlock, eShader shaderType) const;
         void BindDescriptorSet(const DescriptorSet* const descriptorSet);
         void BindPipeline(HashID hash) const;
@@ -68,6 +67,7 @@ namespace renderer
         VkDevice GetDevice() const;
         uint32_t GetNowInFlightIndex() const;
         XMINT2 GetSwapchainExtent() const;
+        FrameContext* GetFrameContext() const;
     private:
         bool createInstance(const char* const appName);
         bool createSurface(HWND handleWindow, HINSTANCE handleInstance);

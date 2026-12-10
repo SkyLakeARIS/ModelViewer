@@ -17,31 +17,8 @@ namespace renderer
 
     DescriptorSet::~DescriptorSet()
     {
-        for(const auto& buffer : mBuffers)
-        {
-            delete buffer;
-        }
-        mBuffers.clear();
-        std::vector<Buffer*>().swap(mBuffers);
-
         mVmaAllocator = nullptr;
         mDevice = nullptr;
-    }
-
-    bool DescriptorSet::Create()
-    {
-        const uint32_t inFlightCount = VkHelper::GetMaxFrameInFlightCount();
-        mBuffers.reserve(inFlightCount);
-        for(uint32_t index = 0; index < inFlightCount; ++index)
-        {
-            Buffer* buffer = new Buffer(mDevice, mVmaAllocator);
-            if(buffer->Create(512, Buffer::eBufferType::Uniform, (VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT), VkHelper::GetGraphicsQueueFamilyIndex()) == false)
-            {
-                return false;
-            }
-            mBuffers.push_back(buffer);
-        }
-        return true;
     }
 
     void DescriptorSet::UpdateDescriptorSet(const std::vector<DescriptorWriteInfo>& writeInfos)
@@ -104,13 +81,13 @@ namespace renderer
                 // MEMO: 통합 버퍼 전까지는 넘어온 버퍼가 없으면 자기 버퍼를 연결한다.
                 if(writeInfo.Buffer == nullptr)
                 {
-                    bufferInfos.push_back({mBuffers[inFlightIndex]->GetBuffer(), 0, VK_WHOLE_SIZE});
+                    //bufferInfos.push_back({mResourceManager->GetBuffer()->GetBuffer(), 0, VK_WHOLE_SIZE});
                 }
                 else
                 {
-                    bufferInfos.push_back({writeInfo.Buffer->GetBuffer(), writeInfo.Offset, writeInfo.Range});
+                    bufferInfos.push_back({ writeInfo.Buffer->GetBuffer(), writeInfo.Offset, writeInfo.Range});
+                    writeDescriptorSet.pBufferInfo = &bufferInfos.back();
                 }
-                writeDescriptorSet.pBufferInfo = &bufferInfos.back();
                 break;
             }
             default:
@@ -124,11 +101,6 @@ namespace renderer
         }
 
         vkUpdateDescriptorSets(mDevice, writeDescriptorSets.size(), writeDescriptorSets.data(), 0, nullptr);
-    }
-
-    void DescriptorSet::UpdateUniformData(const void* const pData, uint32_t count, uint32_t elementSize, uint32_t inFlightIndex)
-    {
-        mBuffers[inFlightIndex]->AddDataOffset(pData, count, elementSize, 0);
     }
 
     VkDescriptorSet DescriptorSet::GetDescriptorSet(uint32_t inFlightIndex) const

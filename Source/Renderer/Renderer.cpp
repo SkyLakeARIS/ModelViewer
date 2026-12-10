@@ -433,7 +433,7 @@ namespace renderer
 
     void Renderer::UpdateScene(const PerFrameUniformBlock& uniformBlock)
     {
-        mFrameContext->UpdateUniformData(&uniformBlock, 1, sizeof(PerFrameUniformBlock));
+        mFrameContext->UpdateCommonUniform(&uniformBlock, 1, sizeof(PerFrameUniformBlock));
     }
 
     void Renderer::RenderScene()
@@ -750,15 +750,6 @@ namespace renderer
         mPendingSwapchains[nowInFlightIndex].clear();
     }
 
-    void Renderer::UpdateUniformData(const std::vector<renderer::UniformWriteInfo>& uniformWriteInfos) const
-    {
-        const uint32_t nowInFlightIndex = mFrameContext->GetNowInFlightIndex();
-        for(const auto& writeInfo : uniformWriteInfos)
-        {
-            writeInfo.TargetSet->UpdateUniformData(writeInfo.Data, 1, writeInfo.Range.Count, nowInFlightIndex);
-        }
-    }
-
     void Renderer::UploadPushConstant(const PushConstantBlock& dataBlock, eShader shaderType) const
     {
         VkCommandBuffer cmdBuf = mFrameContext->GetCommandBufferInFlight();
@@ -815,6 +806,11 @@ namespace renderer
     XMINT2 Renderer::GetSwapchainExtent() const
     {
         return XMINT2(mSwapChainExtent.width, mSwapChainExtent.height);
+    }
+
+    FrameContext* Renderer::GetFrameContext() const
+    {
+        return mFrameContext;
     }
 
     bool Renderer::createInstance(const char* const appName)

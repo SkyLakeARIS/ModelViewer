@@ -5,6 +5,7 @@
 #include "Core/Timer.h"
 #include "imgui_impl_vulkan.h"
 #include "imgui_impl_win32.h"
+#include "Renderer/FrameContext.h"
 #include "Renderer/Loader.h"
 #include "Renderer/Renderer.h"
 #include "Renderer/Importer/ModelImporter.h"
@@ -161,6 +162,7 @@ void Application::Run()
 
         mObjectManager->RemovePendingObjects();
         mVkRenderer->GetResourceManager()->RemovePendingResources();
+        mVkRenderer->GetFrameContext()->RemovePendingResources();
         mVkRenderer->BeginRender();
 
         processInput(deltaTime);
@@ -175,6 +177,7 @@ void Application::Run()
         mVkRenderer->Present();
 
         mVkRenderer->GetResourceManager()->CollectOldResources();
+        mVkRenderer->GetFrameContext()->CollectOldResources();
         mVkRenderer->CountFrame();
         ++frameCount;
         if (startTime - lastFPSTime >= 1000.0)

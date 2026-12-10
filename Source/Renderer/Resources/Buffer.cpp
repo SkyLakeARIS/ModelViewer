@@ -36,6 +36,9 @@ namespace renderer
         }
         mSubResources.clear();
 
+        mUniformSubResources.clear();
+
+        ASSERT(mOldBuffers.empty(), "깔끔하게 제거되지 않은 OldBufferData가 존재합니다. bufferType(%u), remain(%u)", static_cast<EnumInt>(mType), mOldBuffers.size());
         vmaDestroyBuffer(mVmaAllocator, mBuffer, mVmaAllocation);
         mVmaAllocation = nullptr;
         mBuffer = nullptr;
@@ -101,6 +104,22 @@ namespace renderer
         }
     }
 
+    void Buffer::AddUniformData(const void* const pData, uint32_t count, uint32_t elementSize, uint32_t objectId, BufferRange& outRange)
+    {
+        ASSERT(objectId > 0, "유효하지 않은 objectId 입니다. objectId(%u)", objectId);
+
+        if(mUniformSubResources.find(objectId) == mUniformSubResources.end())
+        {
+            addData(pData, count, elementSize, objectId, outRange);
+
+            mUniformSubResources.insert(std::make_pair(objectId, outRange));
+        }
+        else
+        {
+            ASSERT(false, "중복 할당이 감지되었습니다. objectId(%u)", objectId);
+        }
+    }
+
     void Buffer::AddDataOffset(const void* const pData, uint32_t count, uint32_t elementSize, uint32_t offset)
     {
         const uint32_t vertexSizeInBytes = count * elementSize;
@@ -110,37 +129,63 @@ namespace renderer
         Uploader::UploadBuffer(pData, vertexSizeInBytes, offset, mMemoryProperties, mVmaAllocation, mBuffer);
     }
 
-    void Buffer::RemoveData(HashID hash)
+    void Buffer::WriteData(const void* const pData, uint32_t count, uint32_t elementSize, uint32_t offset) const
     {
-        const auto& subResourceIt = mSubResources.find(hash);
-        ASSERT(subResourceIt != mSubResources.end(), "존재하지 않는 데이터(BufferData)를 제거하려고 합니다. hash(%u)", hash);
-        --subResourceIt->second.RefCount;
-        if (subResourceIt->second.RefCount > 0)
-        {
-            return;
-        }
+        Uploader::UploadBuffer(pData, count * elementSize, offset, mMemoryProperties, mVmaAllocation, mBuffer);
+    }
 
-        const BufferRange freeVertexData = subResourceIt->second.VertexRange;
-        const BufferRange freeIndexData = subResourceIt->second.IndexRange;
-        mSubResources.erase(subResourceIt);
-
-        // MEMO: vertex 데이터를 먼저 넣으므로 제거할 떄는 반대로 체크
-        if ((freeIndexData.StartIndex + freeIndexData.Count) == mCursor)
+    void Buffer::RemoveData(HashID hash, eDataType dataType)
+    {
+        ASSERT(dataType != eDataType::TypeCount, "올바르지 않은 dataType입니다. Type(%d)", static_cast<EnumInt>(dataType));
+        if (dataType == eDataType::Mesh)
         {
-            mCursor = freeIndexData.StartIndex;
+            const auto& subResourceIt = mSubResources.find(hash);
+            ASSERT(subResourceIt != mSubResources.end(), "존재하지 않는 데이터(BufferData)를 제거하려고 합니다. hash(%u)", hash);
+            --subResourceIt->second.RefCount;
+            if (subResourceIt->second.RefCount > 0)
+            {
+                return;
+            }
+
+            const BufferRange freeVertexData = subResourceIt->second.VertexRange;
+            const BufferRange freeIndexData = subResourceIt->second.IndexRange;
+            mSubResources.erase(subResourceIt);
+
+            // MEMO: vertex 데이터를 먼저 넣으므로 제거할 떄는 반대로 체크
+            if ((freeIndexData.StartIndex + freeIndexData.Count) == mCursor)
+            {
+                mCursor = freeIndexData.StartIndex;
+            }
+            else
+            {
+                mFreeSubResources.push_back(freeIndexData);
+            }
+
+            if ((freeVertexData.StartIndex + freeVertexData.Count) == mCursor)
+            {
+                mCursor = freeVertexData.StartIndex;
+            }
+            else
+            {
+                mFreeSubResources.push_back(freeVertexData);
+            }
         }
         else
         {
-            mFreeSubResources.push_back(freeIndexData);
-        }
+            const auto& uniformSubResourceIt = mUniformSubResources.find(hash);
+            ASSERT(uniformSubResourceIt != mUniformSubResources.end(), "존재하지 않는 데이터(UniformData)를 제거하려고 합니다. OwnerObjectId(%u)", hash);
 
-        if ((freeVertexData.StartIndex + freeVertexData.Count) == mCursor)
-        {
-            mCursor = freeVertexData.StartIndex;
-        }
-        else
-        {
-            mFreeSubResources.push_back(freeVertexData);
+            const BufferRange freeUniformData = uniformSubResourceIt->second;
+            mUniformSubResources.erase(uniformSubResourceIt);
+
+            if ((freeUniformData.StartIndex + freeUniformData.Count) == mCursor)
+            {
+                mCursor = freeUniformData.StartIndex;
+            }
+            else
+            {
+                mFreeSubResources.push_back(freeUniformData);
+            }
         }
 
         if (mFreeSubResources.size() >= 2)
@@ -243,7 +288,11 @@ namespace renderer
             resize(allocSize);
         }
 
-        Uploader::UploadBuffer(pData, vertexSizeInBytes, writeCursor, mMemoryProperties, mVmaAllocation, mBuffer);
+        if(pData)
+        {
+            Uploader::UploadBuffer(pData, vertexSizeInBytes, writeCursor, mMemoryProperties, mVmaAllocation, mBuffer);
+        }
+
         if (!bIsFoundBestFit)
         {
             mCursor = writeCursor + vertexSizeInBytes;

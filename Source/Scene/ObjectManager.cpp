@@ -162,7 +162,7 @@ namespace scene
                 }
                 if (subMesh.VertexRange.Count || subMesh.IndexRange.Count)
                 {
-                    resourceManager->RemoveBufferData(subMesh.SubMeshHash);
+                    resourceManager->RemoveBufferData(subMesh.SubMeshHash, renderer::Buffer::eDataType::Mesh);
                 }
             }
         }
@@ -263,7 +263,7 @@ namespace scene
                     }
                     if (subMesh.VertexRange.Count || subMesh.IndexRange.Count)
                     {
-                        resourceManager->RemoveBufferData(subMesh.SubMeshHash);
+                        resourceManager->RemoveBufferData(subMesh.SubMeshHash, renderer::Buffer::eDataType::Mesh);
                     }
                 }
             }

@@ -29,10 +29,8 @@ namespace renderer
         DescriptorSet(const VkDevice& device, VmaAllocator vmaAllocator, const std::vector<VkDescriptorSet>& descriptorSets, const OwnerPoolInfo& ownerInfo);
         ~DescriptorSet();
 
-        bool Create();
         void UpdateDescriptorSet(const std::vector<DescriptorWriteInfo>& writeInfos);
         void UpdateDescriptorSet(const std::vector<DescriptorWriteInfo>& writeInfos, uint32_t inFlightIndex);
-        void UpdateUniformData(const void* const pData, uint32_t count, uint32_t elementSize, uint32_t inFlightIndex);
         VkDescriptorSet GetDescriptorSet(uint32_t inFlightIndex) const;
         eLayoutType GetLayoutType() const;
         uint16_t GetSetIndex() const;
@@ -40,7 +38,6 @@ namespace renderer
     private:
         VkDevice mDevice;
         VmaAllocator mVmaAllocator;
-        std::vector<Buffer*> mBuffers;
         std::vector<VkDescriptorSet> mDescriptorSets;
         OwnerPoolInfo mOwnerInfo;
     };

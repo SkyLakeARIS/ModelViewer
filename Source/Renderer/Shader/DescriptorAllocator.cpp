@@ -157,13 +157,6 @@ namespace renderer
 
         const OwnerPoolInfo ownerInfo{ nowPoolIndex, static_cast<uint16_t>(poolIt->second[nowPoolIndex].AllocatedSets.size()),layoutType };
         *outDescriptorSet = new DescriptorSet(mDevice, mVmaAllocator, descriptorSets, ownerInfo);
-        if ((*outDescriptorSet)->Create() == false)
-        {
-            delete *outDescriptorSet;
-            *outDescriptorSet = nullptr;
-            ASSERT(false, "DescriptorSet 개체 초기화 실패.  result(%u)", result);
-            return false;
-        }
 
         ++poolIt->second[nowPoolIndex].AllocationCount;
         AllocationInfo allocationInfo{};
