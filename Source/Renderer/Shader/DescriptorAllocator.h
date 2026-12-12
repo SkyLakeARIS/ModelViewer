@@ -34,7 +34,7 @@ namespace renderer
 
         bool AllocatePool(eLayoutType layoutType);
         bool AllocateSet(eLayoutType layoutType, DescriptorSet** outDescriptorSet);
-        void ReleaseSet(const DescriptorSet* const descriptorSet);
+        void ReleaseSet(DescriptorSet* const descriptorSet);
     private:
         static constexpr uint16_t sMaxDescriptorCount = 64;
         static constexpr uint16_t sMaxDescriptorSetCount = 32;

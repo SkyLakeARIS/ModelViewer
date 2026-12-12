@@ -131,7 +131,7 @@ namespace renderer
 
         DescriptorLayout::Release();
 
-        mFrameContext->ReleaseDescriptorSet(mDescriptorAllocator);
+        ReleaseDescriptorSet(mFrameContext->GetCommonDescriptorSet());
         delete mFrameContext;
         mFrameContext = nullptr;
         vkDestroyCommandPool(mDevice, mCommandPoolTransfer, nullptr);
@@ -264,16 +264,18 @@ namespace renderer
             return false;
         }
 
-        DescriptorSet* commonDescriptorSet = nullptr;
-        if (mDescriptorAllocator->AllocateSet(eLayoutType::Common, &commonDescriptorSet) == false)
+        if (mFrameContext->Initialize() == false)
         {
             return false;
         }
 
-        if (mFrameContext->Initialize(commonDescriptorSet, mResourceManager->GetSamplerByType(eSamplerType::Linear)) == false)
+        DescriptorSet* commonDescriptorSet = nullptr;
+        if (CreateDescriptorSet(UINT32_MAX, eLayoutType::Common, &commonDescriptorSet) == false)
         {
             return false;
         }
+
+        mFrameContext->SetupCommonDescriptorSet(commonDescriptorSet, mResourceManager->GetSamplerByType(eSamplerType::Linear));
 
         if (createCommandPool(mGraphicsQueueIndex, VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT, mCommandPoolTransfer) == false)
         {
@@ -748,6 +750,35 @@ namespace renderer
             swapchain = nullptr;
         }
         mPendingSwapchains[nowInFlightIndex].clear();
+    }
+
+    bool Renderer::CreateDescriptorSet(uint32_t objectId, eLayoutType layoutType, DescriptorSet** outDescriptorSet) const
+    {
+        DescriptorSet* descriptorSet = nullptr;
+        if(mDescriptorAllocator->AllocateSet(layoutType, &descriptorSet) == false)
+        {
+            return false;
+        }
+
+        std::vector<BufferRange> uniformRanges;
+        mFrameContext->AllocateUniformData(objectId, uniformRanges);
+
+        descriptorSet->SetOwnerObjectId(objectId);
+        descriptorSet->SetUniformDataRanges(uniformRanges);
+
+        *outDescriptorSet = descriptorSet;
+        descriptorSet = nullptr;
+        return true;
+    }
+
+    void Renderer::ReleaseDescriptorSet(const DescriptorSet* const descriptorSet) const
+    {
+        ASSERT(descriptorSet, "descriptorSet는 nullptr가 아니어야 합니다.");
+        ASSERT(mFrameContext, "mFrameContext는 nullptr가 아니어야 합니다. 먼저 제거되었을 수도 있습니다.");
+        ASSERT(mDescriptorAllocator, "mDescriptorAllocator는 nullptr가 아니어야 합니다. 먼저 제거되었을 수도 있습니다.");
+
+        mFrameContext->ReleaseUniformData(descriptorSet->GetOwnerObjectID());
+        mDescriptorAllocator->ReleaseSet(descriptorSet);
     }
 
     void Renderer::UploadPushConstant(const PushConstantBlock& dataBlock, eShader shaderType) const

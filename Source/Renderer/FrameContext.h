@@ -25,7 +25,8 @@ namespace renderer
         FrameContext(const VkDevice& device, VmaAllocator vmaAllocator);
         ~FrameContext();
 
-        bool Initialize(DescriptorSet* const commonDescriptorSet, Sampler* const shadowMapSampler);
+        bool Initialize();
+        void SetupCommonDescriptorSet(DescriptorSet* const commonDescriptorSet, Sampler* const shadowMapSampler);
 
         VkResult AcquireSwapchainImage(const VkSwapchainKHR& swapchain, uint32_t& outImageIndex) const;
         void WaitForLastFrame() const;
@@ -41,8 +42,8 @@ namespace renderer
         void CollectOldResources();
         void RemovePendingResources();
 
-        void ReleaseDescriptorSet(DescriptorAllocator* const descriptorAllocator) const;
 
+        DescriptorSet* GetCommonDescriptorSet() const;
         uint32_t GetNowInFlightIndex() const;
         VkSemaphore GetImageReadySemaphoreInFlight() const;
         VkFence GetRenderFinishedSemaphoreInFlight() const;
@@ -61,9 +62,7 @@ namespace renderer
         VmaAllocator mVmaAllocator;
         uint32_t mMaxFrameInFlightCount;
         std::vector<FrameData> mInFlights;
-        uint32_t mBufferRangeOwnerId;
         std::vector<Buffer*> mUniformBuffers;
-        std::vector<BufferRange> mUniformDataRanges;
         uint32_t mUniformDataSize;
         std::vector<std::vector<std::pair<VkBuffer, VmaAllocation>>> mPendingUniformBuffers;
         uint32_t mNowInFlightIndex;

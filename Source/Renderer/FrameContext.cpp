@@ -15,7 +15,6 @@ namespace renderer
         : mDevice(device)
         , mVmaAllocator(vmaAllocator)
         , mMaxFrameInFlightCount(0)
-        , mBufferRangeOwnerId(UINT32_MAX)
         , mUniformDataSize(256)
         , mNowInFlightIndex(0)
         , mCommonDescriptorSet(nullptr)
@@ -63,21 +62,17 @@ namespace renderer
 
         for (auto& buffer : mUniformBuffers)
         {
-            buffer->RemoveData(mBufferRangeOwnerId, Buffer::eDataType::Uniform);
             delete buffer;
             buffer = nullptr;
         }
         mUniformBuffers.clear();
         std::vector<Buffer*>().swap(mUniformBuffers);
 
-        mUniformDataRanges.clear();
-        std::vector<BufferRange>().swap(mUniformDataRanges);
-
         mVmaAllocator = nullptr;
         mDevice = nullptr;
     }
 
-    bool FrameContext::Initialize(DescriptorSet* const commonDescriptorSet, Sampler* const shadowMapSampler)
+    bool FrameContext::Initialize()
     {
         mMaxFrameInFlightCount = VkHelper::GetMaxFrameInFlightCount();
 
@@ -153,8 +148,12 @@ namespace renderer
             mUniformBuffers.push_back(uniformBuffer);
         }
 
-        mUniformDataRanges.reserve(mMaxFrameInFlightCount);
-        AllocateUniformData(mBufferRangeOwnerId, mUniformDataRanges);
+        return true;
+    }
+
+    void FrameContext::SetupCommonDescriptorSet(DescriptorSet* const commonDescriptorSet, Sampler* const shadowMapSampler)
+    {
+        mCommonDescriptorSet = commonDescriptorSet;
 
         std::vector<DescriptorWriteInfo> writeInfos;
         DescriptorLayout::GetLayoutWriteInfos(eLayoutType::Common, writeInfos);
@@ -173,15 +172,13 @@ namespace renderer
                 else if (writeInfo.Descriptor.Type == VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER)
                 {
                     writeInfo.Buffer = mUniformBuffers[inFlightIndex];
-                    writeInfo.Offset = mUniformDataRanges[inFlightIndex].StartIndex;
-                    writeInfo.Range = mUniformDataRanges[inFlightIndex].Count;
+                    const BufferRange uniformDataRange = mCommonDescriptorSet->GetUniformRange(inFlightIndex);
+                    writeInfo.Offset = uniformDataRange.StartIndex;
+                    writeInfo.Range = uniformDataRange.Count;
                 }
             }
-            commonDescriptorSet->UpdateDescriptorSet(writeInfos, inFlightIndex);
+            mCommonDescriptorSet->UpdateDescriptorSet(writeInfos, inFlightIndex);
         }
-        mCommonDescriptorSet = commonDescriptorSet;
-
-        return true;
     }
 
     VkResult FrameContext::AcquireSwapchainImage(const VkSwapchainKHR& swapchain, uint32_t& outImageIndex) const
@@ -222,6 +219,7 @@ namespace renderer
 
     void FrameContext::AllocateUniformData(HashID ownerObjectId, std::vector<BufferRange>& outRanges) const
     {
+        ASSERT(mUniformBuffers.empty() == false, "FrameContext가 초기화되지 않은 것 같습니다.");
         ASSERT(outRanges.empty(), "outRange는 비어있어야 합니다.");
         ASSERT(ownerObjectId > 0, "ownerObjectId는 1 이상의 유효한 값이어야 합니다. ownerObjectId(%u)", ownerObjectId);
         for (uint32_t inFlightIndex = 0; inFlightIndex < mMaxFrameInFlightCount; ++inFlightIndex)
@@ -248,7 +246,8 @@ namespace renderer
 
     void FrameContext::UpdateCommonUniform(const void* const pData, uint32_t count, uint32_t elementSize) const
     {
-        UpdateUniformData(pData, count, elementSize, mUniformDataRanges[mNowInFlightIndex].StartIndex);
+        const BufferRange uniformDataRange = mCommonDescriptorSet->GetUniformRange(mNowInFlightIndex);
+        UpdateUniformData(pData, count, elementSize, uniformDataRange.StartIndex);
     }
 
     void FrameContext::CollectOldResources()
@@ -265,9 +264,9 @@ namespace renderer
         mPendingUniformBuffers[mNowInFlightIndex].clear();
     }
 
-    void FrameContext::ReleaseDescriptorSet(DescriptorAllocator* const descriptorAllocator) const
+    DescriptorSet* FrameContext::GetCommonDescriptorSet() const
     {
-        descriptorAllocator->ReleaseSet(mCommonDescriptorSet);
+        return mCommonDescriptorSet;
     }
 
     uint32_t FrameContext::GetNowInFlightIndex() const

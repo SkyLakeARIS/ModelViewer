@@ -31,6 +31,11 @@ namespace renderer
 
         void UpdateDescriptorSet(const std::vector<DescriptorWriteInfo>& writeInfos);
         void UpdateDescriptorSet(const std::vector<DescriptorWriteInfo>& writeInfos, uint32_t inFlightIndex);
+        void SetOwnerObjectId(uint32_t ownerObjectId);
+        void SetUniformDataRanges(const std::vector<BufferRange>& bufferRanges);
+        void ClearUniformDataRanges();
+        BufferRange GetUniformRange(uint32_t inFlightIndex) const;
+        uint32_t GetOwnerObjectID() const;
         VkDescriptorSet GetDescriptorSet(uint32_t inFlightIndex) const;
         eLayoutType GetLayoutType() const;
         uint16_t GetSetIndex() const;
@@ -40,6 +45,8 @@ namespace renderer
         VmaAllocator mVmaAllocator;
         std::vector<VkDescriptorSet> mDescriptorSets;
         OwnerPoolInfo mOwnerInfo;
+        uint32_t mOwnerObjectId;
+        std::vector<BufferRange> mUniformDataRanges;
     };
 }
 

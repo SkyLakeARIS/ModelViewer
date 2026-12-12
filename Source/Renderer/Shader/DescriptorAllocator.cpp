@@ -169,9 +169,11 @@ namespace renderer
         return true;
     }
 
-    void DescriptorAllocator::ReleaseSet(const DescriptorSet* const descriptorSet)
+    void DescriptorAllocator::ReleaseSet(DescriptorSet* const descriptorSet)
     {
         ASSERT(descriptorSet, "descriptorSet는 nullptr가 아니어야 합니다.");
+
+        descriptorSet->ClearUniformDataRanges();
 
         const eLayoutType layoutType = descriptorSet->GetLayoutType();
 

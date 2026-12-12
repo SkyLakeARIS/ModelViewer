@@ -36,6 +36,10 @@ namespace renderer
         }
         mSubResources.clear();
 
+        for (const auto& uniformSubResource : mUniformSubResources)
+        {
+            ASSERT(mUniformSubResources.empty(), "uniform 데이터가 깔끔하게 제거된 것 같지 않습니다. ownerObjectId(%u)", uniformSubResource.first);
+        }
         mUniformSubResources.clear();
 
         ASSERT(mOldBuffers.empty(), "깔끔하게 제거되지 않은 OldBufferData가 존재합니다. bufferType(%u), remain(%u)", static_cast<EnumInt>(mType), mOldBuffers.size());

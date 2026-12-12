@@ -4,6 +4,7 @@
 
 namespace renderer
 {
+    enum class eLayoutType : uint8_t;
     struct UniformWriteInfo;
     class ResourceManager;
     class DescriptorAllocator;
@@ -58,6 +59,8 @@ namespace renderer
 
         void RemovePendingResources();
 
+        bool CreateDescriptorSet(uint32_t objectId, eLayoutType layoutType, DescriptorSet** outDescriptorSet) const;
+        void ReleaseDescriptorSet(const DescriptorSet* const descriptorSet) const;
         void UploadPushConstant(const PushConstantBlock& dataBlock, eShader shaderType) const;
         void BindDescriptorSet(const DescriptorSet* const descriptorSet);
         void BindPipeline(HashID hash) const;
