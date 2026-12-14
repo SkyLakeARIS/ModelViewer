@@ -16,7 +16,7 @@ namespace renderer
     class Loader
     {
     public:
-        Loader(ModelImporter* const importer, Renderer* const renderer, DescriptorAllocator* const descriptorAllocator);
+        Loader(ModelImporter* const importer, Renderer* const renderer);
         ~Loader();
 
         bool Load(const int8_t* const filePath, scene::ObjectBase** outModel) const;
@@ -26,7 +26,6 @@ namespace renderer
         bool LoadFloor(scene::ObjectBase* floor);
     private:
         ModelImporter* mImporter;
-        ResourceManager* mResourceManager;
-        DescriptorAllocator* mDescriptorAllocator;
+        Renderer* mRenderer;
     };
 }

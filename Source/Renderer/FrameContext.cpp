@@ -217,11 +217,11 @@ namespace renderer
         mNowInFlightIndex = (mNowInFlightIndex + 1) % mMaxFrameInFlightCount;
     }
 
-    void FrameContext::AllocateUniformData(HashID ownerObjectId, std::vector<BufferRange>& outRanges) const
+    void FrameContext::AllocateUniformData(HashId64 ownerObjectId, std::vector<BufferRange>& outRanges) const
     {
         ASSERT(mUniformBuffers.empty() == false, "FrameContext가 초기화되지 않은 것 같습니다.");
         ASSERT(outRanges.empty(), "outRange는 비어있어야 합니다.");
-        ASSERT(ownerObjectId > 0, "ownerObjectId는 1 이상의 유효한 값이어야 합니다. ownerObjectId(%u)", ownerObjectId);
+        ASSERT(ownerObjectId > 0, "ownerObjectId는 1 이상의 유효한 값이어야 합니다. ownerObjectId(%llu)", ownerObjectId);
         for (uint32_t inFlightIndex = 0; inFlightIndex < mMaxFrameInFlightCount; ++inFlightIndex)
         {
             BufferRange range{};
@@ -230,12 +230,25 @@ namespace renderer
         }
     }
 
-    void FrameContext::ReleaseUniformData(HashID ownerObjectId) const
+    void FrameContext::AddSetListener(DescriptorSet* const descriptorSet)
+    {
+        for (uint32_t inFlightIndex = 0; inFlightIndex < mMaxFrameInFlightCount; ++inFlightIndex)
+        {
+            mUniformBuffers[inFlightIndex]->AddDescriptorSetListener(descriptorSet->GetOwnerObjectID(), new RefreshBufferListener(descriptorSet, inFlightIndex));
+        }
+    }
+
+    void FrameContext::ReleaseUniformData(HashId64 ownerObjectId) const
     {
         for (uint32_t inFlightIndex = 0; inFlightIndex < mMaxFrameInFlightCount; ++inFlightIndex)
         {
             mUniformBuffers[inFlightIndex]->RemoveData(ownerObjectId, Buffer::eDataType::Uniform);
         }
+    }
+
+    void FrameContext::UpdateSetBindings() const
+    {
+        mCommonDescriptorSet->UpdateSetBindings(mNowInFlightIndex);
     }
 
     void FrameContext::UpdateUniformData(const void* const pData, uint32_t count, uint32_t elementSize, uint32_t offset) const

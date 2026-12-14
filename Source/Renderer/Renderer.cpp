@@ -10,6 +10,7 @@
 #include "Uploader.h"
 #include "VkHelper.h"
 #include "../Util/Macro.h"
+#include "../Util/Util.h"
 #include "Resources/Buffer.h"
 #include "Resources/Image.h"
 #include "Resources/ResourceManager.h"
@@ -270,7 +271,8 @@ namespace renderer
         }
 
         DescriptorSet* commonDescriptorSet = nullptr;
-        if (CreateDescriptorSet(UINT32_MAX, eLayoutType::Common, &commonDescriptorSet) == false)
+        const HashID commonSetHash = util::GetDjb2Hash(reinterpret_cast<const int8_t*>("./AssetData/Generated/CommonDescriptorSet.uniform"));
+        if (CreateDescriptorSet(commonSetHash, UINT32_MAX, eLayoutType::Common, &commonDescriptorSet) == false)
         {
             return false;
         }
@@ -435,6 +437,7 @@ namespace renderer
 
     void Renderer::UpdateScene(const PerFrameUniformBlock& uniformBlock)
     {
+        mFrameContext->UpdateSetBindings();
         mFrameContext->UpdateCommonUniform(&uniformBlock, 1, sizeof(PerFrameUniformBlock));
     }
 
@@ -752,7 +755,7 @@ namespace renderer
         mPendingSwapchains[nowInFlightIndex].clear();
     }
 
-    bool Renderer::CreateDescriptorSet(uint32_t objectId, eLayoutType layoutType, DescriptorSet** outDescriptorSet) const
+    bool Renderer::CreateDescriptorSet(HashID objectHash, uint32_t objectId, eLayoutType layoutType, DescriptorSet** outDescriptorSet) const
     {
         DescriptorSet* descriptorSet = nullptr;
         if(mDescriptorAllocator->AllocateSet(layoutType, &descriptorSet) == false)
@@ -760,10 +763,12 @@ namespace renderer
             return false;
         }
 
+        const HashId64 ownerObjectId = static_cast<HashId64>(objectHash) << 32 | objectId;
+        descriptorSet->SetOwnerObjectId(ownerObjectId);
         std::vector<BufferRange> uniformRanges;
-        mFrameContext->AllocateUniformData(objectId, uniformRanges);
+        mFrameContext->AllocateUniformData(ownerObjectId, uniformRanges);
+        mFrameContext->AddSetListener(descriptorSet);
 
-        descriptorSet->SetOwnerObjectId(objectId);
         descriptorSet->SetUniformDataRanges(uniformRanges);
 
         *outDescriptorSet = descriptorSet;
@@ -771,7 +776,7 @@ namespace renderer
         return true;
     }
 
-    void Renderer::ReleaseDescriptorSet(const DescriptorSet* const descriptorSet) const
+    void Renderer::ReleaseDescriptorSet(DescriptorSet* const descriptorSet) const
     {
         ASSERT(descriptorSet, "descriptorSet는 nullptr가 아니어야 합니다.");
         ASSERT(mFrameContext, "mFrameContext는 nullptr가 아니어야 합니다. 먼저 제거되었을 수도 있습니다.");

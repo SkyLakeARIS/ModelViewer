@@ -7,7 +7,6 @@
 #include "../Renderer/Renderer.h"
 #include "../Renderer/VkHelper.h"
 #include "../Renderer/Resources/ResourceManager.h"
-#include "../Renderer/Shader/DescriptorAllocator.h"
 #include "../Util/Macro.h"
 
 namespace scene
@@ -133,7 +132,6 @@ namespace scene
     void ObjectManager::RemovePendingObjects()
     {
         renderer::ResourceManager* const resourceManager = mRenderer->GetResourceManager();
-        renderer::DescriptorAllocator* const descriptorAllocator = mRenderer->GetDescriptorAllocator();
         const uint32_t nowInFlightIndex = mRenderer->GetNowInFlightIndex();
         for (auto& object : mPendingObjects[nowInFlightIndex])
         {
@@ -142,7 +140,7 @@ namespace scene
             {
                 for (const auto& descriptorSet : descriptorSetIt.second)
                 {
-                    descriptorAllocator->ReleaseSet(descriptorSet);
+                    mRenderer->ReleaseDescriptorSet(descriptorSet);
                 }
             }
 
@@ -233,7 +231,6 @@ namespace scene
         mObjects.clear();
 
         renderer::ResourceManager* const resourceManager = mRenderer->GetResourceManager();
-        renderer::DescriptorAllocator* const descriptorAllocator = mRenderer->GetDescriptorAllocator();
         for(auto& pendingObjects : mPendingObjects)
         {
             for(const auto& object : pendingObjects)
@@ -243,7 +240,7 @@ namespace scene
                 {
                     for(const auto& descriptorSet : descriptorSetIt.second)
                     {
-                        descriptorAllocator->ReleaseSet(descriptorSet);
+                        mRenderer->ReleaseDescriptorSet(descriptorSet);
                     }
                 }
 

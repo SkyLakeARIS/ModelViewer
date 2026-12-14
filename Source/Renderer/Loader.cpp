@@ -15,19 +15,17 @@
 
 namespace renderer
 {
-    Loader::Loader(ModelImporter* const importer, Renderer* const renderer, DescriptorAllocator* const descriptorAllocator)
+    Loader::Loader(ModelImporter* const importer, Renderer* const renderer)
         : mImporter(importer)
-        , mResourceManager(renderer->GetResourceManager())
-        , mDescriptorAllocator(descriptorAllocator)
+        , mRenderer(renderer)
     {
-        ASSERT(mResourceManager, "ResourceManager가 초기화 되지 않은 것 같습니다.");
+        ASSERT(renderer, "renderer가 초기화 되지 않은 것 같습니다.");
     }
 
     Loader::~Loader()
     {
         mImporter = nullptr;
-        mResourceManager = nullptr;
-        mDescriptorAllocator = nullptr;
+        mRenderer = nullptr;
     }
 
     bool Loader::Load(const int8_t* const filePath, scene::ObjectBase** outModel) const
@@ -36,6 +34,7 @@ namespace renderer
         renderer::ImportedModelContainer modelContainer;
         mImporter->LoadFbxModel(filePath, modelHash, modelContainer);
 
+        ResourceManager* const resourceManager = mRenderer->GetResourceManager();
         renderer::Mesh newMesh = {};
         newMesh.SubMeshes.reserve(modelContainer.SubMeshes.size());
         newMesh.VertexFormat = renderer::eVertexFormat::PTN;
@@ -50,13 +49,13 @@ namespace renderer
             renderer::SubMesh newSubMesh = {};
 
             newSubMesh.SubMeshHash = util::GetDjb2Hash(subMesh.MeshName, modelHash);
-            mResourceManager->AddBufferData(subMesh.VertexBuffer.get(), subMesh.VertexCount, sizeof(renderer::VertexPTN), subMesh.IndexBuffer.get(), subMesh.IndexCount, sizeof(uint32_t), newSubMesh.SubMeshHash, newSubMesh.VertexRange, newSubMesh.IndexRange);
+            resourceManager->AddBufferData(subMesh.VertexBuffer.get(), subMesh.VertexCount, sizeof(renderer::VertexPTN), subMesh.IndexBuffer.get(), subMesh.IndexCount, sizeof(uint32_t), newSubMesh.SubMeshHash, newSubMesh.VertexRange, newSubMesh.IndexRange);
 
             for (EnumInt textureType = 0; textureType < static_cast<EnumInt>(renderer::eTextureType::TextureTypeCount); ++textureType)
             {
                 if (subMesh.Textures[textureType].FilePath[0] != 0)
                 {
-                    mResourceManager->AddTexture(subMesh.Textures[textureType].FilePath, newSubMesh.Material.TextureHashes[textureType]);
+                    resourceManager->AddTexture(subMesh.Textures[textureType].FilePath, newSubMesh.Material.TextureHashes[textureType]);
                 }
             }
 
@@ -71,7 +70,7 @@ namespace renderer
             // MEMO: configure DescriptorSet
             eLayoutType layoutType = DescriptorLayout::GetLayoutTypeByShaderType(eShader::BasicWithShadow);
             DescriptorSet* descriptorSet = nullptr;
-            if (mDescriptorAllocator->AllocateSet(layoutType, &descriptorSet) == false)
+            if (mRenderer->CreateDescriptorSet(newSubMesh.SubMeshHash, (*outModel)->GetID(), layoutType, &descriptorSet) == false)
             {
                 ASSERT(false, "Model 로드 중 DescriptorSet 구성 실패. filePath(%s)", filePath);
                 return false;
@@ -83,27 +82,27 @@ namespace renderer
                 // MEMO: 통합 버퍼 생성 전까지 자신의 버퍼를 연결한다.
                 if(writeInfo.bTexture && writeInfo.TextureType != eTextureType::TextureTypeCount)
                 {
-                    const Texture* const texture = mResourceManager->TryGetTexture(newSubMesh.Material.TextureHashes[static_cast<EnumInt>(writeInfo.TextureType)]);
+                    const Texture* const texture = resourceManager->TryGetTexture(newSubMesh.Material.TextureHashes[static_cast<EnumInt>(writeInfo.TextureType)]);
                     ASSERT(texture != nullptr, "Model 로드 중 텍스처가 없습니다. textureType(%u), filePath(%s)", static_cast<EnumInt>(writeInfo.TextureType), filePath);
                     writeInfo.ImageView = texture->GetImageView();
                 }
                 else if(writeInfo.Descriptor.Type == VK_DESCRIPTOR_TYPE_SAMPLER)
                 {
-                    writeInfo.Sampler = mResourceManager->GetSamplerByType(eSamplerType::Linear);
+                    writeInfo.Sampler = resourceManager->GetSamplerByType(eSamplerType::Linear);
                 }
             }
             descriptorSet->UpdateDescriptorSet(writeInfos);
             descriptorSets.push_back(descriptorSet);
 
             HashID mainPassPipelineHash;
-            mResourceManager->AddPipeline(mainPassPipelineHash, renderer::eShader::BasicWithShadow, renderer::eVertexFormat::PTN, renderer::ePrimitiveTopology::Triangles, renderer::eRasterType::Basic, renderer::Opaque, renderer::eDepthStencilState::DepthOnMaskAllCompLessEqual, renderer::eRenderPass::Main);
+            resourceManager->AddPipeline(mainPassPipelineHash, renderer::eShader::BasicWithShadow, renderer::eVertexFormat::PTN, renderer::ePrimitiveTopology::Triangles, renderer::eRasterType::Basic, renderer::Opaque, renderer::eDepthStencilState::DepthOnMaskAllCompLessEqual, renderer::eRenderPass::Main);
 
             ASSERT(mainPassPipelineHash, "Model 로드 중 파이프라인 구성 실패(main). pipelineHash(%u), filePath(%s)", mainPassPipelineHash, filePath);
 
             newSubMesh.Pipelines.insert({ renderer::eRenderPass::Main, mainPassPipelineHash });
 
             HashID shadowPassPipelineHash;
-            mResourceManager->AddPipeline(shadowPassPipelineHash, renderer::eShader::Shadow, renderer::eVertexFormat::PTN, renderer::ePrimitiveTopology::Triangles, renderer::eRasterType::Basic, renderer::Opaque, renderer::eDepthStencilState::DepthOnMaskAllCompLessEqual, renderer::eRenderPass::Shadow);
+            resourceManager->AddPipeline(shadowPassPipelineHash, renderer::eShader::Shadow, renderer::eVertexFormat::PTN, renderer::ePrimitiveTopology::Triangles, renderer::eRasterType::Basic, renderer::Opaque, renderer::eDepthStencilState::DepthOnMaskAllCompLessEqual, renderer::eRenderPass::Shadow);
 
             ASSERT(shadowPassPipelineHash, "Model 로드 중 파이프라인 구성 실패(shadow). pipelineHash(%u), filePath(%s)", shadowPassPipelineHash, filePath);
 
@@ -137,16 +136,17 @@ namespace renderer
         Mesh mesh;
         renderer::MeshGenerator::CreateSphere(10, 10, mesh, vertices, indices);
 
+        ResourceManager* const resourceManager = mRenderer->GetResourceManager();
         ASSERT(mesh.SubMeshes.empty() == false, "skybox의 subMesh가 비어 있습니다. CreateSphere가 실패한 것 같습니다.");
         SubMesh& subMesh = mesh.SubMeshes.front();
         subMesh.Material.PhongFactors.IsLitOn = static_cast<float>(false);
-        mResourceManager->AddBufferData(vertices.data(), vertices.size(), sizeof(VertexP), indices.data(), indices.size(), sizeof(uint32_t), mesh.MeshHash, subMesh.VertexRange, subMesh.IndexRange);
+        resourceManager->AddBufferData(vertices.data(), vertices.size(), sizeof(VertexP), indices.data(), indices.size(), sizeof(uint32_t), mesh.MeshHash, subMesh.VertexRange, subMesh.IndexRange);
 
         const int8_t* const filePath = reinterpret_cast<const int8_t*>("Assets/Textures/skybox.dds");
-        mResourceManager->AddTexture(filePath, subMesh.Material.TextureHashes[static_cast<EnumInt>(eTextureType::Diffuse)]);
+        resourceManager->AddTexture(filePath, subMesh.Material.TextureHashes[static_cast<EnumInt>(eTextureType::Diffuse)]);
 
         HashID pipelineHash;
-        mResourceManager->AddPipeline(pipelineHash, eShader::Skybox, mesh.VertexFormat, ePrimitiveTopology::Triangles, eRasterType::Skybox, eBlendState::Opaque, eDepthStencilState::DepthOnMaskAllCompLessEqual, eRenderPass::Main);
+        resourceManager->AddPipeline(pipelineHash, eShader::Skybox, mesh.VertexFormat, ePrimitiveTopology::Triangles, eRasterType::Skybox, eBlendState::Opaque, eDepthStencilState::DepthOnMaskAllCompLessEqual, eRenderPass::Main);
 
         ASSERT(pipelineHash, "Skybox 로드 중 pipeline 구성 실패. pipelineHash(%u), filePath(%s)", pipelineHash, filePath);
 
@@ -156,7 +156,7 @@ namespace renderer
         const eLayoutType layoutType = DescriptorLayout::GetLayoutTypeByShaderType(eShader::Skybox);
         std::vector<DescriptorSet*> descriptorSets;
         DescriptorSet* descriptorSet = nullptr;
-        if (mDescriptorAllocator->AllocateSet(layoutType, &descriptorSet) == false)
+        if (mRenderer->CreateDescriptorSet(subMesh.SubMeshHash, sky->GetID(), layoutType, &descriptorSet) == false)
         {
             ASSERT(false, "Skybox 로드 중 DescriptorSet 구성 실패. filePath(%s)", filePath);
             return false;
@@ -168,13 +168,13 @@ namespace renderer
             // MEMO: 통합 버퍼 생성 전까지 자신의 버퍼를 연결한다.
             if (writeInfo.bTexture && writeInfo.TextureType != eTextureType::TextureTypeCount)
             {
-                const Texture* const texture = mResourceManager->TryGetTexture(subMesh.Material.TextureHashes[static_cast<EnumInt>(writeInfo.TextureType)]);
+                const Texture* const texture = resourceManager->TryGetTexture(subMesh.Material.TextureHashes[static_cast<EnumInt>(writeInfo.TextureType)]);
                 ASSERT(texture != nullptr, "Skybox 로드 중 텍스처가 없습니다. textureType(%u), filePath(%s)", static_cast<EnumInt>(writeInfo.TextureType), filePath);
                 writeInfo.ImageView = texture->GetImageView();
             }
             else if (writeInfo.Descriptor.Type == VK_DESCRIPTOR_TYPE_SAMPLER)
             {
-                writeInfo.Sampler = mResourceManager->GetSamplerByType(eSamplerType::Linear);
+                writeInfo.Sampler = resourceManager->GetSamplerByType(eSamplerType::Linear);
             }
         }
 
@@ -192,17 +192,18 @@ namespace renderer
         Mesh mesh;
         renderer::MeshGenerator::CreatePlane(mesh, vertices, indices);
 
+        ResourceManager* const resourceManager = mRenderer->GetResourceManager();
         ASSERT(mesh.SubMeshes.empty() == false, "billboard의 subMesh가 비어 있습니다. CreateSphere가 실패한 것 같습니다.");
         SubMesh& subMesh = mesh.SubMeshes.front();
         subMesh.Material.PhongFactors.IsLitOn = static_cast<float>(false);
-        mResourceManager->AddBufferData(vertices.data(), vertices.size(), sizeof(VertexPT), indices.data(), indices.size(), sizeof(uint32_t), mesh.MeshHash, subMesh.VertexRange, subMesh.IndexRange);
+        resourceManager->AddBufferData(vertices.data(), vertices.size(), sizeof(VertexPT), indices.data(), indices.size(), sizeof(uint32_t), mesh.MeshHash, subMesh.VertexRange, subMesh.IndexRange);
 
         const int8_t* const filePath = reinterpret_cast<const int8_t*>("Assets/Textures/lightIcon.png");
-        mResourceManager->AddTexture(filePath, subMesh.Material.TextureHashes[static_cast<EnumInt>(eTextureType::Diffuse)]);
+        resourceManager->AddTexture(filePath, subMesh.Material.TextureHashes[static_cast<EnumInt>(eTextureType::Diffuse)]);
 
 
         HashID pipelineHash;
-        mResourceManager->AddPipeline(pipelineHash, eShader::Texture, mesh.VertexFormat, ePrimitiveTopology::TriangleStrip, eRasterType::Basic, eBlendState::AlphaBlend, eDepthStencilState::DepthOnMaskAllCompLessEqual, eRenderPass::Main);
+        resourceManager->AddPipeline(pipelineHash, eShader::Texture, mesh.VertexFormat, ePrimitiveTopology::TriangleStrip, eRasterType::Basic, eBlendState::AlphaBlend, eDepthStencilState::DepthOnMaskAllCompLessEqual, eRenderPass::Main);
 
         ASSERT(pipelineHash, "billboard 로드 중 pipeline 구성 실패. pipelineHash(%u), filePath(%s)", pipelineHash, filePath);
 
@@ -213,7 +214,7 @@ namespace renderer
         const eLayoutType layoutType = DescriptorLayout::GetLayoutTypeByShaderType(eShader::Texture);
         std::vector<DescriptorSet*> descriptorSets;
         DescriptorSet* descriptorSet = nullptr;
-        if (mDescriptorAllocator->AllocateSet(layoutType, &descriptorSet) == false)
+        if (mRenderer->CreateDescriptorSet(subMesh.SubMeshHash, billboard->GetID(), layoutType, &descriptorSet) == false)
         {
             ASSERT(false, "billboard 로드 중 DescriptorSet 구성 실패. filePath(%s)", filePath);
             return false;
@@ -225,13 +226,13 @@ namespace renderer
             // MEMO: 통합 버퍼 생성 전까지 자신의 버퍼를 연결한다.
             if (writeInfo.bTexture && writeInfo.TextureType != eTextureType::TextureTypeCount)
             {
-                const Texture* const texture = mResourceManager->TryGetTexture(subMesh.Material.TextureHashes[static_cast<EnumInt>(writeInfo.TextureType)]);
+                const Texture* const texture = resourceManager->TryGetTexture(subMesh.Material.TextureHashes[static_cast<EnumInt>(writeInfo.TextureType)]);
                 ASSERT(texture != nullptr, "billboard 로드 중 텍스처가 없습니다. textureType(%u), filePath(%s)", static_cast<EnumInt>(writeInfo.TextureType), filePath);
                 writeInfo.ImageView = texture->GetImageView();
             }
             else if (writeInfo.Descriptor.Type == VK_DESCRIPTOR_TYPE_SAMPLER)
             {
-                writeInfo.Sampler = mResourceManager->GetSamplerByType(eSamplerType::Linear);
+                writeInfo.Sampler = resourceManager->GetSamplerByType(eSamplerType::Linear);
             }
         }
 
@@ -249,6 +250,7 @@ namespace renderer
         Mesh mesh;
         renderer::MeshGenerator::CreateGrid(XMFLOAT2(0.0f, 0.0f), 10, 10, 2, mesh, vertices, indices);
 
+        ResourceManager* const resourceManager = mRenderer->GetResourceManager();
         ASSERT(mesh.SubMeshes.empty() == false, "floor의 subMesh가 비어 있습니다. CreateSphere가 실패한 것 같습니다.");
         SubMesh& subMesh = mesh.SubMeshes.front();
         subMesh.Material.PhongFactors.Diffuse = XMFLOAT3(0.80f, 0.72f, 0.56f);
@@ -258,10 +260,10 @@ namespace renderer
         subMesh.Material.PhongFactors.Shininess = 8;
         subMesh.Material.PhongFactors.Specular = XMFLOAT3(0.16f, 0.144f, 0.112f);
 
-        mResourceManager->AddBufferData(vertices.data(), vertices.size(), sizeof(VertexPTN), indices.data(), indices.size(), sizeof(uint32_t), mesh.MeshHash, subMesh.VertexRange, subMesh.IndexRange);
+        resourceManager->AddBufferData(vertices.data(), vertices.size(), sizeof(VertexPTN), indices.data(), indices.size(), sizeof(uint32_t), mesh.MeshHash, subMesh.VertexRange, subMesh.IndexRange);
 
         HashID pipelineHash;
-        mResourceManager->AddPipeline(pipelineHash, eShader::Color, mesh.VertexFormat, ePrimitiveTopology::Triangles, eRasterType::Basic, eBlendState::Opaque, eDepthStencilState::DepthOnMaskAllCompLessEqual, eRenderPass::Main);
+        resourceManager->AddPipeline(pipelineHash, eShader::Color, mesh.VertexFormat, ePrimitiveTopology::Triangles, eRasterType::Basic, eBlendState::Opaque, eDepthStencilState::DepthOnMaskAllCompLessEqual, eRenderPass::Main);
 
         ASSERT(pipelineHash, "floor 로드 중 pipeline 구성 실패. pipelineHash(%u)", pipelineHash);
 
@@ -271,9 +273,9 @@ namespace renderer
         const eLayoutType layoutType = DescriptorLayout::GetLayoutTypeByShaderType(eShader::Color);
         std::vector<DescriptorSet*> descriptorSets;
         DescriptorSet* descriptorSet = nullptr;
-        if (mDescriptorAllocator->AllocateSet(layoutType, &descriptorSet) == false)
+        if (mRenderer->CreateDescriptorSet(subMesh.SubMeshHash, floor->GetID(), layoutType, &descriptorSet) == false)
         {
-            ASSERT(false, "billboard 로드 중 DescriptorSet 구성 실패.", );
+            ASSERT(false, "floor 로드 중 DescriptorSet 구성 실패.", );
             return false;
         }
         std::vector<DescriptorWriteInfo> writeInfos;
@@ -283,13 +285,13 @@ namespace renderer
             // MEMO: 통합 버퍼 생성 전까지 자신의 버퍼를 연결한다.
             if (writeInfo.bTexture && writeInfo.TextureType != eTextureType::TextureTypeCount)
             {
-                const Texture* const texture = mResourceManager->TryGetTexture(subMesh.Material.TextureHashes[static_cast<EnumInt>(writeInfo.TextureType)]);
+                const Texture* const texture = resourceManager->TryGetTexture(subMesh.Material.TextureHashes[static_cast<EnumInt>(writeInfo.TextureType)]);
                 ASSERT(texture != nullptr, "floor 로드 중 텍스처가 없습니다. textureType(%u)", static_cast<EnumInt>(writeInfo.TextureType));
                 writeInfo.ImageView = texture->GetImageView();
             }
             else if (writeInfo.Descriptor.Type == VK_DESCRIPTOR_TYPE_SAMPLER)
             {
-                writeInfo.Sampler = mResourceManager->GetSamplerByType(eSamplerType::Linear);
+                writeInfo.Sampler = resourceManager->GetSamplerByType(eSamplerType::Linear);
             }
         }
 

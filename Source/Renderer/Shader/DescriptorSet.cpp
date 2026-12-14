@@ -13,7 +13,16 @@ namespace renderer
         , mDescriptorSets(descriptorSets)
         , mOwnerInfo(ownerInfo)
         , mOwnerObjectId(0)
+        , mBufferWriteInfo()
+        , mbNeedUpdateBindings(nullptr)
     {
+        const uint32_t maxFrameInFlightCount = VkHelper::GetMaxFrameInFlightCount();
+        mbNeedUpdateBindings = new bool[maxFrameInFlightCount];
+        for (uint32_t inFlightIndex = 0; inFlightIndex < maxFrameInFlightCount; ++inFlightIndex)
+        {
+            mbNeedUpdateBindings[inFlightIndex] = false;
+        }
+        mOwnerBuffers.resize(maxFrameInFlightCount, nullptr);
     }
 
     DescriptorSet::~DescriptorSet()
@@ -21,6 +30,11 @@ namespace renderer
         mUniformDataRanges.clear();
         std::vector<BufferRange>().swap(mUniformDataRanges);
 
+        delete[] mbNeedUpdateBindings;
+        mbNeedUpdateBindings = nullptr;
+        mBufferWriteInfo = {};
+        mOwnerBuffers.clear();
+        std::vector<Buffer*>().swap(mOwnerBuffers);
         mVmaAllocator = nullptr;
         mDevice = nullptr;
     }
@@ -86,6 +100,8 @@ namespace renderer
                 {
                     bufferInfos.push_back({ writeInfo.Buffer->GetBuffer(), writeInfo.Offset, writeInfo.Range });
                     writeDescriptorSet.pBufferInfo = &bufferInfos.back();
+                    mBufferWriteInfo = writeInfo;
+                    mOwnerBuffers[inFlightIndex] = writeInfo.Buffer;
                 }
                 break;
             }
@@ -102,17 +118,50 @@ namespace renderer
         vkUpdateDescriptorSets(mDevice, writeDescriptorSets.size(), writeDescriptorSets.data(), 0, nullptr);
     }
 
-    void DescriptorSet::SetOwnerObjectId(uint32_t ownerObjectId)
+    void DescriptorSet::MarkUpdateBinding(Buffer* const buffer, uint32_t inFlightIndex)
     {
-        ASSERT(ownerObjectId > 0, "objectId는 1 이상이어야 합니다. (%u)", ownerObjectId);
+        ASSERT(inFlightIndex < mOwnerBuffers.size(), "inFlightIndex가 범위를 벗어났습니다. inFlightIndex(%u), ownerBufferCount(%u)", inFlightIndex, static_cast<uint32_t>(mOwnerBuffers.size()));
+        mOwnerBuffers[inFlightIndex] = buffer;
+        mbNeedUpdateBindings[inFlightIndex] = true;
+    }
+
+    void DescriptorSet::UpdateSetBindings(uint32_t inFlightIndex) const
+    {
+        if(!mbNeedUpdateBindings[inFlightIndex])
+        {
+            return;
+        }
+
+        const VkDescriptorBufferInfo descriptorBufferInfo{ mOwnerBuffers[inFlightIndex]->GetBuffer(), mUniformDataRanges[inFlightIndex].StartIndex, mUniformDataRanges[inFlightIndex].Count};
+
+        VkWriteDescriptorSet writeDescriptorSet{};
+        writeDescriptorSet.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+        writeDescriptorSet.dstSet = mDescriptorSets[inFlightIndex];
+        writeDescriptorSet.dstBinding = mBufferWriteInfo.Descriptor.Binding;
+        writeDescriptorSet.dstArrayElement = 0;
+        writeDescriptorSet.descriptorCount = mBufferWriteInfo.Descriptor.Count;
+        writeDescriptorSet.descriptorType = mBufferWriteInfo.Descriptor.Type;
+        writeDescriptorSet.pBufferInfo = &descriptorBufferInfo;
+
+        std::vector<VkWriteDescriptorSet> writeDescriptorSets;
+        writeDescriptorSets.push_back(writeDescriptorSet);
+
+        vkUpdateDescriptorSets(mDevice, writeDescriptorSets.size(), writeDescriptorSets.data(), 0, nullptr);
+
+        mbNeedUpdateBindings[inFlightIndex] = false;
+    }
+
+    void DescriptorSet::SetOwnerObjectId(HashId64 ownerObjectId)
+    {
+        ASSERT(ownerObjectId > 0, "objectId는 1 이상이어야 합니다. (%llu)", ownerObjectId);
         mOwnerObjectId = ownerObjectId;
     }
 
     void DescriptorSet::SetUniformDataRanges(const std::vector<BufferRange>& bufferRanges)
     {
-        ASSERT(mOwnerObjectId > 0, "objectId가 먼저 세팅되는게 좋습니다. (%u)", mOwnerObjectId);
+        ASSERT(mOwnerObjectId > 0, "objectId가 먼저 세팅되는게 좋습니다. (%llu)", mOwnerObjectId);
         ASSERT(bufferRanges.empty() == false, "비어있는 uniform buffer range 정보를 전달했습니다.");
-        ASSERT(mUniformDataRanges.empty(), "uniformBufferRanges가 중복으로 세팅되고 있습니다. BufferRangeSize(%d), ownerObjectId(%u)", mUniformDataRanges.size(), mOwnerObjectId);
+        ASSERT(mUniformDataRanges.empty(), "uniformBufferRanges가 중복으로 세팅되고 있습니다. BufferRangeSize(%d), ownerObjectId(%llu)", mUniformDataRanges.size(), mOwnerObjectId);
         mUniformDataRanges.insert(mUniformDataRanges.end(), bufferRanges.begin(), bufferRanges.end());
     }
 
@@ -123,11 +172,11 @@ namespace renderer
 
     BufferRange DescriptorSet::GetUniformRange(uint32_t inFlightIndex) const
     {
-        ASSERT(mUniformDataRanges[inFlightIndex].Count != 0, "uniformDataRange 값이 세팅되지 않은 것 같습니다. ownerObjectId(%u), startIndex(%u), count(%u)", mOwnerObjectId, mUniformDataRanges[inFlightIndex].StartIndex, mUniformDataRanges[inFlightIndex].Count);
+        ASSERT(mUniformDataRanges[inFlightIndex].Count != 0, "uniformDataRange 값이 세팅되지 않은 것 같습니다. ownerObjectId(%llu), startIndex(%u), count(%u)", mOwnerObjectId, mUniformDataRanges[inFlightIndex].StartIndex, mUniformDataRanges[inFlightIndex].Count);
         return mUniformDataRanges[inFlightIndex];
     }
 
-    uint32_t DescriptorSet::GetOwnerObjectID() const
+    HashId64 DescriptorSet::GetOwnerObjectID() const
     {
         return mOwnerObjectId;
     }

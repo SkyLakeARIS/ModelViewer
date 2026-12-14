@@ -5,6 +5,22 @@
 
 namespace renderer
 {
+    class Buffer;
+    class DescriptorSet;
+
+    class RefreshBufferListener
+    {
+    public:
+        RefreshBufferListener(DescriptorSet* const descriptorSet, uint32_t inFlightIndex);
+        ~RefreshBufferListener();
+
+        void OnUpdateBufferBinding(Buffer* const buffer) const;
+
+    private:
+        DescriptorSet* mDescriptorSet;
+        uint32_t mInFlightIndex;
+    };
+
     class Buffer
     {
     public:
@@ -39,11 +55,11 @@ namespace renderer
         bool Create(uint32_t requestSizeInBytes, eBufferType type, uint32_t memProperties, uint32_t queueFamilyIndex);
         void Release();
         void AddMeshData(const void* const pVtxData, uint32_t vtxCount, uint32_t vtxElementSize, const void* const pIdxData, uint32_t idxCount, uint32_t idxElementSize, HashID hash, BufferRange& outVtxRange, BufferRange& outIdxRange);
-        void AddUniformData(const void* const pData, uint32_t count, uint32_t elementSize, uint32_t objectId, BufferRange& outRange);
+        void AddUniformData(const void* const pData, uint32_t count, uint32_t elementSize, HashId64 objectId, BufferRange& outRange);
+        void AddDescriptorSetListener(HashId64 objectId, RefreshBufferListener* const listener);
         void AddDataOffset(const void* const pData, uint32_t count, uint32_t elementSize, uint32_t offset);
         void WriteData(const void* const pData, uint32_t count, uint32_t elementSize, uint32_t offset) const;
-        void RemoveData(HashID hash, eDataType dataType);
-
+        void RemoveData(HashId64 hash, eDataType dataType);
         void GetOldBuffers(std::vector<std::pair<VkBuffer, VmaAllocation>>& pendingBuffers);
         VkBuffer GetBuffer() const;
     private:
@@ -58,7 +74,8 @@ namespace renderer
         uint32_t mAllocationSize;
         uint32_t mCursor;
         std::unordered_map<HashID, BufferData> mSubResources;
-        std::unordered_map<uint32_t, BufferRange> mUniformSubResources;
+        std::unordered_map<HashId64, BufferRange> mUniformSubResources;
+        std::unordered_map<HashId64, RefreshBufferListener*> mDescriptorSetListeners;
         std::vector<BufferRange> mFreeSubResources;
         eBufferType mType;
         uint32_t mQueueFamilyIndex;

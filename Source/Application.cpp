@@ -258,7 +258,7 @@ bool Application::initializeManagers()
     {
         return false;
     }
-    mLoader = new renderer::Loader(mImporter, mVkRenderer, mVkRenderer->GetDescriptorAllocator());
+    mLoader = new renderer::Loader(mImporter, mVkRenderer);
     mObjectManager = new scene::ObjectManager(mVkRenderer);
     return true;
 }

@@ -34,8 +34,10 @@ namespace renderer
 
         void CountFrame();
 
-        void AllocateUniformData(HashID ownerObjectId, std::vector<BufferRange>& outRanges) const;
-        void ReleaseUniformData(HashID ownerObjectId) const;
+        void AllocateUniformData(HashId64 ownerObjectId, std::vector<BufferRange>& outRanges) const;
+        void AddSetListener(DescriptorSet* const descriptorSet);
+        void ReleaseUniformData(HashId64 ownerObjectId) const;
+        void UpdateSetBindings() const;
         void UpdateUniformData(const void* const pData, uint32_t count, uint32_t elementSize, uint32_t offset) const;
         void UpdateCommonUniform(const void* const pData, uint32_t count, uint32_t elementSize) const;
 

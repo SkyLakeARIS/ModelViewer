@@ -5,12 +5,30 @@
 #include "../Uploader.h"
 #include "../VkHelper.h"
 #include "../../Util/Macro.h"
+#include "../Shader/DescriptorSet.h"
 
 namespace renderer
 {
     bool CompareBufferDataIncrByIndex(const BufferRange& first, const BufferRange& second)
     {
         return first.StartIndex < second.StartIndex;
+    }
+
+    RefreshBufferListener::RefreshBufferListener(DescriptorSet* const descriptorSet, uint32_t inFlightIndex)
+        : mDescriptorSet(descriptorSet)
+        , mInFlightIndex(inFlightIndex)
+    {
+    }
+
+    RefreshBufferListener::~RefreshBufferListener()
+    {
+        mDescriptorSet = nullptr;
+        mInFlightIndex = 0;
+    }
+
+    void RefreshBufferListener::OnUpdateBufferBinding(Buffer* const buffer) const
+    {
+        mDescriptorSet->MarkUpdateBinding(buffer, mInFlightIndex);
     }
 
     Buffer::Buffer(const VkDevice& device, VmaAllocator vmaAllocator)
@@ -41,6 +59,14 @@ namespace renderer
             ASSERT(mUniformSubResources.empty(), "uniform 데이터가 깔끔하게 제거된 것 같지 않습니다. ownerObjectId(%u)", uniformSubResource.first);
         }
         mUniformSubResources.clear();
+
+        for (auto& listener : mDescriptorSetListeners)
+        {
+            ASSERT(false, "깔끔하게 제거되지 않은 DescriptorSet 리스너가 존재합니다. ownerObjectId(%llu)", listener.first);
+            delete listener.second;
+            listener.second = nullptr;
+        }
+        mDescriptorSetListeners.clear();
 
         ASSERT(mOldBuffers.empty(), "깔끔하게 제거되지 않은 OldBufferData가 존재합니다. bufferType(%u), remain(%u)", static_cast<EnumInt>(mType), mOldBuffers.size());
         vmaDestroyBuffer(mVmaAllocator, mBuffer, mVmaAllocation);
@@ -108,19 +134,41 @@ namespace renderer
         }
     }
 
-    void Buffer::AddUniformData(const void* const pData, uint32_t count, uint32_t elementSize, uint32_t objectId, BufferRange& outRange)
+    void Buffer::AddUniformData(const void* const pData, uint32_t count, uint32_t elementSize, HashId64 objectId, BufferRange& outRange)
     {
-        ASSERT(objectId > 0, "유효하지 않은 objectId 입니다. objectId(%u)", objectId);
+        ASSERT(objectId > 0, "유효하지 않은 objectId 입니다. objectId(%llu)", objectId);
 
         if(mUniformSubResources.find(objectId) == mUniformSubResources.end())
         {
+            const VkBuffer resizeChecker = mBuffer;
             addData(pData, count, elementSize, objectId, outRange);
+
+            if(resizeChecker != mBuffer)
+            {
+                for (auto& listener : mDescriptorSetListeners)
+                {
+                    listener.second->OnUpdateBufferBinding(this);
+                }
+            }
 
             mUniformSubResources.insert(std::make_pair(objectId, outRange));
         }
         else
         {
-            ASSERT(false, "중복 할당이 감지되었습니다. objectId(%u)", objectId);
+            ASSERT(false, "중복 할당이 감지되었습니다. objectId(%llu)", objectId);
+        }
+    }
+
+    void Buffer::AddDescriptorSetListener(HashId64 objectId, RefreshBufferListener* const listener)
+    {
+        const auto& listenerIt = mDescriptorSetListeners.find(objectId);
+        if(listenerIt == mDescriptorSetListeners.end())
+        {
+            mDescriptorSetListeners.insert({ objectId, listener});
+        }
+        else
+        {
+            ASSERT(false, "리스너 중복 할당이 감지되었습니다. objectId(%llu)", objectId);
         }
     }
 
@@ -138,13 +186,13 @@ namespace renderer
         Uploader::UploadBuffer(pData, count * elementSize, offset, mMemoryProperties, mVmaAllocation, mBuffer);
     }
 
-    void Buffer::RemoveData(HashID hash, eDataType dataType)
+    void Buffer::RemoveData(HashId64 hash, eDataType dataType)
     {
         ASSERT(dataType != eDataType::TypeCount, "올바르지 않은 dataType입니다. Type(%d)", static_cast<EnumInt>(dataType));
         if (dataType == eDataType::Mesh)
         {
-            const auto& subResourceIt = mSubResources.find(hash);
-            ASSERT(subResourceIt != mSubResources.end(), "존재하지 않는 데이터(BufferData)를 제거하려고 합니다. hash(%u)", hash);
+            const auto& subResourceIt = mSubResources.find(static_cast<HashID>(hash));
+            ASSERT(subResourceIt != mSubResources.end(), "존재하지 않는 데이터(BufferData)를 제거하려고 합니다. hash(%u)", static_cast<HashID>(hash));
             --subResourceIt->second.RefCount;
             if (subResourceIt->second.RefCount > 0)
             {
@@ -177,9 +225,18 @@ namespace renderer
         else
         {
             const auto& uniformSubResourceIt = mUniformSubResources.find(hash);
-            ASSERT(uniformSubResourceIt != mUniformSubResources.end(), "존재하지 않는 데이터(UniformData)를 제거하려고 합니다. OwnerObjectId(%u)", hash);
+            ASSERT(uniformSubResourceIt != mUniformSubResources.end(), "존재하지 않는 데이터(UniformData)를 제거하려고 합니다. OwnerObjectId(%llu)", hash);
 
             const BufferRange freeUniformData = uniformSubResourceIt->second;
+
+            const auto& listenerIt = mDescriptorSetListeners.find(hash);
+            if (listenerIt != mDescriptorSetListeners.end())
+            {
+                delete listenerIt->second;
+                listenerIt->second = nullptr;
+                mDescriptorSetListeners.erase(listenerIt);
+            }
+
             mUniformSubResources.erase(uniformSubResourceIt);
 
             if ((freeUniformData.StartIndex + freeUniformData.Count) == mCursor)
@@ -311,7 +368,7 @@ namespace renderer
         {
             VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
             VK_BUFFER_USAGE_INDEX_BUFFER_BIT,
-            VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
+            VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | (VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT),
             (VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT),
             VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
         };
