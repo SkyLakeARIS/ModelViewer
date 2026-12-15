@@ -824,11 +824,6 @@ namespace renderer
         return mResourceManager;
     }
 
-    DescriptorAllocator* Renderer::GetDescriptorAllocator() const
-    {
-        return mDescriptorAllocator;
-    }
-
     VkDevice Renderer::GetDevice() const
     {
         return mDevice;

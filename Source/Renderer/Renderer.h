@@ -66,7 +66,6 @@ namespace renderer
         void BindPipeline(HashID hash) const;
 
         ResourceManager* GetResourceManager() const;
-        DescriptorAllocator* GetDescriptorAllocator() const;
         VkDevice GetDevice() const;
         uint32_t GetNowInFlightIndex() const;
         XMINT2 GetSwapchainExtent() const;
