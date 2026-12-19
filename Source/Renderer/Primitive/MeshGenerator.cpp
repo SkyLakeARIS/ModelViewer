@@ -10,7 +10,7 @@ namespace renderer
 
     // from: https://www.braynzarsoft.net/viewtutorial/q16390-20-cube-mapping-skybox
     // fix: changed cap indices winding to CW for consistency.
-    void MeshGenerator::CreateSphere(uint16_t latLines, uint16_t lonLines, Mesh& outMesh, VertexP** const outVertices, uint32_t& outVertexCount, uint32_t** const outIndices, uint32_t& outIndexCount)
+    void MeshGenerator::CreateSphere(uint16_t latLines, uint16_t lonLines, Mesh& outMesh, uint8_t** const outVertices, uint32_t& outVertexCount, uint8_t** const outIndices, uint32_t& outIndexCount)
     {
         ASSERT(latLines > 0, "latLines too small. (line > 0)");
         ASSERT(lonLines > 0, "lonLines too small. (line > 0)");
@@ -18,7 +18,8 @@ namespace renderer
         const uint32_t numVertex = ((latLines - 2) * lonLines) + 2;
         const uint32_t numFace = ((latLines - 3) * (lonLines) * 2) + (lonLines * 2);
 
-        VertexP* const vertices = new VertexP[numVertex];
+        *outVertices = new uint8_t[numVertex * sizeof(VertexP)];
+        VertexP* const vertices = reinterpret_cast<VertexP*>(*outVertices);
 
         vertices[0].Position.x = 0.0f;
         vertices[0].Position.y = 0.0f;
@@ -51,7 +52,8 @@ namespace renderer
         vertices[numVertex - 1U].Position.z = -1.0f;
 
         const uint32_t numIndex = numFace * 3U;
-        uint32_t* const indices = new uint32_t[numIndex];
+        *outIndices = new uint8_t[numIndex * sizeof(uint32_t)];
+        uint32_t* const indices = reinterpret_cast<uint32_t*>(*outIndices);
 
         int k = 0;
         for (uint32_t l = 0U; l < lonLines - 1U; ++l)
@@ -120,10 +122,7 @@ namespace renderer
 
         calcMeshBounds(vertices, numVertex, sizeof(VertexP), newSubMesh.MinBound, newSubMesh.MaxBound);
 
-        *outVertices = vertices;
         outVertexCount = numVertex;
-
-        *outIndices = indices;
         outIndexCount = numIndex;
 
         outMesh.SubMeshes.push_back(std::move(newSubMesh));
@@ -142,7 +141,7 @@ namespace renderer
         }
     }
 
-    void MeshGenerator::CreateGrid(XMFLOAT2 startPoint, uint16_t horizontalLines, uint16_t verticalLines, float gapEachLine, Mesh& outMesh, VertexPTN** const outVertices, uint32_t& outVertexCount, uint32_t** const outIndices, uint32_t& outIndexCount)
+    void MeshGenerator::CreateGrid(XMFLOAT2 startPoint, uint16_t horizontalLines, uint16_t verticalLines, float gapEachLine, Mesh& outMesh, uint8_t** const outVertices, uint32_t& outVertexCount, uint8_t** const outIndices, uint32_t& outIndexCount)
     {
         ASSERT(horizontalLines >= 2, "horizontalLines must be 2 or greater. passed(%d)", horizontalLines);
         ASSERT(verticalLines >= 2, "verticalLines must be 2 or greater. passed(%d)", verticalLines);
@@ -152,8 +151,13 @@ namespace renderer
         const int32_t numVertices = (verticalLines * 2) * numRows;
         const int32_t numIndices = numRows * (verticalLines - 1) * 6;
 
-        VertexPTN* const vertices = new VertexPTN[numVertices];
-        uint32_t* const indices = new uint32_t[numIndices];
+        ASSERT(*outVertices == nullptr, "outVertices는 비어있어야 합니다.");
+        ASSERT(*outIndices == nullptr, "outIndices는 비어있어야 합니다.");
+
+        *outVertices = new uint8_t[numVertices * sizeof(VertexPTN)];
+        VertexPTN* const vertices = reinterpret_cast<VertexPTN*>(*outVertices);
+        *outIndices = new uint8_t[numIndices * sizeof(uint32_t)];
+        uint32_t* const indices = reinterpret_cast<uint32_t*>(*outIndices);
 
         VertexPTN* curVertices = vertices;
         XMFLOAT2  pos(startPoint);
@@ -248,13 +252,7 @@ namespace renderer
 
         calcMeshBounds(vertices, numVertices, sizeof(VertexPTN), newSubMesh.MinBound, newSubMesh.MaxBound);
 
-        ASSERT(*outVertices == nullptr, "outVertices는 비어있어야 합니다.");
-        ASSERT(*outIndices == nullptr, "outIndices는 비어있어야 합니다.");
-
-        *outVertices = vertices;
         outVertexCount = numVertices;
-
-        *outIndices = indices;
         outIndexCount = numIndices;
 
         outMesh.SubMeshes.push_back(std::move(newSubMesh));
@@ -273,7 +271,7 @@ namespace renderer
         }
     }
 
-    void MeshGenerator::CreatePlane(Mesh& outMesh, VertexPT** const outVertices, uint32_t& outVertexCount, uint32_t** const outIndices, uint32_t& outIndexCount)
+    void MeshGenerator::CreatePlane(Mesh& outMesh, uint8_t** const outVertices, uint32_t& outVertexCount, uint8_t** const outIndices, uint32_t& outIndexCount)
     {
 
         constexpr VertexPT vertices[] =
@@ -311,8 +309,8 @@ namespace renderer
         ASSERT(*outIndices == nullptr, "outIndices는 비어있어야 합니다.");
         outVertexCount = static_cast<uint32_t>(std::size(vertices));
         outIndexCount = static_cast<uint32_t>(std::size(indices));
-        *outVertices = new VertexPT[outVertexCount];
-        *outIndices = new uint32_t[outIndexCount];
+        *outVertices = new uint8_t[sizeof(vertices)];
+        *outIndices = new uint8_t[sizeof(indices)];
 
         newSubMesh.MinBound = MinBound;
         newSubMesh.MaxBound = MaxBound;

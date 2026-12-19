@@ -15,15 +15,15 @@ namespace renderer
     struct ImportedMeshData
     {
         int8_t MeshName[util::MAX_NAME_LENGTH];
-        void* VertexBuffer;
+        uint8_t* VertexBuffer;
         uint32_t VertexCount;
-        eVertexFormat VertexFormat;
-        void* IndexBuffer;
+        uint8_t* IndexBuffer;
         uint32_t IndexCount;
         PhongFactors MaterialParam;
         XMFLOAT3 MinBound;
         XMFLOAT3 MaxBound;
         ImportedTextureData Textures[static_cast<int32_t>(eTextureType::TextureTypeCount)];
+        PipelineStates States;
     };
 
     struct ImportedModelContainer

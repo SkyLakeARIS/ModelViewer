@@ -49,12 +49,11 @@ namespace renderer
             renderer::SubMesh newSubMesh = {};
 
             newSubMesh.SubMeshHash = util::GetDjb2Hash(subMesh.MeshName, modelHash);
-            resourceManager->AddBufferData(subMesh.VertexBuffer, subMesh.VertexCount, GetVertexStrideSize(subMesh.VertexFormat), subMesh.IndexBuffer, subMesh.IndexCount, sizeof(uint32_t), newSubMesh.SubMeshHash, newSubMesh.VertexRange, newSubMesh.IndexRange);
+            resourceManager->AddBufferData(subMesh.VertexBuffer, subMesh.VertexCount, sizeof(renderer::VertexPTN), subMesh.IndexBuffer, subMesh.IndexCount, sizeof(uint32_t), newSubMesh.SubMeshHash, newSubMesh.VertexRange, newSubMesh.IndexRange);
 
-            // MEMO: Importer가 만드는 포맷은 PTN뿐이므로 PTN으로 해제
-            delete[] static_cast<VertexPTN*>(subMesh.VertexBuffer);
+            delete[] subMesh.VertexBuffer;
             subMesh.VertexBuffer = nullptr;
-            delete[] static_cast<uint32_t*>(subMesh.IndexBuffer);
+            delete[] subMesh.IndexBuffer;
             subMesh.IndexBuffer = nullptr;
 
             for (EnumInt textureType = 0; textureType < static_cast<EnumInt>(renderer::eTextureType::TextureTypeCount); ++textureType)
@@ -137,9 +136,9 @@ namespace renderer
 
     bool Loader::LoadSkybox(scene::ObjectBase* const sky)
     {
-        VertexP* vertices = nullptr;
+        uint8_t* vertices = nullptr;
         uint32_t vertexCount = 0;
-        uint32_t* indices = nullptr;
+        uint8_t* indices = nullptr;
         uint32_t indexCount = 0;
         Mesh mesh;
         renderer::MeshGenerator::CreateSphere(10, 10, mesh, &vertices, vertexCount, &indices, indexCount);
@@ -200,9 +199,9 @@ namespace renderer
 
     bool Loader::LoadBillboard(scene::ObjectBase* const billboard)
     {
-        VertexPT* vertices = nullptr;
+        uint8_t* vertices = nullptr;
         uint32_t vertexCount = 0;
-        uint32_t* indices = nullptr;
+        uint8_t* indices = nullptr;
         uint32_t indexCount = 0;
         Mesh mesh;
         renderer::MeshGenerator::CreatePlane(mesh, &vertices, vertexCount, &indices, indexCount);
@@ -265,9 +264,9 @@ namespace renderer
 
     bool Loader::LoadFloor(scene::ObjectBase* floor)
     {
-        VertexPTN* vertices = nullptr;
+        uint8_t* vertices = nullptr;
         uint32_t vertexCount = 0;
-        uint32_t* indices = nullptr;
+        uint8_t* indices = nullptr;
         uint32_t indexCount = 0;
         Mesh mesh;
         renderer::MeshGenerator::CreateGrid(XMFLOAT2(0.0f, 0.0f), 10, 10, 2, mesh, &vertices, vertexCount, &indices, indexCount);

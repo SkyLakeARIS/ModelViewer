@@ -169,13 +169,10 @@ namespace renderer
 
             const int32_t indexCount = currentMesh->GetPolygonVertexCount();
             ASSERT(indexCount > 0, "indexCount is not over 0  indexCount(%d)", indexCount);
-            uint32_t* const indices = new uint32_t[indexCount];
-            newMeshData.IndexBuffer = indices;
+            newMeshData.IndexBuffer = new uint8_t[indexCount * sizeof(uint32_t)];
             const int32_t vertexCount = currentMesh->GetControlPointsCount();
             ASSERT(vertexCount > 0, "vertexCount is not over 0  vertexCount(%d)", vertexCount);
-            VertexPTN* const vertices = new VertexPTN[vertexCount];
-            newMeshData.VertexBuffer = vertices;
-            newMeshData.VertexFormat = eVertexFormat::PTN;
+            newMeshData.VertexBuffer = new uint8_t[vertexCount * sizeof(VertexPTN)];
 
             // 메시가 가지는 폴리곤 수.
             size_t numPoly = currentMesh->GetPolygonCount();
@@ -250,7 +247,7 @@ namespace renderer
                             }
                             // indexlist 구성을 위한 vertexCount와 통합 버퍼로 인한 CursorIndex 가 다르게 동작해야 하는 문제.
                             indexMap.insert(std::make_pair(indexOfVertex, newMeshData.VertexCount));
-                            vertices[newMeshData.VertexCount] = vertexInfo;
+                            (void)memcpy(newMeshData.VertexBuffer + (newMeshData.VertexCount * sizeof(VertexPTN)), &vertexInfo, sizeof(VertexPTN));
                             ++newMeshData.VertexCount;
                         } // if end
                     }
@@ -278,7 +275,8 @@ namespace renderer
                         {
                             ASSERT(false, "map 구성 과정에 누락된 버텍스가 있음.");
                         }
-                        indices[newMeshData.IndexCount] = resultIter->second;
+                        const uint32_t vertexIndex = resultIter->second;
+                        (void)memcpy(newMeshData.IndexBuffer + (newMeshData.IndexCount * sizeof(uint32_t)), &vertexIndex, sizeof(uint32_t));
                         ++newMeshData.IndexCount;
                     }
                 }
