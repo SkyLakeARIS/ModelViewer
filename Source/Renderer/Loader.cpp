@@ -49,7 +49,13 @@ namespace renderer
             renderer::SubMesh newSubMesh = {};
 
             newSubMesh.SubMeshHash = util::GetDjb2Hash(subMesh.MeshName, modelHash);
-            resourceManager->AddBufferData(subMesh.VertexBuffer.get(), subMesh.VertexCount, sizeof(renderer::VertexPTN), subMesh.IndexBuffer.get(), subMesh.IndexCount, sizeof(uint32_t), newSubMesh.SubMeshHash, newSubMesh.VertexRange, newSubMesh.IndexRange);
+            resourceManager->AddBufferData(subMesh.VertexBuffer, subMesh.VertexCount, GetVertexStrideSize(subMesh.VertexFormat), subMesh.IndexBuffer, subMesh.IndexCount, sizeof(uint32_t), newSubMesh.SubMeshHash, newSubMesh.VertexRange, newSubMesh.IndexRange);
+
+            // MEMO: Importer가 만드는 포맷은 PTN뿐이므로 PTN으로 해제
+            delete[] static_cast<VertexPTN*>(subMesh.VertexBuffer);
+            subMesh.VertexBuffer = nullptr;
+            delete[] static_cast<uint32_t*>(subMesh.IndexBuffer);
+            subMesh.IndexBuffer = nullptr;
 
             for (EnumInt textureType = 0; textureType < static_cast<EnumInt>(renderer::eTextureType::TextureTypeCount); ++textureType)
             {
@@ -131,16 +137,23 @@ namespace renderer
 
     bool Loader::LoadSkybox(scene::ObjectBase* const sky)
     {
-        std::vector<VertexP> vertices;
-        std::vector<uint32_t> indices;
+        VertexP* vertices = nullptr;
+        uint32_t vertexCount = 0;
+        uint32_t* indices = nullptr;
+        uint32_t indexCount = 0;
         Mesh mesh;
-        renderer::MeshGenerator::CreateSphere(10, 10, mesh, vertices, indices);
+        renderer::MeshGenerator::CreateSphere(10, 10, mesh, &vertices, vertexCount, &indices, indexCount);
 
         ResourceManager* const resourceManager = mRenderer->GetResourceManager();
         ASSERT(mesh.SubMeshes.empty() == false, "skybox의 subMesh가 비어 있습니다. CreateSphere가 실패한 것 같습니다.");
         SubMesh& subMesh = mesh.SubMeshes.front();
         subMesh.Material.PhongFactors.IsLitOn = static_cast<float>(false);
-        resourceManager->AddBufferData(vertices.data(), vertices.size(), sizeof(VertexP), indices.data(), indices.size(), sizeof(uint32_t), mesh.MeshHash, subMesh.VertexRange, subMesh.IndexRange);
+        resourceManager->AddBufferData(vertices, vertexCount, sizeof(VertexP), indices, indexCount, sizeof(uint32_t), mesh.MeshHash, subMesh.VertexRange, subMesh.IndexRange);
+
+        delete[] vertices;
+        vertices = nullptr;
+        delete[] indices;
+        indices = nullptr;
 
         const int8_t* const filePath = reinterpret_cast<const int8_t*>("Assets/Textures/skybox.dds");
         resourceManager->AddTexture(filePath, subMesh.Material.TextureHashes[static_cast<EnumInt>(eTextureType::Diffuse)]);
@@ -187,16 +200,23 @@ namespace renderer
 
     bool Loader::LoadBillboard(scene::ObjectBase* const billboard)
     {
-        std::vector<VertexPT> vertices;
-        std::vector<uint32_t> indices;
+        VertexPT* vertices = nullptr;
+        uint32_t vertexCount = 0;
+        uint32_t* indices = nullptr;
+        uint32_t indexCount = 0;
         Mesh mesh;
-        renderer::MeshGenerator::CreatePlane(mesh, vertices, indices);
+        renderer::MeshGenerator::CreatePlane(mesh, &vertices, vertexCount, &indices, indexCount);
 
         ResourceManager* const resourceManager = mRenderer->GetResourceManager();
         ASSERT(mesh.SubMeshes.empty() == false, "billboard의 subMesh가 비어 있습니다. CreateSphere가 실패한 것 같습니다.");
         SubMesh& subMesh = mesh.SubMeshes.front();
         subMesh.Material.PhongFactors.IsLitOn = static_cast<float>(false);
-        resourceManager->AddBufferData(vertices.data(), vertices.size(), sizeof(VertexPT), indices.data(), indices.size(), sizeof(uint32_t), mesh.MeshHash, subMesh.VertexRange, subMesh.IndexRange);
+        resourceManager->AddBufferData(vertices, vertexCount, sizeof(VertexPT), indices, indexCount, sizeof(uint32_t), mesh.MeshHash, subMesh.VertexRange, subMesh.IndexRange);
+
+        delete[] vertices;
+        vertices = nullptr;
+        delete[] indices;
+        indices = nullptr;
 
         const int8_t* const filePath = reinterpret_cast<const int8_t*>("Assets/Textures/lightIcon.png");
         resourceManager->AddTexture(filePath, subMesh.Material.TextureHashes[static_cast<EnumInt>(eTextureType::Diffuse)]);
@@ -245,10 +265,12 @@ namespace renderer
 
     bool Loader::LoadFloor(scene::ObjectBase* floor)
     {
-        std::vector<VertexPTN> vertices;
-        std::vector<uint32_t> indices;
+        VertexPTN* vertices = nullptr;
+        uint32_t vertexCount = 0;
+        uint32_t* indices = nullptr;
+        uint32_t indexCount = 0;
         Mesh mesh;
-        renderer::MeshGenerator::CreateGrid(XMFLOAT2(0.0f, 0.0f), 10, 10, 2, mesh, vertices, indices);
+        renderer::MeshGenerator::CreateGrid(XMFLOAT2(0.0f, 0.0f), 10, 10, 2, mesh, &vertices, vertexCount, &indices, indexCount);
 
         ResourceManager* const resourceManager = mRenderer->GetResourceManager();
         ASSERT(mesh.SubMeshes.empty() == false, "floor의 subMesh가 비어 있습니다. CreateSphere가 실패한 것 같습니다.");
@@ -260,7 +282,12 @@ namespace renderer
         subMesh.Material.PhongFactors.Shininess = 8;
         subMesh.Material.PhongFactors.Specular = XMFLOAT3(0.16f, 0.144f, 0.112f);
 
-        resourceManager->AddBufferData(vertices.data(), vertices.size(), sizeof(VertexPTN), indices.data(), indices.size(), sizeof(uint32_t), mesh.MeshHash, subMesh.VertexRange, subMesh.IndexRange);
+        resourceManager->AddBufferData(vertices, vertexCount, sizeof(VertexPTN), indices, indexCount, sizeof(uint32_t), mesh.MeshHash, subMesh.VertexRange, subMesh.IndexRange);
+
+        delete[] vertices;
+        vertices = nullptr;
+        delete[] indices;
+        indices = nullptr;
 
         HashID pipelineHash;
         resourceManager->AddPipeline(pipelineHash, eShader::Color, mesh.VertexFormat, ePrimitiveTopology::Triangles, eRasterType::Basic, eBlendState::Opaque, eDepthStencilState::DepthOnMaskAllCompLessEqual, eRenderPass::Main);

@@ -169,10 +169,13 @@ namespace renderer
 
             const int32_t indexCount = currentMesh->GetPolygonVertexCount();
             ASSERT(indexCount > 0, "indexCount is not over 0  indexCount(%d)", indexCount);
-            newMeshData.IndexBuffer = std::make_unique<uint32_t[]>(indexCount);
+            uint32_t* const indices = new uint32_t[indexCount];
+            newMeshData.IndexBuffer = indices;
             const int32_t vertexCount = currentMesh->GetControlPointsCount();
             ASSERT(vertexCount > 0, "vertexCount is not over 0  vertexCount(%d)", vertexCount);
-            newMeshData.VertexBuffer= std::make_unique<VertexPTN[]>(vertexCount);
+            VertexPTN* const vertices = new VertexPTN[vertexCount];
+            newMeshData.VertexBuffer = vertices;
+            newMeshData.VertexFormat = eVertexFormat::PTN;
 
             // 메시가 가지는 폴리곤 수.
             size_t numPoly = currentMesh->GetPolygonCount();
@@ -247,7 +250,7 @@ namespace renderer
                             }
                             // indexlist 구성을 위한 vertexCount와 통합 버퍼로 인한 CursorIndex 가 다르게 동작해야 하는 문제.
                             indexMap.insert(std::make_pair(indexOfVertex, newMeshData.VertexCount));
-                            newMeshData.VertexBuffer[newMeshData.VertexCount] = vertexInfo;
+                            vertices[newMeshData.VertexCount] = vertexInfo;
                             ++newMeshData.VertexCount;
                         } // if end
                     }
@@ -275,7 +278,7 @@ namespace renderer
                         {
                             ASSERT(false, "map 구성 과정에 누락된 버텍스가 있음.");
                         }
-                        newMeshData.IndexBuffer[newMeshData.IndexCount] = resultIter->second;
+                        indices[newMeshData.IndexCount] = resultIter->second;
                         ++newMeshData.IndexCount;
                     }
                 }

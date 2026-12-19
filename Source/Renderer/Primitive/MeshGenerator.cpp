@@ -1,5 +1,4 @@
 #include "MeshGenerator.h"
-#include <memory>
 #include "../../Util/Macro.h"
 #include "../../Util/Util.h"
 #include "../Resources/Mesh.h"
@@ -11,7 +10,7 @@ namespace renderer
 
     // from: https://www.braynzarsoft.net/viewtutorial/q16390-20-cube-mapping-skybox
     // fix: changed cap indices winding to CW for consistency.
-    void MeshGenerator::CreateSphere(uint16_t latLines, uint16_t lonLines, Mesh& outMesh, std::vector<VertexP>& outVertices, std::vector<uint32_t>& outIndices)
+    void MeshGenerator::CreateSphere(uint16_t latLines, uint16_t lonLines, Mesh& outMesh, VertexP** const outVertices, uint32_t& outVertexCount, uint32_t** const outIndices, uint32_t& outIndexCount)
     {
         ASSERT(latLines > 0, "latLines too small. (line > 0)");
         ASSERT(lonLines > 0, "lonLines too small. (line > 0)");
@@ -19,7 +18,7 @@ namespace renderer
         const uint32_t numVertex = ((latLines - 2) * lonLines) + 2;
         const uint32_t numFace = ((latLines - 3) * (lonLines) * 2) + (lonLines * 2);
 
-        std::vector<VertexP> vertices(numVertex);
+        VertexP* const vertices = new VertexP[numVertex];
 
         vertices[0].Position.x = 0.0f;
         vertices[0].Position.y = 0.0f;
@@ -51,7 +50,8 @@ namespace renderer
         vertices[numVertex - 1U].Position.y = 0.0f;
         vertices[numVertex - 1U].Position.z = -1.0f;
 
-        std::vector<uint32_t> indices(numFace * 3U);
+        const uint32_t numIndex = numFace * 3U;
+        uint32_t* const indices = new uint32_t[numIndex];
 
         int k = 0;
         for (uint32_t l = 0U; l < lonLines - 1U; ++l)
@@ -118,13 +118,13 @@ namespace renderer
         outMesh.MeshHash = util::GetDjb2Hash(virtualFilePath);
         newSubMesh.SubMeshHash = outMesh.MeshHash;
 
-        calcMeshBounds(vertices.data(), vertices.size(), sizeof(VertexP), newSubMesh.MinBound, newSubMesh.MaxBound);
+        calcMeshBounds(vertices, numVertex, sizeof(VertexP), newSubMesh.MinBound, newSubMesh.MaxBound);
 
-        outVertices.resize(vertices.size());
-        (void)memcpy(outVertices.data(), vertices.data(), GetVertexStrideSize(outMesh.VertexFormat) * vertices.size());
+        *outVertices = vertices;
+        outVertexCount = numVertex;
 
-        outIndices.resize(indices.size());
-        (void)memcpy(outIndices.data(), indices.data(), sizeof(uint32_t) * indices.size());
+        *outIndices = indices;
+        outIndexCount = numIndex;
 
         outMesh.SubMeshes.push_back(std::move(newSubMesh));
 
@@ -142,7 +142,7 @@ namespace renderer
         }
     }
 
-    void MeshGenerator::CreateGrid(XMFLOAT2 startPoint, uint16_t horizontalLines, uint16_t verticalLines, float gapEachLine, Mesh& outMesh, std::vector<VertexPTN>& outVertices, std::vector<uint32_t>& outIndices)
+    void MeshGenerator::CreateGrid(XMFLOAT2 startPoint, uint16_t horizontalLines, uint16_t verticalLines, float gapEachLine, Mesh& outMesh, VertexPTN** const outVertices, uint32_t& outVertexCount, uint32_t** const outIndices, uint32_t& outIndexCount)
     {
         ASSERT(horizontalLines >= 2, "horizontalLines must be 2 or greater. passed(%d)", horizontalLines);
         ASSERT(verticalLines >= 2, "verticalLines must be 2 or greater. passed(%d)", verticalLines);
@@ -152,10 +152,10 @@ namespace renderer
         const int32_t numVertices = (verticalLines * 2) * numRows;
         const int32_t numIndices = numRows * (verticalLines - 1) * 6;
 
-        std::unique_ptr<VertexPTN[]> vertices = std::make_unique<VertexPTN[]>(numVertices);
-        std::unique_ptr<uint32_t[]> indices = std::make_unique<uint32_t[]>(numIndices);
+        VertexPTN* const vertices = new VertexPTN[numVertices];
+        uint32_t* const indices = new uint32_t[numIndices];
 
-        VertexPTN* curVertices = vertices.get();
+        VertexPTN* curVertices = vertices;
         XMFLOAT2  pos(startPoint);
         for (uint32_t lineY = 0; lineY < horizontalLines - 1; ++lineY)
         {
@@ -178,7 +178,7 @@ namespace renderer
         }
 
         // MEMO: IndexList 생성 부분
-        uint32_t* curIndices = indices.get();
+        uint32_t* curIndices = indices;
         const uint32_t numVertexEachLine = (verticalLines * 2);
         for(uint32_t vertexIndex = 0; vertexIndex < numVertices -1; ++vertexIndex)
         {
@@ -210,7 +210,7 @@ namespace renderer
         // MEMO: Normal 데이터 생성 부분
         // MEMO: 한 평면 위의 점들이니 전부 같은 Normal로 세팅한다.
         // MEMO: 규칙: winding이 시계방향이므로, 노멀도 왼손감기 기준으로 생성
-        curVertices = vertices.get();
+        curVertices = vertices;
 
         XMVECTOR point1; // MEMO: pivot
         XMVECTOR point2;
@@ -246,16 +246,16 @@ namespace renderer
         outMesh.MeshHash = util::GetDjb2Hash(virtualFilePath);
         newSubMesh.SubMeshHash = outMesh.MeshHash;
 
-        calcMeshBounds(vertices.get(), numVertices, sizeof(VertexPTN), newSubMesh.MinBound, newSubMesh.MaxBound);
+        calcMeshBounds(vertices, numVertices, sizeof(VertexPTN), newSubMesh.MinBound, newSubMesh.MaxBound);
 
-        ASSERT(outVertices.empty(), "outVertices 배열은 비어있어야 합니다. size(%d)", outVertices.size());
-        ASSERT(outIndices.empty(), "outIndices 배열은 비어있어야 합니다. size(%d)", outIndices.size());
+        ASSERT(*outVertices == nullptr, "outVertices는 비어있어야 합니다.");
+        ASSERT(*outIndices == nullptr, "outIndices는 비어있어야 합니다.");
 
-        outVertices.resize(numVertices);
-        (void)memcpy(outVertices.data(), vertices.get(), GetVertexStrideSize(outMesh.VertexFormat) * numVertices);
+        *outVertices = vertices;
+        outVertexCount = numVertices;
 
-        outIndices.resize(numIndices);
-        (void)memcpy(outIndices.data(), indices.get(), sizeof(uint32_t) * numIndices);
+        *outIndices = indices;
+        outIndexCount = numIndices;
 
         outMesh.SubMeshes.push_back(std::move(newSubMesh));
 
@@ -273,7 +273,7 @@ namespace renderer
         }
     }
 
-    void MeshGenerator::CreatePlane(Mesh& outMesh, std::vector<VertexPT>& outVertices, std::vector<uint32_t>& outIndices)
+    void MeshGenerator::CreatePlane(Mesh& outMesh, VertexPT** const outVertices, uint32_t& outVertexCount, uint32_t** const outIndices, uint32_t& outIndexCount)
     {
 
         constexpr VertexPT vertices[] =
@@ -307,16 +307,18 @@ namespace renderer
         outMesh.MeshHash = util::GetDjb2Hash(virtualFilePath);
         newSubMesh.SubMeshHash = outMesh.MeshHash;
 
-        ASSERT(outVertices.empty(), "outVertices 배열은 비어있어야 합니다. size(%d)", outVertices.size());
-        ASSERT(outIndices.empty(), "outIndices 배열은 비어있어야 합니다. size(%d)", outIndices.size());
-        outVertices.resize(std::size(vertices));
-        outIndices.resize(std::size(indices));
+        ASSERT(*outVertices == nullptr, "outVertices는 비어있어야 합니다.");
+        ASSERT(*outIndices == nullptr, "outIndices는 비어있어야 합니다.");
+        outVertexCount = static_cast<uint32_t>(std::size(vertices));
+        outIndexCount = static_cast<uint32_t>(std::size(indices));
+        *outVertices = new VertexPT[outVertexCount];
+        *outIndices = new uint32_t[outIndexCount];
 
         newSubMesh.MinBound = MinBound;
         newSubMesh.MaxBound = MaxBound;
 
-        (void)memcpy(outVertices.data(), vertices, sizeof(vertices));
-        (void)memcpy(outIndices.data(), indices, sizeof(indices));
+        (void)memcpy(*outVertices, vertices, sizeof(vertices));
+        (void)memcpy(*outIndices, indices, sizeof(indices));
 
         outMesh.SubMeshes.push_back(std::move(newSubMesh));
 
