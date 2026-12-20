@@ -410,10 +410,12 @@ void Application::updateScene()
     mVkRenderer->UpdateScene(perFrameUniformBlock);
     const XMFLOAT3 cameraPosition = mCamera->GetCameraPositionFloat();
     const XMMATRIX cameraViewMatrix = mCamera->GetViewMatrix();
+    const XMFLOAT3 lightPosition = mLight->GetPosition();
     const scene::UpdateParam updateParam
     {
         &cameraPosition,
         &cameraViewMatrix,
+        &lightPosition,
     };
     mObjectManager->UpdateObjects(updateParam);
 

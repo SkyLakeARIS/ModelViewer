@@ -23,6 +23,7 @@ namespace scene
     {
         const XMFLOAT3* CameraPosition;
         const XMMATRIX* CameraViewMatrix;
+        const XMFLOAT3* LightPosition;
     };
 
     class ObjectBase

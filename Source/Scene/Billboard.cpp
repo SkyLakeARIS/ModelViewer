@@ -34,6 +34,7 @@ namespace scene
 
     void Billboard::Update(const UpdateParam& updateInfo)
     {
+        mPosition = *updateInfo.LightPosition;
         // row major
         XMMATRIX matWorld = XMMatrixIdentity();
         (void)memcpy(&matWorld.r[0].m128_f32, &updateInfo.CameraViewMatrix->r[0].m128_f32, sizeof(XMFLOAT3));
