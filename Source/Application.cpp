@@ -202,34 +202,10 @@ bool Application::initializeScene()
         mWindowHeight);
 
     const int8_t* const modelFilePath = reinterpret_cast<const int8_t*>("../../../SampleAssets/Models/unagi.fbx");
-    renderer::ImportedModelContainer characterModelContainer;
-    if(mLoader->Load(modelFilePath, characterModelContainer) == false)
-    {
-        return false;
-    }
-
-    HashID characterID;
-    mObjectManager->CreateObject(scene::eObjectType::Model, characterModelContainer, characterID);
-    for (auto& subMeshUpload : characterModelContainer.SubMeshesUpload)
-    {
-        subMeshUpload.ObjectID = characterID;
-    }
-
-    mVkRenderer->AddObject(characterModelContainer.SubMeshesUpload, new scene::ObjectUploadListener(mObjectManager, characterID));
-
-    renderer::ImportedModelContainer skyModelContainer;
-    if(mLoader->LoadSkybox(skyModelContainer) == false)
-    {
-        return false;
-    }
-
-    HashID skyboxID;
-    mObjectManager->CreateObject(scene::eObjectType::Sky, skyModelContainer, skyboxID);
-    for (auto& subMeshUpload : skyModelContainer.SubMeshesUpload)
-    {
-        subMeshUpload.ObjectID = skyboxID;
-    }
-    mVkRenderer->AddObject(skyModelContainer.SubMeshesUpload, new scene::ObjectUploadListener(mObjectManager, skyboxID));
+    addObject(modelFilePath, scene::eObjectType::Model);
+    addObject(nullptr, scene::eObjectType::Sky);
+    addObject(nullptr, scene::eObjectType::Billboard);
+    addObject(nullptr, scene::eObjectType::Floor);
 
     const XMFLOAT3 lightPosition = XMFLOAT3(30.0f, 20.0f, 50.0f);
     const XMFLOAT3 lightLookAt = {};
@@ -240,33 +216,6 @@ bool Application::initializeScene()
     mLight = new scene::Light(lightPosition, lightDir, XMFLOAT3(1.0f, 1.0f, 1.0f), 0.1f, 500.0f);
     mLight->Update();
 
-    renderer::ImportedModelContainer lightModelContainer;
-    if (mLoader->LoadBillboard(lightModelContainer) == false)
-    {
-        return false;
-    }
-
-    HashID lightIconID;
-    mObjectManager->CreateObject(scene::eObjectType::Billboard, lightModelContainer, lightIconID);
-    for (auto& subMeshUpload : lightModelContainer.SubMeshesUpload)
-    {
-        subMeshUpload.ObjectID = lightIconID;
-    }
-    mVkRenderer->AddObject(lightModelContainer.SubMeshesUpload, new scene::ObjectUploadListener(mObjectManager, lightIconID));
-
-    renderer::ImportedModelContainer floorModelContainer;
-    if (mLoader->LoadFloor(floorModelContainer) == false)
-    {
-        return false;
-    }
-
-    HashID floorID;
-    mObjectManager->CreateObject(scene::eObjectType::Floor, floorModelContainer, floorID);
-    for (auto& subMeshUpload : floorModelContainer.SubMeshesUpload)
-    {
-        subMeshUpload.ObjectID = floorID;
-    }
-    mVkRenderer->AddObject(floorModelContainer.SubMeshesUpload, new scene::ObjectUploadListener(mObjectManager, floorID));
     return true;
 }
 
@@ -443,4 +392,56 @@ void Application::renderScene()
     ImGui::Combo("Resolutions", &mResolutionIndex, sResolutionStrings, std::size(sResolutionStrings), 2);
     ImGui::End();
     mVkRenderer->EndUiPass();
+}
+
+void Application::addObject(const int8_t* const filePath, scene::eObjectType objectType)
+{
+    HashID objectID;
+    renderer::ImportedModelContainer characterModelContainer;
+
+    switch(objectType)
+    {
+    case scene::eObjectType::Model:
+    {
+        if (mLoader->Load(filePath, characterModelContainer) == false)
+        {
+            return;
+        }
+        break;
+    }
+    case scene::eObjectType::Sky:
+    {
+        if (mLoader->LoadSkybox(characterModelContainer) == false)
+        {
+            return;
+        }
+        break;
+    }
+    case scene::eObjectType::Billboard:
+    {
+        if (mLoader->LoadBillboard(characterModelContainer) == false)
+        {
+            return;
+        }
+        break;
+    }
+    case scene::eObjectType::Floor:
+    {
+        if (mLoader->LoadFloor(characterModelContainer) == false)
+        {
+            return;
+        }
+        break;
+    }
+    default:
+        return;
+    }
+
+    mObjectManager->CreateObject(objectType, characterModelContainer, objectID);
+    for (auto& subMeshUpload : characterModelContainer.SubMeshesUpload)
+    {
+        subMeshUpload.ObjectID = objectID;
+    }
+
+    mVkRenderer->AddObject(characterModelContainer.SubMeshesUpload, new scene::ObjectUploadListener(mObjectManager, objectID));
 }
