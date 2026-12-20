@@ -1,5 +1,4 @@
 #pragma once
-#include <atomic>
 #include "../GfxPrerequisites.h"
 #include "../../Util/Type.h"
 
@@ -27,6 +26,5 @@ namespace renderer
         Image* mImage;
         VkImageView mImageView;
 
-        std::atomic_int32_t mRefCount;
     };
 }

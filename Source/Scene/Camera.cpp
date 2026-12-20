@@ -1,5 +1,4 @@
 #include "Camera.h"
-#include "../Util/Macro.h"
 
 namespace scene
 {

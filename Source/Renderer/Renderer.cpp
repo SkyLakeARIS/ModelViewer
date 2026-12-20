@@ -711,7 +711,6 @@ namespace renderer
         renderingAttachmentInfo.clearValue = ClearColorValue;
 
         ClearDepthStencilValue.depthStencil = VkClearDepthStencilValue{ 1.0f, 0 };
-        constexpr VkImageSubresourceRange subresourceRange{ VK_IMAGE_ASPECT_COLOR_BIT, 0, VK_REMAINING_MIP_LEVELS, 0, VK_REMAINING_ARRAY_LAYERS };
 
         VkRenderingAttachmentInfo renderingAttachmentInfoDepth{};
         renderingAttachmentInfoDepth.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
@@ -831,11 +830,6 @@ namespace renderer
         vkQueuePresentKHR(mQueue, &presentInfo);
     }
 
-    void Renderer::CountFrame() const
-    {
-        mFrameContext->CountFrame();
-    }
-
     void Renderer::WaitForDevice() const
     {
         const VkResult result = vkDeviceWaitIdle(mDevice);
@@ -944,11 +938,6 @@ namespace renderer
         return mResourceManager;
     }
 
-    VkDevice Renderer::GetDevice() const
-    {
-        return mDevice;
-    }
-
     uint32_t Renderer::GetNowInFlightIndex() const
     {
         return mFrameContext->GetNowInFlightIndex();
@@ -957,11 +946,6 @@ namespace renderer
     XMINT2 Renderer::GetSwapchainExtent() const
     {
         return XMINT2(mSwapChainExtent.width, mSwapChainExtent.height);
-    }
-
-    FrameContext* Renderer::GetFrameContext() const
-    {
-        return mFrameContext;
     }
 
     bool Renderer::createInstance(const char* const appName)

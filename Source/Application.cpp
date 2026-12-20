@@ -5,11 +5,9 @@
 #include "Core/Timer.h"
 #include "imgui_impl_vulkan.h"
 #include "imgui_impl_win32.h"
-#include "Renderer/FrameContext.h"
 #include "Renderer/Loader.h"
 #include "Renderer/Renderer.h"
 #include "Renderer/Importer/ModelImporter.h"
-#include "Renderer/Resources/ResourceManager.h"
 #include "Scene/Camera.h"
 #include "Scene/Light.h"
 #include "Scene/ObjectManager.h"
@@ -38,9 +36,7 @@ Application::Application()
     , mPickPoint()
     , mbPickingEnabled(false)
     , mWindow(nullptr)
-    , mNdcMeshDeferred{}
     , mLoader(nullptr)
-    , mCurSubMeshIndexFocusModel(0)
     , mVkRenderer(nullptr)
     , mImporter(nullptr)
     , mCamera(nullptr)
@@ -225,7 +221,7 @@ bool Application::initializeManagers()
     {
         return false;
     }
-    mLoader = new renderer::Loader(mImporter, mVkRenderer);
+    mLoader = new renderer::Loader(mImporter);
     mObjectManager = new scene::ObjectManager(mVkRenderer);
     return true;
 }

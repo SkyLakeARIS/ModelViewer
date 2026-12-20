@@ -3,14 +3,6 @@
 
 namespace scene
 {
-    ObjectBase::ObjectBase()
-        : mType()
-        , mID(0)
-        , mMesh()
-        , mWorldMatrix(XMMatrixIdentity())
-        , mPosition()
-    {
-    }
 
     ObjectBase::~ObjectBase()
     {
@@ -42,11 +34,6 @@ namespace scene
         {
             descriptorSetIt->second.insert(descriptorSetIt->second.end(), descriptorSets.begin(), descriptorSets.end());
         }
-    }
-
-    void ObjectBase::SetPosition(const XMFLOAT3& position)
-    {
-        mPosition = position;
     }
 
     const renderer::Mesh& ObjectBase::GetMesh() const

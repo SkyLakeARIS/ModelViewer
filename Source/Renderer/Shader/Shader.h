@@ -5,7 +5,6 @@
 namespace renderer
 {
     class ShaderModule;
-    enum class eLayoutType : uint8_t;
     enum class eShader : uint8_t;
 
     class Shader

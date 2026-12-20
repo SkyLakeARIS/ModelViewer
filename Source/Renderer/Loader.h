@@ -2,22 +2,15 @@
 #include "../Util/Type.h"
 #include "Importer/ImportedModelData.h"
 
-namespace scene
-{
-    class ObjectBase;
-}
 
 namespace renderer
 {
     class ModelImporter;
-    class Renderer;
-    class DescriptorAllocator;
-    class ResourceManager;
 
     class Loader
     {
     public:
-        Loader(ModelImporter* const importer, Renderer* const renderer);
+        Loader(ModelImporter* const importer);
         ~Loader();
 
         bool Load(const int8_t* const filePath, ImportedModelContainer& outImportedModelData) const;
@@ -27,6 +20,5 @@ namespace renderer
         bool LoadFloor(ImportedModelContainer& outImportedModelData);
     private:
         ModelImporter* mImporter;
-        Renderer* mRenderer;
     };
 }

@@ -6,7 +6,6 @@
 namespace renderer
 {
     class Buffer;
-    class DescriptorAllocator;
     class Sampler;
     class DescriptorSet;
     class Image;

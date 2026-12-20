@@ -39,15 +39,6 @@ namespace renderer
         static constexpr uint8_t sMaxFrameInFlightCount = 2;
     public:
 
-        // Texture
-        struct TextureInfo
-        {
-            VkImage Image;
-            VkDeviceMemory ImageMemory;
-            VkImageView ImageView;
-            uint32_t Layout;
-            uint32_t Access;
-        };
 
         struct PendingAddObjectEntry
         {
@@ -83,7 +74,6 @@ namespace renderer
         void SubmitCommands() const;
         void Present() const;
 
-        void CountFrame() const;
 
         void WaitForDevice() const;
 
@@ -96,10 +86,8 @@ namespace renderer
         void BindPipeline(HashID hash) const;
 
         ResourceManager* GetResourceManager() const;
-        VkDevice GetDevice() const;
         uint32_t GetNowInFlightIndex() const;
         XMINT2 GetSwapchainExtent() const;
-        FrameContext* GetFrameContext() const;
     private:
         bool createInstance(const char* const appName);
         bool createSurface(HWND handleWindow, HINSTANCE handleInstance);

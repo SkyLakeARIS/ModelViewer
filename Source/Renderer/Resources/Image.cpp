@@ -1,5 +1,4 @@
 #include "Image.h"
-#include "../VkHelper.h"
 #include "../../Util/Macro.h"
 
 namespace renderer

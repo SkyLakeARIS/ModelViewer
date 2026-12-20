@@ -6,11 +6,6 @@
 #include "../Renderer/Importer/ImportedModelData.h"
 #include "../Renderer/Resources/Mesh.h"
 
-namespace renderer
-{
-    struct MeshDataUploadResult;
-    class Renderer;
-}
 
 namespace scene
 {

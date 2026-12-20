@@ -1,30 +1,22 @@
 #include "Loader.h"
-#include "Renderer.h"
 #include "../Util/Macro.h"
 #include "../Util/Util.h"
 #include "Importer/ImportedModelData.h"
 #include "Importer/ModelImporter.h"
 #include "Primitive/MeshGenerator.h"
 #include "Resources/Mesh.h"
-#include "../Scene/Model.h"
-#include "Resources/ResourceManager.h"
 #include "Resources/Texture.h"
-#include "Shader/DescriptorLayout.h"
-#include "Shader/DescriptorSet.h"
 
 namespace renderer
 {
-    Loader::Loader(ModelImporter* const importer, Renderer* const renderer)
+    Loader::Loader(ModelImporter* const importer)
         : mImporter(importer)
-        , mRenderer(renderer)
     {
-        ASSERT(renderer, "renderer가 초기화 되지 않은 것 같습니다.");
     }
 
     Loader::~Loader()
     {
         mImporter = nullptr;
-        mRenderer = nullptr;
     }
 
     bool Loader::Load(const int8_t* const filePath, ImportedModelContainer& outImportedModelData) const

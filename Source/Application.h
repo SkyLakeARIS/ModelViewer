@@ -19,7 +19,6 @@ namespace scene
 
 namespace renderer
 {
-    class ResourceManager;
     class Loader;
     class Renderer;
     class ModelImporter;
@@ -60,9 +59,7 @@ private:
     bool mbPickingEnabled;
 
     Window* mWindow;
-    renderer::Mesh mNdcMeshDeferred;
     renderer::Loader* mLoader;
-    int32_t mCurSubMeshIndexFocusModel;
     renderer::Renderer* mVkRenderer;
     renderer::ModelImporter* mImporter;
     scene::Camera* mCamera;

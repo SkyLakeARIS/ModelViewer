@@ -1,5 +1,4 @@
 #pragma once
-#include "ObjectManager.h"
 #include "../Renderer/Resources/Mesh.h"
 
 namespace renderer
@@ -29,7 +28,6 @@ namespace scene
     class ObjectBase
     {
     public:
-        ObjectBase();
         virtual ~ObjectBase();
 
         virtual void Update(const UpdateParam& updateInfo) = 0;
@@ -38,7 +36,6 @@ namespace scene
 
         void SetMesh(renderer::Mesh& mesh);
         void SetDescriptorSets(renderer::eShader shaderType, std::vector<renderer::DescriptorSet*>& descriptorSets);
-        void SetPosition(const XMFLOAT3& position);
 
         const renderer::Mesh& GetMesh() const;
         int32_t  GetSubMeshCount() const;

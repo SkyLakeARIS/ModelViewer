@@ -36,7 +36,6 @@ namespace renderer
         bool AllocateSet(eLayoutType layoutType, DescriptorSet** outDescriptorSet);
         void ReleaseSet(DescriptorSet* const descriptorSet);
     private:
-        static constexpr uint16_t sMaxDescriptorCount = 64;
         static constexpr uint16_t sMaxDescriptorSetCount = 32;
     private:
         VkDevice mDevice;
