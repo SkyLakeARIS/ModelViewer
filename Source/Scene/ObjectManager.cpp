@@ -199,11 +199,6 @@ namespace scene
         mPendingAddObjects.erase(objectIt);
     }
 
-    void ObjectManager::AddObject(ObjectBase* const object)
-    {
-        mObjects.push_back(object);
-    }
-
     void ObjectManager::RemoveObject(uint32_t id)
     {
         const uint32_t nowInFlightIndex = mRenderer->GetNowInFlightIndex();

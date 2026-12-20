@@ -13,8 +13,6 @@ namespace scene
         void SubmitCommands(renderer::Renderer& renderer, bool bShadowPass) override;
         void Update(const UpdateParam& updateInfo) override;
 
-    private:
-        HashID mBlendHash;
     };
 
 }

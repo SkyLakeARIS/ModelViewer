@@ -27,7 +27,6 @@ namespace renderer
 
     struct ImportedMeshDataUpload
     {
-        // ImportedMeshData배열을 펼치면
         HashID SubModelHash;
         uint8_t* VertexBuffer;
         uint32_t VertexCount;

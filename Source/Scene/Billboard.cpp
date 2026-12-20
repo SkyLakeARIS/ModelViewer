@@ -6,7 +6,6 @@ namespace scene
 {
     Billboard::Billboard(HashID id)
         : ObjectBase(eObjectType::Billboard, id)
-        , mBlendHash(0)
     {
     }
 

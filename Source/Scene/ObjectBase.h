@@ -50,8 +50,6 @@ namespace scene
         const std::unordered_map<renderer::eShader, std::vector<renderer::DescriptorSet*>>& GetDescriptorSets() const;
     protected:
         ObjectBase(eObjectType type, HashID id);
-    private:
-        friend void ObjectManager::CreateObject(ObjectBase** const outObject, eObjectType type);
     protected:
         eObjectType mType;
         uint32_t mID;
