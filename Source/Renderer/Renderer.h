@@ -69,7 +69,8 @@ namespace renderer
         void AddObject(std::vector<ImportedMeshDataUpload>& meshDataList, IObjectUploadListener* const listener);
         void ProcessPendingObjects();
         //
-        bool ReadyForFrame();
+        bool BeginFrame();
+        void EndFrame();
         void BeginRender();
         void EndRender();
         void BeginShadowPass();

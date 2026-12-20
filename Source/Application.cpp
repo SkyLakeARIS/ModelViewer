@@ -155,14 +155,12 @@ void Application::Run()
         lastFrameTime = startTime;
 
 
-        if (mVkRenderer->ReadyForFrame() == false)
+        if (mVkRenderer->BeginFrame() == false)
         {
             continue;
         }
 
         mObjectManager->RemovePendingObjects();
-        mVkRenderer->GetResourceManager()->RemovePendingResources();
-        mVkRenderer->GetFrameContext()->RemovePendingResources();
         mVkRenderer->ProcessPendingObjects();
         mVkRenderer->BeginRender();
 
@@ -177,9 +175,7 @@ void Application::Run()
         mVkRenderer->SubmitCommands();
         mVkRenderer->Present();
 
-        mVkRenderer->GetResourceManager()->CollectOldResources();
-        mVkRenderer->GetFrameContext()->CollectOldResources();
-        mVkRenderer->CountFrame();
+        mVkRenderer->EndFrame();
         ++frameCount;
         if (startTime - lastFPSTime >= 1000.0)
         {

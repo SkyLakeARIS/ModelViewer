@@ -576,7 +576,7 @@ namespace renderer
         }
     }
 
-    bool Renderer::ReadyForFrame()
+    bool Renderer::BeginFrame()
     {
         mFrameContext->WaitForLastFrame();
 
@@ -585,6 +585,8 @@ namespace renderer
         if(mPrevInFlightIndex != nowInFlightIndex)
         {
             RemovePendingResources();
+            mResourceManager->RemovePendingResources();
+            mFrameContext->RemovePendingResources();
         }
         mPrevInFlightIndex = nowInFlightIndex;
 
@@ -605,6 +607,13 @@ namespace renderer
         mFrameContext->ResetFence();
 
         return true;
+    }
+
+    void Renderer::EndFrame()
+    {
+        mResourceManager->CollectOldResources();
+        mFrameContext->CollectOldResources();
+        mFrameContext->CountFrame();
     }
 
     void Renderer::BeginRender()
