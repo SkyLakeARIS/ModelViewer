@@ -3,6 +3,10 @@
 
 namespace scene
 {
+    Sky::Sky(HashID id)
+        :ObjectBase(eObjectType::Sky, id)
+    {
+    }
 
     void Sky::SubmitCommands(renderer::Renderer& renderer, bool bShadowPass)
     {

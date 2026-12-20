@@ -4,9 +4,11 @@
 
 namespace scene
 {
-    Billboard::Billboard()
-        : mBlendHash(0)
-    {}
+    Billboard::Billboard(HashID id)
+        : ObjectBase(eObjectType::Billboard, id)
+        , mBlendHash(0)
+    {
+    }
 
     Billboard::~Billboard()
     {

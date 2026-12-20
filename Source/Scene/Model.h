@@ -6,7 +6,7 @@ namespace scene
     class Model : public ObjectBase
     {
     public:
-        Model() = default;
+        Model(HashID id);
         ~Model() override = default;
 
         void SubmitCommands(renderer::Renderer& renderer, bool bShadowPass) override;

@@ -7,7 +7,7 @@ namespace scene
     class Billboard : public ObjectBase
     {
     public:
-        Billboard();
+        Billboard(HashID id);
         ~Billboard() override;
 
         void SubmitCommands(renderer::Renderer& renderer, bool bShadowPass) override;

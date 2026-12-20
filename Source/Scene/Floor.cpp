@@ -3,6 +3,10 @@
 
 namespace scene
 {
+    Floor::Floor(HashID id)
+        :ObjectBase(eObjectType::Floor, id)
+    {
+    }
 
     void Floor::SubmitCommands(renderer::Renderer& renderer, bool bShadowPass)
     {

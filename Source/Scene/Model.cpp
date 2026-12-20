@@ -3,6 +3,10 @@
 
 namespace scene
 {
+    Model::Model(HashID id)
+        : ObjectBase(eObjectType::Model, id)
+    {
+    }
 
     void Model::SubmitCommands(renderer::Renderer& renderer, bool bShadowPass)
     {

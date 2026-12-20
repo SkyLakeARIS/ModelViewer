@@ -8,7 +8,7 @@ namespace scene
     {
     public:
 
-        Sky() = default;
+        Sky(HashID id);
         ~Sky() override = default;
 
         void SubmitCommands(renderer::Renderer& renderer, bool bShadowPass) override;

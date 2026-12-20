@@ -6,7 +6,7 @@ namespace scene
     class Floor : public ObjectBase
     {
     public:
-        Floor() = default;
+        Floor(HashID id);
         ~Floor() override = default;
 
         void SubmitCommands(renderer::Renderer& renderer, bool bShadowPass) override;

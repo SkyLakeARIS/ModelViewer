@@ -105,23 +105,23 @@ namespace scene
         {
         case eObjectType::Model:
         {
-            (*outObject) = new Model();
+            (*outObject) = new Model(sObjectIdCounter++);
             // TODO: 이후 고도화 과정에서 passkey로 전환하기
             break;
         }
         case eObjectType::Sky:
         {
-            (*outObject) = new Sky();
+            (*outObject) = new Sky(sObjectIdCounter++);
             break;
         }
         case eObjectType::Billboard:
         {
-            (*outObject) = new Billboard();
+            (*outObject) = new Billboard(sObjectIdCounter++);
             break;
         }
         case eObjectType::Floor:
         {
-            (*outObject) = new Floor();
+            (*outObject) = new Floor(sObjectIdCounter++);
             break;
         }
         default:
@@ -130,8 +130,6 @@ namespace scene
             return;
         }
         }
-        (*outObject)->mType = type;
-        (*outObject)->mID = sObjectIdCounter++;
     }
 
     void ObjectManager::CreateObject(eObjectType type, const renderer::ImportedModelContainer& importedMeshes, HashID& outId)

@@ -97,4 +97,13 @@ namespace scene
     {
         return mDescriptorSets;
     }
+
+    ObjectBase::ObjectBase(eObjectType type, HashID id)
+        : mType(type)
+        , mID(id)
+        , mMesh()
+        , mWorldMatrix(XMMatrixIdentity())
+        , mPosition()
+    {
+    }
 }
