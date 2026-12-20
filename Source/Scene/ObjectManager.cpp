@@ -132,7 +132,7 @@ namespace scene
         }
     }
 
-    void ObjectManager::CreateObject(eObjectType type, const renderer::ImportedModelContainer& importedMeshes, HashID& outId)
+    void ObjectManager::CreateObject(eObjectType type, renderer::ImportedModelContainer& importedMeshes, HashID& outId)
     {
         ObjectBase* object = nullptr;
         CreateObject(&object, type);
@@ -145,7 +145,7 @@ namespace scene
         mesh.MinBound = importedMeshes.MinBound;
         mesh.MaxBound = importedMeshes.MaxBound;
         mesh.SubMeshes.reserve(importedMeshes.SubMeshes.size());
-        for(const auto& subMeshImported : importedMeshes.SubMeshes)
+        for(auto& subMeshImported : importedMeshes.SubMeshes)
         {
             renderer::SubMesh subMesh{};
             subMesh.MinBound = subMeshImported.MinBound;
@@ -172,7 +172,7 @@ namespace scene
 
         auto subMeshIt = objectIt->second.Mesh.SubMeshes.begin();
         std::map<renderer::eShader, std::vector<renderer::DescriptorSet*>> descriptorSetsByShader;
-        for(const auto& uploadResult : uploadResults)
+        for(auto& uploadResult : uploadResults)
         {
             subMeshIt->VertexRange = uploadResult.VertexRange;
             subMeshIt->IndexRange = uploadResult.IndexRange;

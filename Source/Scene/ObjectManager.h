@@ -47,7 +47,7 @@ namespace scene
         void SubmitCommands(renderer::Renderer& renderer, bool bShadowPass) const;
 
         void CreateObject(ObjectBase** const outObject, eObjectType type);
-        void CreateObject(eObjectType type, const renderer::ImportedModelContainer& importedMeshes, HashID& outId);
+        void CreateObject(eObjectType type, renderer::ImportedModelContainer& importedMeshes, HashID& outId);
         void AddObject(HashID objectID, std::vector<renderer::MeshDataUploadResult>& uploadResults);
         void RemoveObject(uint32_t id);
         void RemovePendingObjects();
