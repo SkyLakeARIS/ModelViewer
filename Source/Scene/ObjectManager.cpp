@@ -99,7 +99,7 @@ namespace scene
         }
     }
 
-    void ObjectManager::CreateObject(ObjectBase** const outObject, eObjectType type)
+    void ObjectManager::createObject(ObjectBase** const outObject, eObjectType type)
     {
         switch (type)
         {
@@ -135,7 +135,7 @@ namespace scene
     void ObjectManager::CreateObject(eObjectType type, renderer::ImportedModelContainer& importedMeshes, HashID& outId)
     {
         ObjectBase* object = nullptr;
-        CreateObject(&object, type);
+        createObject(&object, type);
 
         const HashID id = object->GetID();
         outId = id;

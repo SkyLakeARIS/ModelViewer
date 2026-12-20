@@ -46,7 +46,6 @@ namespace scene
         void UpdateObjects(const UpdateParam& updateInfo) const;
         void SubmitCommands(renderer::Renderer& renderer, bool bShadowPass) const;
 
-        void CreateObject(ObjectBase** const outObject, eObjectType type);
         void CreateObject(eObjectType type, renderer::ImportedModelContainer& importedMeshes, HashID& outId);
         void AddObject(HashID objectID, std::vector<renderer::MeshDataUploadResult>& uploadResults);
         void RemoveObject(uint32_t id);
@@ -54,6 +53,7 @@ namespace scene
 
         void PickObject(const XMINT2& pickPoint, const XMINT2& resolution, const XMFLOAT3& cameraPosition, const XMMATRIX& viewProjMatrixInv, uint32_t& outObjectId);
     private:
+        void createObject(ObjectBase** const outObject, eObjectType type);
         void removeObjects();
     private:
         static uint32_t sObjectIdCounter;
