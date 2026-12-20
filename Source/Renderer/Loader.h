@@ -1,5 +1,6 @@
 #pragma once
 #include "../Util/Type.h"
+#include "Importer/ImportedModelData.h"
 
 namespace scene
 {
@@ -19,11 +20,11 @@ namespace renderer
         Loader(ModelImporter* const importer, Renderer* const renderer);
         ~Loader();
 
-        bool Load(const int8_t* const filePath, scene::ObjectBase** outModel) const;
+        bool Load(const int8_t* const filePath, ImportedModelContainer& outImportedModelData) const;
         // TODO: 포팅 작업을 완료하고 고도화 작업을 위해서 우선은 기존 Scene을 구성하던 물체 개별 로드 함수를 생성 - 고도화 시 자체 포멧에 따라 일반화 예정
-        bool LoadSkybox(scene::ObjectBase* const sky);
-        bool LoadBillboard(scene::ObjectBase* const billboard);
-        bool LoadFloor(scene::ObjectBase* floor);
+        bool LoadSkybox(ImportedModelContainer& outImportedModelData);
+        bool LoadBillboard(ImportedModelContainer& outImportedModelData);
+        bool LoadFloor(ImportedModelContainer& outImportedModelData);
     private:
         ModelImporter* mImporter;
         Renderer* mRenderer;

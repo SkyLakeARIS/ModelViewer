@@ -14,6 +14,7 @@
 #include "Resources/Buffer.h"
 #include "Resources/Image.h"
 #include "Resources/ResourceManager.h"
+#include "Resources/Texture.h"
 #include "Shader/DescriptorAllocator.h"
 #include "Shader/DescriptorLayout.h"
 
@@ -55,6 +56,28 @@ namespace renderer
 
     Renderer::~Renderer()
     {
+        while(mPendingObjects.empty() == false)
+        {
+            delete mPendingObjects.front().Listener;
+            mPendingObjects.front().Listener = nullptr;
+            for(auto& meshData : mPendingObjects.front().MeshDataList)
+            {
+                delete[] meshData.VertexBuffer;
+                meshData.VertexBuffer = nullptr;
+
+                delete[] meshData.IndexBuffer;
+                meshData.IndexBuffer = nullptr;
+
+                meshData.States.clear();
+                std::vector<PipelineStates>().swap(meshData.States);
+
+            }
+            mPendingObjects.front().MeshDataList.clear();
+            std::vector<ImportedMeshDataUpload>().swap(mPendingObjects.front().MeshDataList);
+
+            mPendingObjects.pop();
+        }
+
         for(auto& images : mPendingImages)
         {
             for(auto& image : images)
@@ -463,6 +486,94 @@ namespace renderer
     {
         const VkCommandBuffer cmdBuffer = mFrameContext->GetCommandBufferInFlight();
         vkCmdDrawIndexed(cmdBuffer, indexCount, 1, indexOffset, vertexOffset, 0);
+    }
+
+    void Renderer::AddObject(std::vector<ImportedMeshDataUpload>& meshDataList, IObjectUploadListener* const listener)
+    {
+        PendingAddObjectEntry pendingAddObjectEntry{};
+        pendingAddObjectEntry.MeshDataList = std::move(meshDataList);
+        pendingAddObjectEntry.Listener = listener;
+        mPendingObjects.push(std::move(pendingAddObjectEntry));
+    }
+
+    void Renderer::ProcessPendingObjects()
+    {
+        while(mPendingObjects.empty() == false)
+        {
+            PendingAddObjectEntry& pendingAddObjectEntry = mPendingObjects.front();
+            ASSERT(pendingAddObjectEntry.Listener, "리스너가 nullptr 입니다. 리스너가 설정되어 있어야 합니다.");
+            ASSERT(pendingAddObjectEntry.MeshDataList.empty() == false, "MeshData 리스트가 비어있습니다.");
+
+            std::vector<MeshDataUploadResult> uploadResults;
+            uploadResults.reserve(pendingAddObjectEntry.MeshDataList.size());
+
+            for (auto& meshDataUpload : pendingAddObjectEntry.MeshDataList)
+            {
+                MeshDataUploadResult renderInfoData = {};
+
+                mResourceManager->AddBufferData(meshDataUpload.VertexBuffer, meshDataUpload.VertexCount, meshDataUpload.VertexFormatSize, meshDataUpload.IndexBuffer, meshDataUpload.IndexCount, meshDataUpload.IndexFormatSize, meshDataUpload.SubModelHash, renderInfoData.VertexRange, renderInfoData.IndexRange);
+
+                for (EnumInt textureType = 0; textureType < static_cast<EnumInt>(renderer::eTextureType::TextureTypeCount); ++textureType)
+                {
+                    if (meshDataUpload.Textures[textureType].FilePath[0] != 0)
+                    {
+                        HashID texHash;
+                        mResourceManager->AddTexture(meshDataUpload.Textures[textureType].FilePath, texHash);
+                        renderInfoData.TexHashes.push_back({ static_cast<eTextureType>(textureType), texHash });
+                    }
+                }
+
+                const eShader shaderType = meshDataUpload.States.front().Shader;
+                eLayoutType layoutType = DescriptorLayout::GetLayoutTypeByShaderType(shaderType);
+                DescriptorSet* descriptorSet = nullptr;
+
+                if (CreateDescriptorSet(meshDataUpload.SubModelHash, meshDataUpload.ObjectID, layoutType, &descriptorSet) == false)
+                {
+                    ASSERT(false, "Model 업로드 중 DescriptorSet 구성 실패. filePath(%s)", meshDataUpload.SubMeshName);
+                }
+
+                std::vector<DescriptorWriteInfo> writeInfos;
+                DescriptorLayout::GetLayoutWriteInfosByShader(layoutType, shaderType, writeInfos);
+                for (auto& writeInfo : writeInfos)
+                {
+                    if (writeInfo.bTexture && writeInfo.TextureType != eTextureType::TextureTypeCount)
+                    {
+                        const Texture* const texture = mResourceManager->TryGetTexture(renderInfoData.TexHashes[static_cast<EnumInt>(writeInfo.TextureType)].second);
+                        ASSERT(texture != nullptr, "Model 업로드 중 텍스처가 없습니다. textureType(%u), filePath(%s)", static_cast<EnumInt>(writeInfo.TextureType), meshDataUpload.Textures[static_cast<EnumInt>(writeInfo.TextureType)].FilePath);
+                        writeInfo.ImageView = texture->GetImageView();
+                    }
+                    else if (writeInfo.Descriptor.Type == VK_DESCRIPTOR_TYPE_SAMPLER)
+                    {
+                        writeInfo.Sampler = mResourceManager->GetSamplerByType(eSamplerType::Linear);
+                    }
+                }
+                descriptorSet->UpdateDescriptorSet(writeInfos);
+                renderInfoData.DescriptorSets.push_back({ shaderType, descriptorSet });
+
+                for (const auto& states : meshDataUpload.States)
+                {
+                    HashID passPipelineHash;
+                    mResourceManager->AddPipeline(passPipelineHash, states.Shader, states.VertexFormat, states.Topology, states.RasterType, states.BlendState, states.DepthStencilState, states.RenderPass);
+
+                    ASSERT(passPipelineHash, "Model 업로드 중 파이프라인 구성 실패. renderPass(%u) pipelineHash(%u), filePath(%s)", static_cast<EnumInt>(states.RenderPass), passPipelineHash, meshDataUpload.SubMeshName);
+
+                    renderInfoData.Pipelines.insert({ states.RenderPass, passPipelineHash });
+                }
+
+                uploadResults.push_back(std::move(renderInfoData));
+                delete[] meshDataUpload.VertexBuffer;
+                meshDataUpload.VertexBuffer = nullptr;
+                delete[] meshDataUpload.IndexBuffer;
+                meshDataUpload.IndexBuffer = nullptr;
+            }
+
+            pendingAddObjectEntry.Listener->OnCompleteUpload(uploadResults);
+            delete pendingAddObjectEntry.Listener;
+            pendingAddObjectEntry.Listener = nullptr;
+            pendingAddObjectEntry.MeshDataList.clear();
+            std::vector<ImportedMeshDataUpload>().swap(pendingAddObjectEntry.MeshDataList);
+            mPendingObjects.pop();
+        }
     }
 
     bool Renderer::ReadyForFrame()

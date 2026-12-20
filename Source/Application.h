@@ -1,6 +1,7 @@
 #pragma once
 #include "Renderer/Resources/Mesh.h"
 #include "framework.h"
+#include "Scene/ObjectBase.h"
 
 namespace core
 {
@@ -43,6 +44,7 @@ private:
 
     void renderScene();
 
+    void addObject(const int8_t* const filePath, scene::eObjectType objectType);
 private:
     static const uint32_t sResolutionValues[];
     static const char* sResolutionStrings[];

@@ -1,6 +1,7 @@
 #include "MeshGenerator.h"
 #include "../../Util/Macro.h"
 #include "../../Util/Util.h"
+#include "../Importer/ImportedModelData.h"
 #include "../Resources/Mesh.h"
 
 namespace renderer
@@ -10,7 +11,7 @@ namespace renderer
 
     // from: https://www.braynzarsoft.net/viewtutorial/q16390-20-cube-mapping-skybox
     // fix: changed cap indices winding to CW for consistency.
-    void MeshGenerator::CreateSphere(uint16_t latLines, uint16_t lonLines, Mesh& outMesh, uint8_t** const outVertices, uint32_t& outVertexCount, uint8_t** const outIndices, uint32_t& outIndexCount)
+    void MeshGenerator::CreateSphere(uint16_t latLines, uint16_t lonLines, ImportedModelContainer& outModelContainer)
     {
         ASSERT(latLines > 0, "latLines too small. (line > 0)");
         ASSERT(lonLines > 0, "lonLines too small. (line > 0)");
@@ -18,8 +19,9 @@ namespace renderer
         const uint32_t numVertex = ((latLines - 2) * lonLines) + 2;
         const uint32_t numFace = ((latLines - 3) * (lonLines) * 2) + (lonLines * 2);
 
-        *outVertices = new uint8_t[numVertex * sizeof(VertexP)];
-        VertexP* const vertices = reinterpret_cast<VertexP*>(*outVertices);
+        ImportedMeshDataUpload newMeshDataUpload = {};
+        newMeshDataUpload.VertexBuffer = new uint8_t[numVertex * sizeof(VertexP)];
+        VertexP* const vertices = reinterpret_cast<VertexP*>(newMeshDataUpload.VertexBuffer);
 
         vertices[0].Position.x = 0.0f;
         vertices[0].Position.y = 0.0f;
@@ -52,8 +54,8 @@ namespace renderer
         vertices[numVertex - 1U].Position.z = -1.0f;
 
         const uint32_t numIndex = numFace * 3U;
-        *outIndices = new uint8_t[numIndex * sizeof(uint32_t)];
-        uint32_t* const indices = reinterpret_cast<uint32_t*>(*outIndices);
+        newMeshDataUpload.IndexBuffer = new uint8_t[numIndex * sizeof(uint32_t)];
+        uint32_t* const indices = reinterpret_cast<uint32_t*>(newMeshDataUpload.IndexBuffer);
 
         int k = 0;
         for (uint32_t l = 0U; l < lonLines - 1U; ++l)
@@ -108,40 +110,47 @@ namespace renderer
         indices[k + 2] = numVertex - 1U;
 
 
-        outMesh.VertexFormat = eVertexFormat::P;
-        SubMesh newSubMesh = {};
+        newMeshDataUpload.VertexCount = numVertex;
+        newMeshDataUpload.IndexCount = numIndex;
+        newMeshDataUpload.IndexFormatSize = sizeof(uint32_t);
+        PipelineStates states = {};
+        states.VertexFormat = eVertexFormat::P;
+        newMeshDataUpload.States.push_back(states);
+        newMeshDataUpload.VertexFormatSize = GetVertexStrideSize(states.VertexFormat);
+
+        ImportedMeshData newMeshData = {};
 
         int8_t virtualFilePath[util::MAX_PATH_LENGTH] = {};
         const int32_t pathLength = sprintf_s(reinterpret_cast<char*>(virtualFilePath), util::MAX_PATH_LENGTH, "%sPrimitive_Sphere_%d_%d.mesh", reinterpret_cast<const char*>(VIRTUAL_ROOT_PATH), latLines, lonLines);
         ASSERT(pathLength < util::MAX_PATH_LENGTH, "file path too long. length(%d), limit(%d)", pathLength, util::MAX_PATH_LENGTH);
 
-        (void)memcpy(outMesh.MeshName, virtualFilePath, pathLength + 1);
-        (void)memcpy(newSubMesh.SubMeshName, virtualFilePath, pathLength + 1);
-        outMesh.MeshHash = util::GetDjb2Hash(virtualFilePath);
-        newSubMesh.SubMeshHash = outMesh.MeshHash;
+        (void)memcpy(outModelContainer.MeshName, virtualFilePath, pathLength + 1);
+        (void)memcpy(newMeshData.MeshName, virtualFilePath, pathLength + 1);
+        (void)memcpy(newMeshDataUpload.SubMeshName, virtualFilePath, pathLength + 1);
+        outModelContainer.ModelHash = util::GetDjb2Hash(virtualFilePath);
+        newMeshData.SubModelHash = outModelContainer.ModelHash;
+        newMeshDataUpload.SubModelHash = outModelContainer.ModelHash;
 
-        calcMeshBounds(vertices, numVertex, sizeof(VertexP), newSubMesh.MinBound, newSubMesh.MaxBound);
+        calcMeshBounds(vertices, numVertex, newMeshDataUpload.VertexFormatSize, newMeshData.MinBound, newMeshData.MaxBound);
 
-        outVertexCount = numVertex;
-        outIndexCount = numIndex;
+        outModelContainer.SubMeshes.push_back(std::move(newMeshData));
+        outModelContainer.SubMeshesUpload.push_back(std::move(newMeshDataUpload));
 
-        outMesh.SubMeshes.push_back(std::move(newSubMesh));
-
-        outMesh.MinBound = { FLT_MAX, FLT_MAX, FLT_MAX };
-        outMesh.MaxBound = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
-        for (const auto& subMesh : outMesh.SubMeshes)
+        outModelContainer.MinBound = { FLT_MAX, FLT_MAX, FLT_MAX };
+        outModelContainer.MaxBound = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
+        for (const auto& subMesh : outModelContainer.SubMeshes)
         {
-            outMesh.MinBound.x = std::min(outMesh.MinBound.x, subMesh.MinBound.x);
-            outMesh.MinBound.y = std::min(outMesh.MinBound.y, subMesh.MinBound.y);
-            outMesh.MinBound.z = std::min(outMesh.MinBound.z, subMesh.MinBound.z);
+            outModelContainer.MinBound.x = std::min(outModelContainer.MinBound.x, subMesh.MinBound.x);
+            outModelContainer.MinBound.y = std::min(outModelContainer.MinBound.y, subMesh.MinBound.y);
+            outModelContainer.MinBound.z = std::min(outModelContainer.MinBound.z, subMesh.MinBound.z);
 
-            outMesh.MaxBound.x = std::max(outMesh.MaxBound.x, subMesh.MaxBound.x);
-            outMesh.MaxBound.y = std::max(outMesh.MaxBound.y, subMesh.MaxBound.y);
-            outMesh.MaxBound.z = std::max(outMesh.MaxBound.z, subMesh.MaxBound.z);
+            outModelContainer.MaxBound.x = std::max(outModelContainer.MaxBound.x, subMesh.MaxBound.x);
+            outModelContainer.MaxBound.y = std::max(outModelContainer.MaxBound.y, subMesh.MaxBound.y);
+            outModelContainer.MaxBound.z = std::max(outModelContainer.MaxBound.z, subMesh.MaxBound.z);
         }
     }
 
-    void MeshGenerator::CreateGrid(XMFLOAT2 startPoint, uint16_t horizontalLines, uint16_t verticalLines, float gapEachLine, Mesh& outMesh, uint8_t** const outVertices, uint32_t& outVertexCount, uint8_t** const outIndices, uint32_t& outIndexCount)
+    void MeshGenerator::CreateGrid(XMFLOAT2 startPoint, uint16_t horizontalLines, uint16_t verticalLines, float gapEachLine, ImportedModelContainer& outModelContainer)
     {
         ASSERT(horizontalLines >= 2, "horizontalLines must be 2 or greater. passed(%d)", horizontalLines);
         ASSERT(verticalLines >= 2, "verticalLines must be 2 or greater. passed(%d)", verticalLines);
@@ -151,13 +160,11 @@ namespace renderer
         const int32_t numVertices = (verticalLines * 2) * numRows;
         const int32_t numIndices = numRows * (verticalLines - 1) * 6;
 
-        ASSERT(*outVertices == nullptr, "outVertices는 비어있어야 합니다.");
-        ASSERT(*outIndices == nullptr, "outIndices는 비어있어야 합니다.");
-
-        *outVertices = new uint8_t[numVertices * sizeof(VertexPTN)];
-        VertexPTN* const vertices = reinterpret_cast<VertexPTN*>(*outVertices);
-        *outIndices = new uint8_t[numIndices * sizeof(uint32_t)];
-        uint32_t* const indices = reinterpret_cast<uint32_t*>(*outIndices);
+        ImportedMeshDataUpload newMeshDataUpload = {};
+        newMeshDataUpload.VertexBuffer = new uint8_t[numVertices * sizeof(VertexPTN)];
+        VertexPTN* const vertices = reinterpret_cast<VertexPTN*>(newMeshDataUpload.VertexBuffer);
+        newMeshDataUpload.IndexBuffer = new uint8_t[numIndices * sizeof(uint32_t)];
+        uint32_t* const indices = reinterpret_cast<uint32_t*>(newMeshDataUpload.IndexBuffer);
 
         VertexPTN* curVertices = vertices;
         XMFLOAT2  pos(startPoint);
@@ -232,46 +239,46 @@ namespace renderer
             XMStoreFloat3(&(curVertices + index)->Normal, vNormal);
         }
 
-        outMesh.VertexFormat = eVertexFormat::PTN;
-        const int16_t strideVertex = GetVertexStrideSize(outMesh.VertexFormat);
-        SubMesh newSubMesh = {};
+        newMeshDataUpload.VertexCount = numVertices;
+        newMeshDataUpload.IndexCount = numIndices;
+        PipelineStates states = {};
+        states.VertexFormat = eVertexFormat::PTN;
+        newMeshDataUpload.States.push_back(states);
+        newMeshDataUpload.VertexFormatSize = GetVertexStrideSize(states.VertexFormat);
+        newMeshDataUpload.IndexFormatSize = sizeof(uint32_t);
+
+        ImportedMeshData newMeshData = {};
         int8_t virtualFilePath[util::MAX_PATH_LENGTH] = {};
         const int32_t pathLength = sprintf_s(reinterpret_cast<char*>(virtualFilePath), util::MAX_PATH_LENGTH, "%sPrimitive_Grid_%d_%d.mesh", reinterpret_cast<const char*>(VIRTUAL_ROOT_PATH), verticalLines, horizontalLines);
         ASSERT(pathLength < util::MAX_PATH_LENGTH, "file path too long. length(%d), limit(%d)", pathLength, util::MAX_PATH_LENGTH);
 
-        (void)memcpy(outMesh.MeshName, virtualFilePath, pathLength + 1);
-        (void)memcpy(newSubMesh.SubMeshName, virtualFilePath, pathLength + 1);
-        outMesh.MeshHash = util::GetDjb2Hash(virtualFilePath);
-        newSubMesh.SubMeshHash = outMesh.MeshHash;
+        (void)memcpy(outModelContainer.MeshName, virtualFilePath, pathLength + 1);
+        (void)memcpy(newMeshData.MeshName, virtualFilePath, pathLength + 1);
+        (void)memcpy(newMeshDataUpload.SubMeshName, virtualFilePath, pathLength + 1);
+        outModelContainer.ModelHash = util::GetDjb2Hash(virtualFilePath);
+        newMeshData.SubModelHash = outModelContainer.ModelHash;
+        newMeshDataUpload.SubModelHash = outModelContainer.ModelHash;
 
+        calcMeshBounds(vertices, numVertices, newMeshDataUpload.VertexFormatSize, newMeshData.MinBound, newMeshData.MaxBound);
 
-        (void)memcpy(outMesh.MeshName, virtualFilePath, pathLength + 1);
-        (void)memcpy(newSubMesh.SubMeshName, virtualFilePath, pathLength + 1);
-        outMesh.MeshHash = util::GetDjb2Hash(virtualFilePath);
-        newSubMesh.SubMeshHash = outMesh.MeshHash;
+        outModelContainer.SubMeshes.push_back(std::move(newMeshData));
+        outModelContainer.SubMeshesUpload.push_back(std::move(newMeshDataUpload));
 
-        calcMeshBounds(vertices, numVertices, sizeof(VertexPTN), newSubMesh.MinBound, newSubMesh.MaxBound);
-
-        outVertexCount = numVertices;
-        outIndexCount = numIndices;
-
-        outMesh.SubMeshes.push_back(std::move(newSubMesh));
-
-        outMesh.MinBound = { FLT_MAX, FLT_MAX, FLT_MAX };
-        outMesh.MaxBound = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
-        for (const auto& subMesh : outMesh.SubMeshes)
+        outModelContainer.MinBound = { FLT_MAX, FLT_MAX, FLT_MAX };
+        outModelContainer.MaxBound = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
+        for (const auto& subMesh : outModelContainer.SubMeshes)
         {
-            outMesh.MinBound.x = std::min(outMesh.MinBound.x, subMesh.MinBound.x);
-            outMesh.MinBound.y = std::min(outMesh.MinBound.y, subMesh.MinBound.y);
-            outMesh.MinBound.z = std::min(outMesh.MinBound.z, subMesh.MinBound.z);
+            outModelContainer.MinBound.x = std::min(outModelContainer.MinBound.x, subMesh.MinBound.x);
+            outModelContainer.MinBound.y = std::min(outModelContainer.MinBound.y, subMesh.MinBound.y);
+            outModelContainer.MinBound.z = std::min(outModelContainer.MinBound.z, subMesh.MinBound.z);
 
-            outMesh.MaxBound.x = std::max(outMesh.MaxBound.x, subMesh.MaxBound.x);
-            outMesh.MaxBound.y = std::max(outMesh.MaxBound.y, subMesh.MaxBound.y);
-            outMesh.MaxBound.z = std::max(outMesh.MaxBound.z, subMesh.MaxBound.z);
+            outModelContainer.MaxBound.x = std::max(outModelContainer.MaxBound.x, subMesh.MaxBound.x);
+            outModelContainer.MaxBound.y = std::max(outModelContainer.MaxBound.y, subMesh.MaxBound.y);
+            outModelContainer.MaxBound.z = std::max(outModelContainer.MaxBound.z, subMesh.MaxBound.z);
         }
     }
 
-    void MeshGenerator::CreatePlane(Mesh& outMesh, uint8_t** const outVertices, uint32_t& outVertexCount, uint8_t** const outIndices, uint32_t& outIndexCount)
+    void MeshGenerator::CreatePlane(ImportedModelContainer& outModelContainer)
     {
 
         constexpr VertexPT vertices[] =
@@ -294,43 +301,48 @@ namespace renderer
             3,
         };
 
-        outMesh.VertexFormat = eVertexFormat::PT;
-        SubMesh newSubMesh = {};
+        ImportedMeshDataUpload newMeshDataUpload = {};
+        newMeshDataUpload.VertexBuffer = new uint8_t[sizeof(vertices)];
+        (void)memcpy(newMeshDataUpload.VertexBuffer, vertices, sizeof(vertices));
+        newMeshDataUpload.IndexBuffer = new uint8_t[sizeof(indices)];
+        (void)memcpy(newMeshDataUpload.IndexBuffer, indices, sizeof(indices));
+        newMeshDataUpload.VertexCount = static_cast<uint32_t>(std::size(vertices));
+        newMeshDataUpload.IndexCount = static_cast<uint32_t>(std::size(indices));
+        PipelineStates states = {};
+        states.VertexFormat = eVertexFormat::PT;
+        newMeshDataUpload.States.push_back(states);
+        newMeshDataUpload.VertexFormatSize = GetVertexStrideSize(states.VertexFormat);
+        newMeshDataUpload.IndexFormatSize = sizeof(uint32_t);
+
+        ImportedMeshData newMeshData = {};
         int8_t virtualFilePath[util::MAX_PATH_LENGTH] = {};
         const int32_t pathLength = sprintf_s(reinterpret_cast<char*>(virtualFilePath), util::MAX_PATH_LENGTH, "%sPrimitive_Plane.mesh", reinterpret_cast<const char*>(VIRTUAL_ROOT_PATH));
         ASSERT(pathLength < util::MAX_PATH_LENGTH, "file path too long. length(%d), limit(%d)", pathLength, util::MAX_PATH_LENGTH);
 
-        (void)memcpy(outMesh.MeshName, virtualFilePath, pathLength + 1);
-        (void)memcpy(newSubMesh.SubMeshName, virtualFilePath, pathLength + 1);
-        outMesh.MeshHash = util::GetDjb2Hash(virtualFilePath);
-        newSubMesh.SubMeshHash = outMesh.MeshHash;
+        (void)memcpy(outModelContainer.MeshName, virtualFilePath, pathLength + 1);
+        (void)memcpy(newMeshData.MeshName, virtualFilePath, pathLength + 1);
+        (void)memcpy(newMeshDataUpload.SubMeshName, virtualFilePath, pathLength + 1);
+        outModelContainer.ModelHash = util::GetDjb2Hash(virtualFilePath);
+        newMeshData.SubModelHash = outModelContainer.ModelHash;
+        newMeshDataUpload.SubModelHash = outModelContainer.ModelHash;
 
-        ASSERT(*outVertices == nullptr, "outVertices는 비어있어야 합니다.");
-        ASSERT(*outIndices == nullptr, "outIndices는 비어있어야 합니다.");
-        outVertexCount = static_cast<uint32_t>(std::size(vertices));
-        outIndexCount = static_cast<uint32_t>(std::size(indices));
-        *outVertices = new uint8_t[sizeof(vertices)];
-        *outIndices = new uint8_t[sizeof(indices)];
+        newMeshData.MinBound = MinBound;
+        newMeshData.MaxBound = MaxBound;
 
-        newSubMesh.MinBound = MinBound;
-        newSubMesh.MaxBound = MaxBound;
+        outModelContainer.SubMeshes.push_back(std::move(newMeshData));
+        outModelContainer.SubMeshesUpload.push_back(std::move(newMeshDataUpload));
 
-        (void)memcpy(*outVertices, vertices, sizeof(vertices));
-        (void)memcpy(*outIndices, indices, sizeof(indices));
-
-        outMesh.SubMeshes.push_back(std::move(newSubMesh));
-
-        outMesh.MinBound = { FLT_MAX, FLT_MAX, FLT_MAX };
-        outMesh.MaxBound = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
-        for (const auto& subMesh : outMesh.SubMeshes)
+        outModelContainer.MinBound = { FLT_MAX, FLT_MAX, FLT_MAX };
+        outModelContainer.MaxBound = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
+        for (const auto& subMesh : outModelContainer.SubMeshes)
         {
-            outMesh.MinBound.x = std::min(outMesh.MinBound.x, subMesh.MinBound.x);
-            outMesh.MinBound.y = std::min(outMesh.MinBound.y, subMesh.MinBound.y);
-            outMesh.MinBound.z = std::min(outMesh.MinBound.z, subMesh.MinBound.z);
+            outModelContainer.MinBound.x = std::min(outModelContainer.MinBound.x, subMesh.MinBound.x);
+            outModelContainer.MinBound.y = std::min(outModelContainer.MinBound.y, subMesh.MinBound.y);
+            outModelContainer.MinBound.z = std::min(outModelContainer.MinBound.z, subMesh.MinBound.z);
 
-            outMesh.MaxBound.x = std::max(outMesh.MaxBound.x, subMesh.MaxBound.x);
-            outMesh.MaxBound.y = std::max(outMesh.MaxBound.y, subMesh.MaxBound.y);
-            outMesh.MaxBound.z = std::max(outMesh.MaxBound.z, subMesh.MaxBound.z);
+            outModelContainer.MaxBound.x = std::max(outModelContainer.MaxBound.x, subMesh.MaxBound.x);
+            outModelContainer.MaxBound.y = std::max(outModelContainer.MaxBound.y, subMesh.MaxBound.y);
+            outModelContainer.MaxBound.z = std::max(outModelContainer.MaxBound.z, subMesh.MaxBound.z);
         }
     }
 

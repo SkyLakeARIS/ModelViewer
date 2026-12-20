@@ -13,6 +13,23 @@ namespace scene
 {
     uint32_t ObjectManager::sObjectIdCounter = 1;
 
+    ObjectUploadListener::ObjectUploadListener(ObjectManager* const objectManager, HashID objectID)
+        : mObjectID(objectID)
+        , mObjectManager(objectManager)
+    {
+    }
+
+    ObjectUploadListener::~ObjectUploadListener()
+    {
+        mObjectID = 0;
+        mObjectManager = nullptr;
+    }
+
+    void ObjectUploadListener::OnCompleteUpload(std::vector<renderer::MeshDataUploadResult>& uploadResults) const
+    {
+        mObjectManager->AddObject(mObjectID, uploadResults);
+    }
+
     ObjectManager::ObjectManager(renderer::Renderer* const renderer)
         : mRenderer(renderer)
     {
@@ -56,6 +73,14 @@ namespace scene
         mPendingObjects.clear();
         std::vector <std::vector<ObjectBase*>>().swap(mPendingObjects);
 
+        for (auto& pendingList : mPendingAddObjects)
+        {
+            delete pendingList.second.Object;
+            pendingList.second.Object = nullptr;
+            pendingList.second.Mesh.SubMeshes.clear();
+            std::vector<renderer::SubMesh>().swap(pendingList.second.Mesh.SubMeshes);
+        }
+        mPendingAddObjects.clear();
     }
 
     void ObjectManager::UpdateObjects(const UpdateParam& updateInfo) const
@@ -107,6 +132,73 @@ namespace scene
         }
         (*outObject)->mType = type;
         (*outObject)->mID = sObjectIdCounter++;
+    }
+
+    void ObjectManager::CreateObject(eObjectType type, const renderer::ImportedModelContainer& importedMeshes, HashID& outId)
+    {
+        ObjectBase* object = nullptr;
+        CreateObject(&object, type);
+
+        const HashID id = object->GetID();
+        outId = id;
+        renderer::Mesh mesh{};
+        mesh.MeshHash = importedMeshes.ModelHash;
+        (void)memcpy(mesh.MeshName, importedMeshes.MeshName, util::MAX_NAME_LENGTH);
+        mesh.MinBound = importedMeshes.MinBound;
+        mesh.MaxBound = importedMeshes.MaxBound;
+        mesh.SubMeshes.reserve(importedMeshes.SubMeshes.size());
+        for(const auto& subMeshImported : importedMeshes.SubMeshes)
+        {
+            renderer::SubMesh subMesh{};
+            subMesh.MinBound = subMeshImported.MinBound;
+            subMesh.MaxBound = subMeshImported.MaxBound;
+            subMesh.Material.PhongFactors = std::move(subMeshImported.MaterialParam);
+            subMesh.SubMeshHash = subMeshImported.SubModelHash;
+            (void)memcpy(subMesh.SubMeshName, subMeshImported.MeshName, util::MAX_NAME_LENGTH);
+            mesh.SubMeshes.push_back(std::move(subMesh));
+        }
+        PendingAddObjectEntry pendingAddObjectEntry;
+        pendingAddObjectEntry.Object = object;
+        pendingAddObjectEntry.Mesh = std::move(mesh);
+        mPendingAddObjects.insert({id, std::move(pendingAddObjectEntry)});
+    }
+
+    void ObjectManager::AddObject(HashID objectID, std::vector<renderer::MeshDataUploadResult>& uploadResults)
+    {
+        ASSERT(objectID > 0, "유효하지 않은 objectID입니다. id(%u)", objectID);
+        ASSERT(uploadResults.empty() == false, "업로드 데이터 리스트가 비어있습니다. id(%u) size(%d)", objectID, uploadResults.size());
+
+        const auto& objectIt = mPendingAddObjects.find(objectID);
+        ASSERT(objectIt != mPendingAddObjects.end(), "존재하지 않는 id의 object를 추가하려 합니다. id(%u)", objectID);
+        ASSERT(objectIt->second.Mesh.SubMeshes.size() == uploadResults.size(), "UploadResult 리스트 요소가 SubMesh 의 수와 맞지 않습니다. SubMeshCount(%d), UploadResultCount(%d), id(%u)", objectIt->second.Mesh.SubMeshes.size(), uploadResults.size(), objectID);
+
+        auto subMeshIt = objectIt->second.Mesh.SubMeshes.begin();
+        std::map<renderer::eShader, std::vector<renderer::DescriptorSet*>> descriptorSetsByShader;
+        for(const auto& uploadResult : uploadResults)
+        {
+            subMeshIt->VertexRange = uploadResult.VertexRange;
+            subMeshIt->IndexRange = uploadResult.IndexRange;
+            for(const auto& texPair : uploadResult.TexHashes)
+            {
+                subMeshIt->Material.TextureHashes[static_cast<EnumInt>(texPair.first)] = texPair.second;
+            }
+            subMeshIt->Pipelines = std::move(uploadResult.Pipelines);
+
+            for(const auto& descriptorSetPair : uploadResult.DescriptorSets)
+            {
+                descriptorSetsByShader[descriptorSetPair.first].push_back(descriptorSetPair.second);
+            }
+            ++subMeshIt;
+        }
+
+        for(auto& descriptorSetIt : descriptorSetsByShader)
+        {
+            objectIt->second.Object->SetDescriptorSets(descriptorSetIt.first, descriptorSetIt.second);
+        }
+        objectIt->second.Object->SetMesh(objectIt->second.Mesh);
+        mObjects.push_back(objectIt->second.Object);
+        objectIt->second.Object = nullptr;
+        mPendingAddObjects.erase(objectIt);
     }
 
     void ObjectManager::AddObject(ObjectBase* const object)

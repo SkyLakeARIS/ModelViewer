@@ -73,10 +73,15 @@ namespace renderer
         preprocess(nullptr, rootNode, nodes);
 
         modelContainer.SubMeshes.reserve(nodes.size());
+        modelContainer.SubMeshesUpload.reserve(nodes.size());
+
+        // MEMO: parseMesh에서 SubModelHash를 구할 때 ModelHash를 사용하므로 먼저 세팅
+        modelContainer.ModelHash = modelHash;
+        const int32_t fileNameLength = static_cast<int32_t>(strlen(reinterpret_cast<const char*>(fileName)));
+        ASSERT(fileNameLength < util::MAX_NAME_LENGTH, "파일 이름이 버퍼 사이즈보다 큽니다. 파일 이름을 줄이거나, util의 Length 상수 조정이 필요합니다. fileNameLength(%d)", fileNameLength);
+        (void)memcpy(modelContainer.MeshName, fileName, fileNameLength + 1);
 
         parseMesh(nodes, modelContainer);
-
-        modelContainer.ModelHash = modelHash;
 
         parseTextureInfo(nodes, modelContainer);
 
@@ -132,6 +137,7 @@ namespace renderer
             indexMap.clear();
             FbxMesh* currentMesh = outNodes[nodeIndex]->GetMesh(); // mesh
             ImportedMeshData newMeshData = {};
+            ImportedMeshDataUpload newMeshDataUpload = {};
 
             FbxVector4 minMeshBound;
             FbxVector4 maxMeshBound;
@@ -163,16 +169,22 @@ namespace renderer
             const int32_t meshNameLength = static_cast<int32_t>(strlen(currentMesh->GetName()));
             ASSERT(meshNameLength < util::MAX_NAME_LENGTH, "MeshName too long.");
             memcpy(newMeshData.MeshName, currentMesh->GetName(), meshNameLength + 1);
+            memcpy(newMeshDataUpload.SubMeshName, currentMesh->GetName(), meshNameLength + 1);
+
+            newMeshData.SubModelHash = util::GetDjb2Hash(newMeshData.MeshName, outModelContainer.ModelHash);
+            newMeshDataUpload.SubModelHash = newMeshData.SubModelHash;
+            newMeshDataUpload.VertexFormatSize = sizeof(VertexPTN);
+            newMeshDataUpload.IndexFormatSize = sizeof(uint32_t);
 
             // 메시가 가지는 모든 정점들의 위치 배열
             FbxVector4* allVertexPos = currentMesh->GetControlPoints();
 
             const int32_t indexCount = currentMesh->GetPolygonVertexCount();
             ASSERT(indexCount > 0, "indexCount is not over 0  indexCount(%d)", indexCount);
-            newMeshData.IndexBuffer = new uint8_t[indexCount * sizeof(uint32_t)];
+            newMeshDataUpload.IndexBuffer = new uint8_t[indexCount * sizeof(uint32_t)];
             const int32_t vertexCount = currentMesh->GetControlPointsCount();
             ASSERT(vertexCount > 0, "vertexCount is not over 0  vertexCount(%d)", vertexCount);
-            newMeshData.VertexBuffer = new uint8_t[vertexCount * sizeof(VertexPTN)];
+            newMeshDataUpload.VertexBuffer = new uint8_t[vertexCount * sizeof(VertexPTN)];
 
             // 메시가 가지는 폴리곤 수.
             size_t numPoly = currentMesh->GetPolygonCount();
@@ -246,9 +258,9 @@ namespace renderer
                                 vertexInfo.TexCoord.y = 1.0f - uv[1];
                             }
                             // indexlist 구성을 위한 vertexCount와 통합 버퍼로 인한 CursorIndex 가 다르게 동작해야 하는 문제.
-                            indexMap.insert(std::make_pair(indexOfVertex, newMeshData.VertexCount));
-                            (void)memcpy(newMeshData.VertexBuffer + (newMeshData.VertexCount * sizeof(VertexPTN)), &vertexInfo, sizeof(VertexPTN));
-                            ++newMeshData.VertexCount;
+                            indexMap.insert(std::make_pair(indexOfVertex, newMeshDataUpload.VertexCount));
+                            (void)memcpy(newMeshDataUpload.VertexBuffer + (newMeshDataUpload.VertexCount * sizeof(VertexPTN)), &vertexInfo, sizeof(VertexPTN));
+                            ++newMeshDataUpload.VertexCount;
                         } // if end
                     }
 
@@ -276,8 +288,8 @@ namespace renderer
                             ASSERT(false, "map 구성 과정에 누락된 버텍스가 있음.");
                         }
                         const uint32_t vertexIndex = resultIter->second;
-                        (void)memcpy(newMeshData.IndexBuffer + (newMeshData.IndexCount * sizeof(uint32_t)), &vertexIndex, sizeof(uint32_t));
-                        ++newMeshData.IndexCount;
+                        (void)memcpy(newMeshDataUpload.IndexBuffer + (newMeshDataUpload.IndexCount * sizeof(uint32_t)), &vertexIndex, sizeof(uint32_t));
+                        ++newMeshDataUpload.IndexCount;
                     }
                 }
             }
@@ -285,6 +297,7 @@ namespace renderer
             newMeshData.MinBound = XMFLOAT3(minBound.mData[0], minBound.mData[1], minBound.mData[2]);
             newMeshData.MaxBound = XMFLOAT3(maxBound.mData[0], maxBound.mData[1], maxBound.mData[2]);
             outModelContainer.SubMeshes.emplace_back(std::move(newMeshData));
+            outModelContainer.SubMeshesUpload.emplace_back(std::move(newMeshDataUpload));
         }
     }
 
@@ -353,8 +366,8 @@ namespace renderer
                                 std::filesystem::path fileChecker(reinterpret_cast<const char*>(filePath));
                                 if(std::filesystem::exists(fileChecker))
                                 {
-                                    memcpy(outModelContainer.SubMeshes[nodeIndex].Textures[static_cast<int32_t>(eTextureType::Diffuse)].FilePath, filePath, util::MAX_PATH_LENGTH);
-                                    outModelContainer.SubMeshes[nodeIndex].Textures[static_cast<int32_t>(eTextureType::Diffuse)].TextureType = eTextureType::Diffuse;
+                                    memcpy(outModelContainer.SubMeshesUpload[nodeIndex].Textures[static_cast<int32_t>(eTextureType::Diffuse)].FilePath, filePath, util::MAX_PATH_LENGTH);
+                                    outModelContainer.SubMeshesUpload[nodeIndex].Textures[static_cast<int32_t>(eTextureType::Diffuse)].TextureType = eTextureType::Diffuse;
                                 }
                             }
 
@@ -372,9 +385,9 @@ namespace renderer
                             std::filesystem::path fileChecker(reinterpret_cast<const char*>(pathNormalTex));
                             if (std::filesystem::exists(fileChecker))
                             {
-                                outModelContainer.SubMeshes[nodeIndex].Textures[static_cast<int32_t>(eTextureType::Normal)].TextureType = eTextureType::Normal;
+                                outModelContainer.SubMeshesUpload[nodeIndex].Textures[static_cast<int32_t>(eTextureType::Normal)].TextureType = eTextureType::Normal;
 
-                                memcpy(outModelContainer.SubMeshes[nodeIndex].Textures[static_cast<int32_t>(eTextureType::Normal)].FilePath, pathNormalTex, util::MAX_PATH_LENGTH);
+                                memcpy(outModelContainer.SubMeshesUpload[nodeIndex].Textures[static_cast<int32_t>(eTextureType::Normal)].FilePath, pathNormalTex, util::MAX_PATH_LENGTH);
                             }
                         }
                         else

@@ -1,6 +1,8 @@
 #pragma once
+#include <queue>
 #include "GfxPrerequisites.h"
 #include "./Resources/RenderTypes.h"
+#include "Importer/ImportedModelData.h"
 
 namespace renderer
 {
@@ -11,6 +13,24 @@ namespace renderer
     class FrameContext;
     class DescriptorSet;
     class Image;
+
+    struct MeshDataUploadResult
+    {
+        BufferRange VertexRange;
+        BufferRange IndexRange;
+        std::unordered_map<eRenderPass, HashID> Pipelines;
+        std::vector<std::pair<eTextureType, HashID>> TexHashes;
+        std::vector<std::pair<eShader, DescriptorSet*>> DescriptorSets;
+    };
+
+    class IObjectUploadListener
+    {
+    public:
+        IObjectUploadListener() = default;
+        virtual ~IObjectUploadListener() = default;
+
+        virtual void OnCompleteUpload(std::vector<renderer::MeshDataUploadResult>& uploadResults) const = 0;
+    };
 
     class Renderer final
     {
@@ -28,6 +48,12 @@ namespace renderer
             uint32_t Layout;
             uint32_t Access;
         };
+
+        struct PendingAddObjectEntry
+        {
+            IObjectUploadListener* Listener;
+            std::vector<ImportedMeshDataUpload> MeshDataList;
+        };
     public:
         Renderer();
         ~Renderer();
@@ -39,6 +65,9 @@ namespace renderer
         void UpdateScene(const PerFrameUniformBlock& uniformBlock);
         void RenderScene();
         void DrawIndexed(uint32_t indexCount, uint32_t vertexOffset, uint32_t indexOffset);
+
+        void AddObject(std::vector<ImportedMeshDataUpload>& meshDataList, IObjectUploadListener* const listener);
+        void ProcessPendingObjects();
         //
         bool ReadyForFrame();
         void BeginRender();
@@ -123,5 +152,7 @@ namespace renderer
         std::vector<uint8_t> mShaderSourcesImGUI;
         //
         VmaAllocator mVmaAllocator;
+        //
+        std::queue<PendingAddObjectEntry> mPendingObjects;
     };
 }

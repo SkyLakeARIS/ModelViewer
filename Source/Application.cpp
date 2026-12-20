@@ -163,6 +163,7 @@ void Application::Run()
         mObjectManager->RemovePendingObjects();
         mVkRenderer->GetResourceManager()->RemovePendingResources();
         mVkRenderer->GetFrameContext()->RemovePendingResources();
+        mVkRenderer->ProcessPendingObjects();
         mVkRenderer->BeginRender();
 
         processInput(deltaTime);
@@ -205,25 +206,37 @@ bool Application::initializeScene()
         mWindowHeight);
 
     const int8_t* const modelFilePath = reinterpret_cast<const int8_t*>("../../../SampleAssets/Models/unagi.fbx");
-    scene::ObjectBase* character = nullptr;
-    mObjectManager->CreateObject(&character, scene::eObjectType::Model);
-    if(mLoader->Load(modelFilePath, &character) == false)
+    renderer::ImportedModelContainer characterModelContainer;
+    if(mLoader->Load(modelFilePath, characterModelContainer) == false)
     {
         return false;
     }
-    mObjectManager->AddObject(character);
-    mCamera->ChangeFocus(character->GetCenterPoint(0));
 
-    scene::ObjectBase* skybox = nullptr;
-    mObjectManager->CreateObject(&skybox, scene::eObjectType::Sky);
-    if(mLoader->LoadSkybox(skybox) == false)
+    HashID characterID;
+    mObjectManager->CreateObject(scene::eObjectType::Model, characterModelContainer, characterID);
+    for (auto& subMeshUpload : characterModelContainer.SubMeshesUpload)
+    {
+        subMeshUpload.ObjectID = characterID;
+    }
+
+    mVkRenderer->AddObject(characterModelContainer.SubMeshesUpload, new scene::ObjectUploadListener(mObjectManager, characterID));
+
+    renderer::ImportedModelContainer skyModelContainer;
+    if(mLoader->LoadSkybox(skyModelContainer) == false)
     {
         return false;
     }
-    mObjectManager->AddObject(skybox);
+
+    HashID skyboxID;
+    mObjectManager->CreateObject(scene::eObjectType::Sky, skyModelContainer, skyboxID);
+    for (auto& subMeshUpload : skyModelContainer.SubMeshesUpload)
+    {
+        subMeshUpload.ObjectID = skyboxID;
+    }
+    mVkRenderer->AddObject(skyModelContainer.SubMeshesUpload, new scene::ObjectUploadListener(mObjectManager, skyboxID));
 
     const XMFLOAT3 lightPosition = XMFLOAT3(30.0f, 20.0f, 50.0f);
-    const XMFLOAT3 lightLookAt = character->GetCenterPoint(0);
+    const XMFLOAT3 lightLookAt = {};
     const XMVECTOR vLightPosition = XMLoadFloat3(&lightPosition);
     const XMVECTOR vLightLookAt = XMLoadFloat3(&lightLookAt);
     XMFLOAT3 lightDir;
@@ -231,24 +244,33 @@ bool Application::initializeScene()
     mLight = new scene::Light(lightPosition, lightDir, XMFLOAT3(1.0f, 1.0f, 1.0f), 0.1f, 500.0f);
     mLight->Update();
 
-    scene::ObjectBase* lightIcon = nullptr;
-    mObjectManager->CreateObject(&lightIcon, scene::eObjectType::Billboard);
-    if (mLoader->LoadBillboard(lightIcon) == false)
+    renderer::ImportedModelContainer lightModelContainer;
+    if (mLoader->LoadBillboard(lightModelContainer) == false)
     {
         return false;
     }
-    mObjectManager->AddObject(lightIcon);
 
-    lightIcon->SetPosition(lightPosition);
+    HashID lightIconID;
+    mObjectManager->CreateObject(scene::eObjectType::Billboard, lightModelContainer, lightIconID);
+    for (auto& subMeshUpload : lightModelContainer.SubMeshesUpload)
+    {
+        subMeshUpload.ObjectID = lightIconID;
+    }
+    mVkRenderer->AddObject(lightModelContainer.SubMeshesUpload, new scene::ObjectUploadListener(mObjectManager, lightIconID));
 
-    scene::ObjectBase* floor = nullptr;
-    mObjectManager->CreateObject(&floor, scene::eObjectType::Floor);
-    if (mLoader->LoadFloor(floor) == false)
+    renderer::ImportedModelContainer floorModelContainer;
+    if (mLoader->LoadFloor(floorModelContainer) == false)
     {
         return false;
     }
-    mObjectManager->AddObject(floor);
 
+    HashID floorID;
+    mObjectManager->CreateObject(scene::eObjectType::Floor, floorModelContainer, floorID);
+    for (auto& subMeshUpload : floorModelContainer.SubMeshesUpload)
+    {
+        subMeshUpload.ObjectID = floorID;
+    }
+    mVkRenderer->AddObject(floorModelContainer.SubMeshesUpload, new scene::ObjectUploadListener(mObjectManager, floorID));
     return true;
 }
 

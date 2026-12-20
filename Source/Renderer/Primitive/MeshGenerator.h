@@ -5,6 +5,7 @@
 namespace renderer
 {
     struct Mesh;
+    struct ImportedModelContainer;
 
     class MeshGenerator
     {
@@ -12,9 +13,9 @@ namespace renderer
         MeshGenerator() = delete;
         ~MeshGenerator() = delete;
 
-        static void CreateSphere(uint16_t latLines, uint16_t lonLines, Mesh& outMesh, uint8_t** const outVertices, uint32_t& outVertexCount, uint8_t** const outIndices, uint32_t& outIndexCount);
-        static void CreateGrid(XMFLOAT2 startPoint, uint16_t horizontalLines, uint16_t verticalLines, float gapEachLine, Mesh& outMesh, uint8_t** const outVertices, uint32_t& outVertexCount, uint8_t** const outIndices, uint32_t& outIndexCount);
-        static void CreatePlane(Mesh& outMesh, uint8_t** const outVertices, uint32_t& outVertexCount, uint8_t** const outIndices, uint32_t& outIndexCount);
+        static void CreateSphere(uint16_t latLines, uint16_t lonLines, ImportedModelContainer& outModelContainer);
+        static void CreateGrid(XMFLOAT2 startPoint, uint16_t horizontalLines, uint16_t verticalLines, float gapEachLine, ImportedModelContainer& outModelContainer);
+        static void CreatePlane(ImportedModelContainer& outModelContainer);
         // MEMO: origin is LeftTop of Rect(Screen)
         static void CreateScreenPlane(int16_t originX, int16_t originY, int16_t width, int16_t height, Mesh& outMesh);
         static void CreateNdcPlane(Mesh& outMesh);
