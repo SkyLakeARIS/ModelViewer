@@ -405,59 +405,6 @@ namespace renderer
         return true;
     }
 
-    bool Renderer::RecreateSwapchain()
-    {
-        setSurfaceExtent();
-
-        // MEMO: 창이 최소화된 상태로 간주
-        if(mSwapChainExtent.width == 0 || mSwapChainExtent.height == 0)
-        {
-            return false;
-        }
-
-        const uint32_t nowInFlightIndex = mFrameContext->GetNowInFlightIndex();
-
-        mPendingImages[nowInFlightIndex].push_back(mDepthStencil);
-        mDepthStencil = nullptr;
-
-        mPendingSwapchainImageViews[nowInFlightIndex].insert(mPendingSwapchainImageViews[nowInFlightIndex].end(), mImageViews.begin(),mImageViews.end());
-        mImageViews.clear();
-
-        mPendingSemaphores[nowInFlightIndex].insert(mPendingSemaphores[nowInFlightIndex].end(), mRenderFinishedSemaphores.begin(),mRenderFinishedSemaphores.end());
-        mRenderFinishedSemaphores.clear();
-
-        const VkSwapchainKHR oldSwapchain = mSwapChain;
-        mPendingSwapchains[nowInFlightIndex].push_back(mSwapChain);
-        mSwapChain = nullptr;
-        mImages.clear();
-
-        if (createSwapChain(oldSwapchain) == false)
-        {
-            ASSERT(false, "swapchain 재생성 과정에 실패. - swapchain");
-            return false;
-        }
-
-        if (createImageViews() == false)
-        {
-            ASSERT(false, "swapchain 재생성 과정에 실패. - imageViews");
-            return false;
-        }
-
-        if (createSyncObjects() == false)
-        {
-            ASSERT(false, "swapchain 재생성 과정에 실패. - syncObjects");
-            return false;
-        }
-
-        if (createDepthStencil() == false)
-        {
-            ASSERT(false, "swapchain 재생성 과정에 실패. - depthStencil");
-            return false;
-        }
-
-        return true;
-    }
-
     void Renderer::UpdateScene(const PerFrameUniformBlock& uniformBlock)
     {
         mFrameContext->UpdateSetBindings();
@@ -584,7 +531,7 @@ namespace renderer
         const uint32_t nowInFlightIndex = mFrameContext->GetNowInFlightIndex();
         if(mPrevInFlightIndex != nowInFlightIndex)
         {
-            RemovePendingResources();
+            removePendingResources();
             mResourceManager->RemovePendingResources();
             mFrameContext->RemovePendingResources();
         }
@@ -594,7 +541,7 @@ namespace renderer
         // MEMO: VK_SUBOPTIMAL_KHR은 일단 처리하지 않는다. 다양한 포멧 처리는 언젠가..
         if (result == VK_ERROR_OUT_OF_DATE_KHR)
         {
-            RecreateSwapchain();
+            recreateSwapchain();
             return false;
         }
 
@@ -834,39 +781,6 @@ namespace renderer
     {
         const VkResult result = vkDeviceWaitIdle(mDevice);
         ASSERT(result == VK_SUCCESS, "vkDeviceWaitIdle 실패. result(%u)", result);
-    }
-
-    void Renderer::RemovePendingResources()
-    {
-        const uint32_t nowInFlightIndex = mFrameContext->GetNowInFlightIndex();
-
-        for (auto& image : mPendingImages[nowInFlightIndex])
-        {
-            delete image;
-            image = nullptr;
-        }
-        mPendingImages[nowInFlightIndex].clear();
-
-        for (auto& imageView : mPendingSwapchainImageViews[nowInFlightIndex])
-        {
-            vkDestroyImageView(mDevice, imageView, nullptr);
-            imageView = nullptr;
-        }
-        mPendingSwapchainImageViews[nowInFlightIndex].clear();
-
-        for (auto& semaphore : mPendingSemaphores[nowInFlightIndex])
-        {
-            vkDestroySemaphore(mDevice, semaphore, nullptr);
-            semaphore = nullptr;
-        }
-        mPendingSemaphores[nowInFlightIndex].clear();
-
-        for (auto& swapchain : mPendingSwapchains[nowInFlightIndex])
-        {
-            vkDestroySwapchainKHR(mDevice, swapchain, nullptr);
-            swapchain = nullptr;
-        }
-        mPendingSwapchains[nowInFlightIndex].clear();
     }
 
     bool Renderer::CreateDescriptorSet(HashID objectHash, uint32_t objectId, eLayoutType layoutType, DescriptorSet** outDescriptorSet) const
@@ -1495,5 +1409,92 @@ namespace renderer
         {
             mSwapChainExtent = surfaceCapabilities.currentExtent;
         }
+    }
+
+    bool Renderer::recreateSwapchain()
+    {
+        setSurfaceExtent();
+
+        // MEMO: 창이 최소화된 상태로 간주
+        if (mSwapChainExtent.width == 0 || mSwapChainExtent.height == 0)
+        {
+            return false;
+        }
+
+        const uint32_t nowInFlightIndex = mFrameContext->GetNowInFlightIndex();
+
+        mPendingImages[nowInFlightIndex].push_back(mDepthStencil);
+        mDepthStencil = nullptr;
+
+        mPendingSwapchainImageViews[nowInFlightIndex].insert(mPendingSwapchainImageViews[nowInFlightIndex].end(), mImageViews.begin(), mImageViews.end());
+        mImageViews.clear();
+
+        mPendingSemaphores[nowInFlightIndex].insert(mPendingSemaphores[nowInFlightIndex].end(), mRenderFinishedSemaphores.begin(), mRenderFinishedSemaphores.end());
+        mRenderFinishedSemaphores.clear();
+
+        const VkSwapchainKHR oldSwapchain = mSwapChain;
+        mPendingSwapchains[nowInFlightIndex].push_back(mSwapChain);
+        mSwapChain = nullptr;
+        mImages.clear();
+
+        if (createSwapChain(oldSwapchain) == false)
+        {
+            ASSERT(false, "swapchain 재생성 과정에 실패. - swapchain");
+            return false;
+        }
+
+        if (createImageViews() == false)
+        {
+            ASSERT(false, "swapchain 재생성 과정에 실패. - imageViews");
+            return false;
+        }
+
+        if (createSyncObjects() == false)
+        {
+            ASSERT(false, "swapchain 재생성 과정에 실패. - syncObjects");
+            return false;
+        }
+
+        if (createDepthStencil() == false)
+        {
+            ASSERT(false, "swapchain 재생성 과정에 실패. - depthStencil");
+            return false;
+        }
+
+        return true;
+    }
+
+    void Renderer::removePendingResources()
+    {
+
+        const uint32_t nowInFlightIndex = mFrameContext->GetNowInFlightIndex();
+
+        for (auto& image : mPendingImages[nowInFlightIndex])
+        {
+            delete image;
+            image = nullptr;
+        }
+        mPendingImages[nowInFlightIndex].clear();
+
+        for (auto& imageView : mPendingSwapchainImageViews[nowInFlightIndex])
+        {
+            vkDestroyImageView(mDevice, imageView, nullptr);
+            imageView = nullptr;
+        }
+        mPendingSwapchainImageViews[nowInFlightIndex].clear();
+
+        for (auto& semaphore : mPendingSemaphores[nowInFlightIndex])
+        {
+            vkDestroySemaphore(mDevice, semaphore, nullptr);
+            semaphore = nullptr;
+        }
+        mPendingSemaphores[nowInFlightIndex].clear();
+
+        for (auto& swapchain : mPendingSwapchains[nowInFlightIndex])
+        {
+            vkDestroySwapchainKHR(mDevice, swapchain, nullptr);
+            swapchain = nullptr;
+        }
+        mPendingSwapchains[nowInFlightIndex].clear();
     }
 }

@@ -52,7 +52,6 @@ namespace renderer
         bool initializeWithVulkan(HWND handleWindow, HINSTANCE handleInstance, int16_t width, int16_t height, const char* const appName);
         bool initializeManagers();
         bool initializeImGuiWithVulkan(HWND handleWindow);
-        bool RecreateSwapchain();
         void UpdateScene(const PerFrameUniformBlock& uniformBlock);
         void RenderScene();
         void DrawIndexed(uint32_t indexCount, uint32_t vertexOffset, uint32_t indexOffset);
@@ -77,7 +76,6 @@ namespace renderer
 
         void WaitForDevice() const;
 
-        void RemovePendingResources();
 
         bool CreateDescriptorSet(HashID objectHash, uint32_t objectId, eLayoutType layoutType, DescriptorSet** outDescriptorSet) const;
         void ReleaseDescriptorSet(DescriptorSet* const descriptorSet) const;
@@ -101,6 +99,8 @@ namespace renderer
         bool createDepthStencil();
         bool createVmaAllocator();
         void setSurfaceExtent();
+        bool recreateSwapchain();
+        void removePendingResources();
     private:
         int16_t mWindowHeight;
         int16_t mWindowWidth;
