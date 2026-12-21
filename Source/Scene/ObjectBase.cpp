@@ -36,6 +36,13 @@ namespace scene
         }
     }
 
+    void ObjectBase::ResetObject(ObjectIdKey, HashID objectID)
+    {
+        mMesh.SubMeshes.clear();
+        mMesh = {};
+        mID = objectID;
+    }
+
     const renderer::Mesh& ObjectBase::GetMesh() const
     {
         return mMesh;

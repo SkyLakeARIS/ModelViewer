@@ -42,13 +42,17 @@ namespace scene
         mObjects.clear();
         std::vector<ObjectBase*>().swap(mObjects);
 
-        for (auto& object : mFreeObjects)
+        for (auto& objectIt : mFreeObjects)
         {
-            delete object;
-            object = nullptr;
+            for (auto& object : objectIt.second)
+            {
+                delete object;
+                object = nullptr;
+            }
+            objectIt.second.clear();
+            std::vector<ObjectBase* >().swap(objectIt.second);
         }
         mFreeObjects.clear();
-        std::vector<ObjectBase*>().swap(mFreeObjects);
 
 
         for (auto& pendingList : mPendingAddObjects)
@@ -79,6 +83,14 @@ namespace scene
 
     void ObjectManager::createObject(ObjectBase** const outObject, eObjectType type)
     {
+        if(mFreeObjects.empty() == false && mFreeObjects[type].empty() == false)
+        {
+            *outObject = mFreeObjects[type].back();
+            mFreeObjects[type].pop_back();
+            (*outObject)->ResetObject({}, sObjectIdCounter++);
+            return;
+        }
+
         switch (type)
         {
         case eObjectType::Model:
@@ -183,6 +195,8 @@ namespace scene
         {
             if(object->GetID() == id)
             {
+                const eObjectType type = object->GetObjectType();
+                mFreeObjects[type].push_back(object);
                 object = mObjects.back();
                 mObjects.pop_back();
                 break;

@@ -50,7 +50,7 @@ namespace scene
         static uint32_t sObjectIdCounter;
     private:
         std::vector<ObjectBase*> mObjects;
-        std::vector<ObjectBase*> mFreeObjects;
+        std::map<eObjectType, std::vector<ObjectBase*>> mFreeObjects;
         std::map<HashID, PendingAddObjectEntry> mPendingAddObjects;
     };
 }
