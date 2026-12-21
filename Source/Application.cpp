@@ -226,7 +226,7 @@ bool Application::initializeManagers()
         return false;
     }
     mLoader = new renderer::Loader(mImporter);
-    mObjectManager = new scene::ObjectManager(mVkRenderer);
+    mObjectManager = new scene::ObjectManager();
     return true;
 }
 

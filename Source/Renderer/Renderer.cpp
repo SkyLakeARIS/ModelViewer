@@ -797,12 +797,6 @@ namespace renderer
         vkQueuePresentKHR(mQueue, &presentInfo);
     }
 
-    void Renderer::WaitForDevice() const
-    {
-        const VkResult result = vkDeviceWaitIdle(mDevice);
-        ASSERT(result == VK_SUCCESS, "vkDeviceWaitIdle 실패. result(%u)", result);
-    }
-
     bool Renderer::CreateDescriptorSet(HashID objectHash, uint32_t objectId, eLayoutType layoutType, DescriptorSet** outDescriptorSet) const
     {
         DescriptorSet* descriptorSet = nullptr;
@@ -865,11 +859,6 @@ namespace renderer
 
         const VkPipeline pipeline = mResourceManager->TryGetPipeline(hash);
         vkCmdBindPipeline(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
-    }
-
-    ResourceManager* Renderer::GetResourceManager() const
-    {
-        return mResourceManager;
     }
 
     uint32_t Renderer::GetNowInFlightIndex() const

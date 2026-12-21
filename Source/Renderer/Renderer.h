@@ -84,16 +84,12 @@ namespace renderer
         void Present() const;
 
 
-        void WaitForDevice() const;
-
-
         bool CreateDescriptorSet(HashID objectHash, uint32_t objectId, eLayoutType layoutType, DescriptorSet** outDescriptorSet) const;
         void ReleaseDescriptorSet(DescriptorSet* const descriptorSet) const;
         void UploadPushConstant(const PushConstantBlock& dataBlock, eShader shaderType) const;
         void BindDescriptorSet(const DescriptorSet* const descriptorSet);
         void BindPipeline(HashID hash) const;
 
-        ResourceManager* GetResourceManager() const;
         uint32_t GetNowInFlightIndex() const;
         XMINT2 GetSwapchainExtent() const;
     private:
