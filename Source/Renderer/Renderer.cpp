@@ -56,6 +56,12 @@ namespace renderer
 
     Renderer::~Renderer()
     {
+        const VkResult result = vkDeviceWaitIdle(mDevice);
+        ASSERT(result == VK_SUCCESS, "vkDeviceWaitIdle 실패. result(%u)", result);
+        for(uint32_t inFlightIndex = 0; inFlightIndex < sMaxFrameInFlightCount; ++inFlightIndex)
+        {
+            removePendingObjects(inFlightIndex);
+        }
         while(mPendingObjects.empty() == false)
         {
             delete mPendingObjects.front().Listener;
@@ -452,13 +458,15 @@ namespace renderer
             ASSERT(pendingAddObjectEntry.MeshDataList.empty() == false, "MeshData 리스트가 비어있습니다.");
 
             std::vector<MeshDataUploadResult> uploadResults;
+            std::vector<SubMeshHandles> objectHandles;
             uploadResults.reserve(pendingAddObjectEntry.MeshDataList.size());
-
             for (auto& meshDataUpload : pendingAddObjectEntry.MeshDataList)
             {
+                SubMeshHandles subMeshHandles{};
                 MeshDataUploadResult renderInfoData = {};
 
                 mResourceManager->AddBufferData(meshDataUpload.VertexBuffer, meshDataUpload.VertexCount, meshDataUpload.VertexFormatSize, meshDataUpload.IndexBuffer, meshDataUpload.IndexCount, meshDataUpload.IndexFormatSize, meshDataUpload.SubModelHash, renderInfoData.VertexRange, renderInfoData.IndexRange);
+                subMeshHandles.SubMeshHash = meshDataUpload.SubModelHash;
 
                 for (EnumInt textureType = 0; textureType < static_cast<EnumInt>(renderer::eTextureType::TextureTypeCount); ++textureType)
                 {
@@ -467,6 +475,7 @@ namespace renderer
                         HashID texHash;
                         mResourceManager->AddTexture(meshDataUpload.Textures[textureType].FilePath, texHash);
                         renderInfoData.TexHashes.push_back({ static_cast<eTextureType>(textureType), texHash });
+                        subMeshHandles.TextureHashes.insert({ static_cast<eTextureType>(textureType), texHash });
                     }
                 }
 
@@ -496,6 +505,7 @@ namespace renderer
                 }
                 descriptorSet->UpdateDescriptorSet(writeInfos);
                 renderInfoData.DescriptorSets.push_back({ shaderType, descriptorSet });
+                subMeshHandles.DescriptorSets.insert({ shaderType, descriptorSet });
 
                 for (const auto& states : meshDataUpload.States)
                 {
@@ -505,15 +515,18 @@ namespace renderer
                     ASSERT(passPipelineHash, "Model 업로드 중 파이프라인 구성 실패. renderPass(%u) pipelineHash(%u), filePath(%s)", static_cast<EnumInt>(states.RenderPass), passPipelineHash, meshDataUpload.SubMeshName);
 
                     renderInfoData.Pipelines.insert({ states.RenderPass, passPipelineHash });
+                    subMeshHandles.PipelineHashes.insert({ states.RenderPass, passPipelineHash });
                 }
 
                 uploadResults.push_back(std::move(renderInfoData));
+                objectHandles.push_back(subMeshHandles);
                 delete[] meshDataUpload.VertexBuffer;
                 meshDataUpload.VertexBuffer = nullptr;
                 delete[] meshDataUpload.IndexBuffer;
                 meshDataUpload.IndexBuffer = nullptr;
             }
 
+            mSubMeshHandlesByObject.insert({ pendingAddObjectEntry.MeshDataList.front().ObjectID, std::move(objectHandles) });
             pendingAddObjectEntry.Listener->OnCompleteUpload(uploadResults);
             delete pendingAddObjectEntry.Listener;
             pendingAddObjectEntry.Listener = nullptr;
@@ -521,6 +534,12 @@ namespace renderer
             std::vector<ImportedMeshDataUpload>().swap(pendingAddObjectEntry.MeshDataList);
             mPendingObjects.pop();
         }
+    }
+
+    void Renderer::RemoveObject(HashID id)
+    {
+        const uint32_t nowInFlightIndex = mFrameContext->GetNowInFlightIndex();
+        mPendingRemoveObjects.push_back({ nowInFlightIndex, id });
     }
 
     bool Renderer::BeginFrame()
@@ -532,6 +551,7 @@ namespace renderer
         if(mPrevInFlightIndex != nowInFlightIndex)
         {
             removePendingResources();
+            removePendingObjects(nowInFlightIndex);
             mResourceManager->RemovePendingResources();
             mFrameContext->RemovePendingResources();
         }
@@ -1496,5 +1516,49 @@ namespace renderer
             swapchain = nullptr;
         }
         mPendingSwapchains[nowInFlightIndex].clear();
+    }
+
+    void Renderer::removePendingObjects(uint32_t nowInFlightIndex)
+    {
+        for(auto removeObjInfo = mPendingRemoveObjects.begin(); removeObjInfo != mPendingRemoveObjects.end();)
+        {
+            if(nowInFlightIndex != removeObjInfo->first)
+            {
+                ++removeObjInfo;
+                continue;
+            }
+            const auto& objectHandlesIt = mSubMeshHandlesByObject.find(removeObjInfo->second);
+            ASSERT(objectHandlesIt != mSubMeshHandlesByObject.end(), "제거하려는 ID에 대한 핸들 정보가 없습니다. objectId(%u)", removeObjInfo->second);
+
+            for(auto& subMeshHandles : objectHandlesIt->second)
+            {
+                mResourceManager->RemoveBufferData(subMeshHandles.SubMeshHash, renderer::Buffer::eDataType::Mesh);
+
+                for (const auto& texHashIt : subMeshHandles.TextureHashes)
+                {
+                    mResourceManager->RemoveTexture(texHashIt.second);
+                }
+                subMeshHandles.TextureHashes.clear();
+
+                for (const auto& descriptorSetIt : subMeshHandles.DescriptorSets)
+                {
+                    ASSERT(descriptorSetIt.second, "descriptorSet는 nullptr가 아니어야 합니다.");
+
+                    mFrameContext->ReleaseUniformData(descriptorSetIt.second->GetOwnerObjectID());
+                    mDescriptorAllocator->ReleaseSet(descriptorSetIt.second);
+                }
+                subMeshHandles.DescriptorSets.clear();
+
+                for(const auto& pipelineIt : subMeshHandles.PipelineHashes)
+                {
+                    mResourceManager->RemovePipeline(pipelineIt.second);
+                }
+                subMeshHandles.PipelineHashes.clear();
+            }
+
+            mSubMeshHandlesByObject.erase(objectHandlesIt);
+
+            removeObjInfo = mPendingRemoveObjects.erase(removeObjInfo);
+        }
     }
 }

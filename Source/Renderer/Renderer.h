@@ -1,4 +1,5 @@
 #pragma once
+#include <map>
 #include <queue>
 #include "GfxPrerequisites.h"
 #include "./Resources/RenderTypes.h"
@@ -39,6 +40,14 @@ namespace renderer
         static constexpr uint8_t sMaxFrameInFlightCount = 2;
     public:
 
+        struct SubMeshHandles
+        {
+            HashID SubMeshHash;
+            std::unordered_map<eTextureType, HashID> TextureHashes;
+            // DescriptorSetId
+            std::unordered_map<eShader, DescriptorSet*> DescriptorSets;
+            std::unordered_map<eRenderPass, HashID> PipelineHashes;
+        };
 
         struct PendingAddObjectEntry
         {
@@ -58,6 +67,7 @@ namespace renderer
 
         void AddObject(std::vector<ImportedMeshDataUpload>& meshDataList, IObjectUploadListener* const listener);
         void ProcessPendingObjects();
+        void RemoveObject(HashID id);
         //
         bool BeginFrame();
         void EndFrame();
@@ -101,6 +111,7 @@ namespace renderer
         void setSurfaceExtent();
         bool recreateSwapchain();
         void removePendingResources();
+        void removePendingObjects(uint32_t nowInFlightIndex);
     private:
         int16_t mWindowHeight;
         int16_t mWindowWidth;
@@ -142,6 +153,8 @@ namespace renderer
         //
         VmaAllocator mVmaAllocator;
         //
+        std::map<HashID, std::vector<SubMeshHandles>> mSubMeshHandlesByObject; // ObjectID-Handles
         std::queue<PendingAddObjectEntry> mPendingObjects;
+        std::deque<std::pair<uint32_t, HashID>> mPendingRemoveObjects; // inFlight-ObjectID
     };
 }

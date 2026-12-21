@@ -49,7 +49,12 @@ Application::Application()
 
 Application::~Application()
 {
-    mVkRenderer->WaitForDevice();
+    for(const auto& object : mObjectIDs)
+    {
+        mVkRenderer->RemoveObject(object);
+    }
+    mObjectIDs.clear();
+    std::vector<HashID>().swap(mObjectIDs);
     delete mObjectManager;
     delete mLoader;
     mDirectInput->Release();
@@ -156,7 +161,6 @@ void Application::Run()
             continue;
         }
 
-        mObjectManager->RemovePendingObjects();
         mVkRenderer->ProcessPendingObjects();
         mVkRenderer->BeginRender();
 
@@ -438,6 +442,6 @@ void Application::addObject(const int8_t* const filePath, scene::eObjectType obj
     {
         subMeshUpload.ObjectID = objectID;
     }
-
+    mObjectIDs.push_back(objectID);
     mVkRenderer->AddObject(characterModelContainer.SubMeshesUpload, new scene::ObjectUploadListener(mObjectManager, objectID));
 }

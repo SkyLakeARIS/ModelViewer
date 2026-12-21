@@ -42,7 +42,6 @@ namespace scene
 
     ObjectManager::~ObjectManager()
     {
-        removeObjects();
 
         for (auto& object : mObjects)
         {
@@ -201,12 +200,10 @@ namespace scene
 
     void ObjectManager::RemoveObject(uint32_t id)
     {
-        const uint32_t nowInFlightIndex = mRenderer->GetNowInFlightIndex();
         for (auto& object : mObjects)
         {
             if(object->GetID() == id)
             {
-                mPendingObjects[nowInFlightIndex].push_back(object);
                 object = mObjects.back();
                 mObjects.pop_back();
                 break;
