@@ -421,7 +421,6 @@ namespace renderer
         perFrameUniformBlock.vLightDir = sceneUpdateInfo.vLightDir;
         perFrameUniformBlock.MatOrthographic = XMMatrixTranspose(sceneUpdateInfo.MatOrthographic);
 
-        mFrameContext->UpdateSetBindings();
         mFrameContext->UpdateCommonUniform(&perFrameUniformBlock, 1, sizeof(PerFrameUniformBlock));
     }
 
@@ -582,6 +581,7 @@ namespace renderer
 
         mFrameContext->ResetFence();
 
+        mFrameContext->UpdateSetBindings();
         return true;
     }
 
