@@ -36,7 +36,7 @@ namespace scene
         }
     }
 
-    void ObjectBase::ResetObject(ObjectIdKey, HashID objectID)
+    void ObjectBase::ResetObject(ObjectIdKey, ObjectID objectID)
     {
         mMesh.SubMeshes.clear();
         mMesh = {};
@@ -72,7 +72,7 @@ namespace scene
         outMax = mMesh.SubMeshes[subMeshIndex].MaxBound;
     }
 
-    uint32_t ObjectBase::GetID() const
+    ObjectID ObjectBase::GetID() const
     {
         return mID;
     }
@@ -92,7 +92,7 @@ namespace scene
         return mDescriptorSets;
     }
 
-    ObjectBase::ObjectBase(eObjectType type, HashID id)
+    ObjectBase::ObjectBase(eObjectType type, ObjectID id)
         : mType(type)
         , mID(id)
         , mMesh()

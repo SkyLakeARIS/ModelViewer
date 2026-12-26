@@ -46,20 +46,20 @@ namespace scene
         void SetMesh(renderer::Mesh& mesh);
         void SetDescriptorSets(renderer::eShader shaderType, std::vector<renderer::DescriptorSet*>& descriptorSets);
 
-        void ResetObject(ObjectIdKey, HashID objectID);
+        void ResetObject(ObjectIdKey, ObjectID objectID);
         const renderer::Mesh& GetMesh() const;
         int32_t  GetSubMeshCount() const;
         XMFLOAT3 GetCenterPoint(int32_t subMeshIndex) const;
         void GetBoundingBox(uint32_t subMeshIndex, XMFLOAT3& outMin, XMFLOAT3& outMax) const;
-        uint32_t GetID() const;
+        ObjectID GetID() const;
         const XMMATRIX& GetWorldMatrix() const;
         eObjectType GetObjectType() const;
         const std::unordered_map<renderer::eShader, std::vector<renderer::DescriptorSet*>>& GetDescriptorSets() const;
     protected:
-        ObjectBase(eObjectType type, HashID id);
+        ObjectBase(eObjectType type, ObjectID id);
     protected:
         eObjectType mType;
-        uint32_t mID;
+        ObjectID mID;
         renderer::Mesh mMesh;
         // TODO: 정비 후 SubMesh로 이동
         std::unordered_map<renderer::eShader, std::vector<renderer::DescriptorSet*>> mDescriptorSets;

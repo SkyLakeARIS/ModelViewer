@@ -8,9 +8,9 @@
 
 namespace scene
 {
-    uint32_t ObjectManager::sObjectIdCounter = 1;
+    ObjectID ObjectManager::sObjectIdCounter = 1;
 
-    ObjectUploadListener::ObjectUploadListener(ObjectManager* const objectManager, HashID objectID)
+    ObjectUploadListener::ObjectUploadListener(ObjectManager* const objectManager, ObjectID objectID)
         : mObjectID(objectID)
         , mObjectManager(objectManager)
     {
@@ -122,12 +122,12 @@ namespace scene
         }
     }
 
-    void ObjectManager::CreateObject(eObjectType type, renderer::ImportedModelContainer& importedMeshes, HashID& outId)
+    void ObjectManager::CreateObject(eObjectType type, renderer::ImportedModelContainer& importedMeshes, ObjectID& outId)
     {
         ObjectBase* object = nullptr;
         createObject(&object, type);
 
-        const HashID id = object->GetID();
+        const ObjectID id = object->GetID();
         outId = id;
         renderer::Mesh mesh{};
         mesh.MeshHash = importedMeshes.ModelHash;
@@ -151,7 +151,7 @@ namespace scene
         mPendingAddObjects.insert({id, std::move(pendingAddObjectEntry)});
     }
 
-    void ObjectManager::AddObject(HashID objectID, std::vector<renderer::MeshDataUploadResult>& uploadResults)
+    void ObjectManager::AddObject(ObjectID objectID, std::vector<renderer::MeshDataUploadResult>& uploadResults)
     {
         ASSERT(objectID > 0, "유효하지 않은 objectID입니다. id(%u)", objectID);
         ASSERT(uploadResults.empty() == false, "업로드 데이터 리스트가 비어있습니다. id(%u) size(%d)", objectID, uploadResults.size());
@@ -189,7 +189,7 @@ namespace scene
         mPendingAddObjects.erase(objectIt);
     }
 
-    void ObjectManager::RemoveObject(uint32_t id)
+    void ObjectManager::RemoveObject(ObjectID id)
     {
         for (auto& object : mObjects)
         {
@@ -204,7 +204,7 @@ namespace scene
         }
     }
 
-    void ObjectManager::PickObject(const XMINT2& pickPoint, const XMINT2& resolution, const XMFLOAT3& cameraPosition, const XMMATRIX& viewProjMatrixInv, uint32_t& outObjectId)
+    void ObjectManager::PickObject(const XMINT2& pickPoint, const XMINT2& resolution, const XMFLOAT3& cameraPosition, const XMMATRIX& viewProjMatrixInv, ObjectID& outObjectId)
     {
         // MEMO: D3D 기준 -fvk-invert-y와 관련됨.
         XMFLOAT2 pickPointNdc(-1.0f + (static_cast<float>(pickPoint.x) * (2.0f / static_cast<float>(resolution.x))), 1.0f -(static_cast<float>(pickPoint.y) * (2.0f / static_cast<float>(resolution.y))));

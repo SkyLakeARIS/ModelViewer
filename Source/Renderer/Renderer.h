@@ -88,7 +88,7 @@ namespace renderer
 
         void AddObject(std::vector<ImportedMeshDataUpload>& meshDataList, IObjectUploadListener* const listener);
         void ProcessPendingObjects();
-        void RemoveObject(HashID id);
+        void RemoveObject(ObjectID id);
         //
         bool BeginFrame();
         void EndFrame();
@@ -105,7 +105,7 @@ namespace renderer
         void Present() const;
 
 
-        bool CreateDescriptorSet(HashID objectHash, uint32_t objectId, eLayoutType layoutType, DescriptorSet** outDescriptorSet) const;
+        bool CreateDescriptorSet(HashID objectHash, ObjectID objectId, eLayoutType layoutType, DescriptorSet** outDescriptorSet) const;
         void ReleaseDescriptorSet(DescriptorSet* const descriptorSet) const;
         void UploadPushConstant(const PushConstantBlock& dataBlock, eShader shaderType) const;
         void BindDescriptorSet(const DescriptorSet* const descriptorSet);
@@ -170,8 +170,8 @@ namespace renderer
         //
         VmaAllocator mVmaAllocator;
         //
-        std::map<HashID, std::vector<SubMeshHandles>> mSubMeshHandlesByObject; // ObjectID-Handles
+        std::map<ObjectID, std::vector<SubMeshHandles>> mSubMeshHandlesByObject; // ObjectID-Handles
         std::queue<PendingAddObjectEntry> mPendingObjects;
-        std::deque<std::pair<uint32_t, HashID>> mPendingRemoveObjects; // inFlight-ObjectID
+        std::deque<std::pair<uint32_t, ObjectID>> mPendingRemoveObjects; // inFlight-ObjectID
     };
 }

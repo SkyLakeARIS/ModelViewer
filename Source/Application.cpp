@@ -54,7 +54,7 @@ Application::~Application()
         mVkRenderer->RemoveObject(object);
     }
     mObjectIDs.clear();
-    std::vector<HashID>().swap(mObjectIDs);
+    std::vector<ObjectID>().swap(mObjectIDs);
     delete mObjectManager;
     delete mLoader;
     mDirectInput->Release();
@@ -363,7 +363,7 @@ void Application::updateScene()
 
     if(mbPickingEnabled)
     {
-        uint32_t objectId = 0;
+        ObjectID objectId = 0;
         mObjectManager->PickObject(mPickPoint, resolution, mCamera->GetEye(), mCamera->GetViewProjectionMatrixInverse(), objectId);
         mbPickingEnabled = false;
     }
@@ -393,7 +393,7 @@ void Application::renderScene()
 
 void Application::addObject(const int8_t* const filePath, scene::eObjectType objectType)
 {
-    HashID objectID;
+    ObjectID objectID;
     renderer::ImportedModelContainer characterModelContainer;
 
     switch(objectType)

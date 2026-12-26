@@ -37,7 +37,7 @@ namespace renderer
         std::vector<PipelineStates> States;
         ImportedTextureData Textures[static_cast<int32_t>(eTextureType::TextureTypeCount)];
         int8_t SubMeshName[util::MAX_NAME_LENGTH];
-        uint32_t ObjectID;
+        ObjectID ObjectID;
     };
 
     struct ImportedMeshData

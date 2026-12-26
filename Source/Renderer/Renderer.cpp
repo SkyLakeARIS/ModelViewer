@@ -543,7 +543,7 @@ namespace renderer
         }
     }
 
-    void Renderer::RemoveObject(HashID id)
+    void Renderer::RemoveObject(ObjectID id)
     {
         const uint32_t nowInFlightIndex = mFrameContext->GetNowInFlightIndex();
         mPendingRemoveObjects.push_back({ nowInFlightIndex, id });
@@ -806,7 +806,7 @@ namespace renderer
         vkQueuePresentKHR(mQueue, &presentInfo);
     }
 
-    bool Renderer::CreateDescriptorSet(HashID objectHash, uint32_t objectId, eLayoutType layoutType, DescriptorSet** outDescriptorSet) const
+    bool Renderer::CreateDescriptorSet(HashID objectHash, ObjectID objectId, eLayoutType layoutType, DescriptorSet** outDescriptorSet) const
     {
         DescriptorSet* descriptorSet = nullptr;
         if(mDescriptorAllocator->AllocateSet(layoutType, &descriptorSet) == false)

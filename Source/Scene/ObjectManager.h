@@ -12,12 +12,12 @@ namespace scene
     class ObjectUploadListener : public renderer::IObjectUploadListener
     {
     public:
-        ObjectUploadListener(ObjectManager* const objectManager, HashID objectID);
+        ObjectUploadListener(ObjectManager* const objectManager, ObjectID objectID);
         ~ObjectUploadListener() override;
 
         void OnCompleteUpload(std::vector<renderer::MeshDataUploadResult>& uploadResults) const override;
     private:
-        HashID mObjectID;
+        ObjectID mObjectID;
         ObjectManager * mObjectManager;
     };
     enum class eObjectType;
@@ -39,18 +39,18 @@ namespace scene
         void UpdateObjects(const UpdateParam& updateInfo) const;
         void SubmitCommands(renderer::Renderer& renderer, bool bShadowPass) const;
 
-        void CreateObject(eObjectType type, renderer::ImportedModelContainer& importedMeshes, HashID& outId);
-        void AddObject(HashID objectID, std::vector<renderer::MeshDataUploadResult>& uploadResults);
-        void RemoveObject(uint32_t id);
+        void CreateObject(eObjectType type, renderer::ImportedModelContainer& importedMeshes, ObjectID& outId);
+        void AddObject(ObjectID objectID, std::vector<renderer::MeshDataUploadResult>& uploadResults);
+        void RemoveObject(ObjectID id);
 
-        void PickObject(const XMINT2& pickPoint, const XMINT2& resolution, const XMFLOAT3& cameraPosition, const XMMATRIX& viewProjMatrixInv, uint32_t& outObjectId);
+        void PickObject(const XMINT2& pickPoint, const XMINT2& resolution, const XMFLOAT3& cameraPosition, const XMMATRIX& viewProjMatrixInv, ObjectID& outObjectId);
     private:
         void createObject(ObjectBase** const outObject, eObjectType type);
     private:
-        static uint32_t sObjectIdCounter;
+        static ObjectID sObjectIdCounter;
     private:
         std::vector<ObjectBase*> mObjects;
         std::map<eObjectType, std::vector<ObjectBase*>> mFreeObjects;
-        std::map<HashID, PendingAddObjectEntry> mPendingAddObjects;
+        std::map<ObjectID, PendingAddObjectEntry> mPendingAddObjects;
     };
 }

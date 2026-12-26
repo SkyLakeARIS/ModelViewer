@@ -66,5 +66,5 @@ private:
     scene::Light* mLight;
     scene::ObjectManager* mObjectManager;
     core::DirectInput* mDirectInput;
-    std::vector<HashID> mObjectIDs;
+    std::vector<ObjectID> mObjectIDs;
 };
