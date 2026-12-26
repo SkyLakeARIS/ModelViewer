@@ -554,6 +554,7 @@ namespace renderer
             removePendingObjects(nowInFlightIndex);
             mResourceManager->RemovePendingResources();
             mFrameContext->RemovePendingResources();
+            ProcessPendingObjects();
         }
         mPrevInFlightIndex = nowInFlightIndex;
 

@@ -161,7 +161,6 @@ void Application::Run()
             continue;
         }
 
-        mVkRenderer->ProcessPendingObjects();
         mVkRenderer->BeginRender();
 
         processInput(deltaTime);
