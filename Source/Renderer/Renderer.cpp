@@ -161,7 +161,7 @@ namespace renderer
 
         DescriptorLayout::Release();
 
-        ReleaseDescriptorSet(mFrameContext->GetCommonDescriptorSet());
+        releaseDescriptorSet(mFrameContext->GetCommonDescriptorSet());
         delete mFrameContext;
         mFrameContext = nullptr;
         vkDestroyCommandPool(mDevice, mCommandPoolTransfer, nullptr);
@@ -301,7 +301,7 @@ namespace renderer
 
         DescriptorSet* commonDescriptorSet = nullptr;
         const HashID commonSetHash = util::GetDjb2Hash(reinterpret_cast<const int8_t*>("./AssetData/Generated/CommonDescriptorSet.uniform"));
-        if (CreateDescriptorSet(commonSetHash, UINT32_MAX, eLayoutType::Common, &commonDescriptorSet) == false)
+        if (createDescriptorSet(commonSetHash, UINT32_MAX, eLayoutType::Common, &commonDescriptorSet) == false)
         {
             return false;
         }
@@ -456,7 +456,7 @@ namespace renderer
         mPendingObjects.push(std::move(pendingAddObjectEntry));
     }
 
-    void Renderer::ProcessPendingObjects()
+    void Renderer::processPendingObjects()
     {
         while(mPendingObjects.empty() == false)
         {
@@ -490,7 +490,7 @@ namespace renderer
                 eLayoutType layoutType = DescriptorLayout::GetLayoutTypeByShaderType(shaderType);
                 DescriptorSet* descriptorSet = nullptr;
 
-                if (CreateDescriptorSet(meshDataUpload.SubModelHash, meshDataUpload.ObjectID, layoutType, &descriptorSet) == false)
+                if (createDescriptorSet(meshDataUpload.SubModelHash, meshDataUpload.ObjectID, layoutType, &descriptorSet) == false)
                 {
                     ASSERT(false, "Model 업로드 중 DescriptorSet 구성 실패. filePath(%s)", meshDataUpload.SubMeshName);
                 }
@@ -561,7 +561,7 @@ namespace renderer
             removePendingObjects(nowInFlightIndex);
             mResourceManager->RemovePendingResources();
             mFrameContext->RemovePendingResources();
-            ProcessPendingObjects();
+            processPendingObjects();
         }
         mPrevInFlightIndex = nowInFlightIndex;
 
@@ -806,7 +806,7 @@ namespace renderer
         vkQueuePresentKHR(mQueue, &presentInfo);
     }
 
-    bool Renderer::CreateDescriptorSet(HashID objectHash, ObjectID objectId, eLayoutType layoutType, DescriptorSet** outDescriptorSet) const
+    bool Renderer::createDescriptorSet(HashID objectHash, ObjectID objectId, eLayoutType layoutType, DescriptorSet** outDescriptorSet) const
     {
         DescriptorSet* descriptorSet = nullptr;
         if(mDescriptorAllocator->AllocateSet(layoutType, &descriptorSet) == false)
@@ -827,7 +827,7 @@ namespace renderer
         return true;
     }
 
-    void Renderer::ReleaseDescriptorSet(DescriptorSet* const descriptorSet) const
+    void Renderer::releaseDescriptorSet(DescriptorSet* const descriptorSet) const
     {
         ASSERT(descriptorSet, "descriptorSet는 nullptr가 아니어야 합니다.");
         ASSERT(mFrameContext, "mFrameContext는 nullptr가 아니어야 합니다. 먼저 제거되었을 수도 있습니다.");

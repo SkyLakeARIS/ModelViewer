@@ -87,7 +87,6 @@ namespace renderer
         void DrawIndexed(uint32_t indexCount, uint32_t vertexOffset, uint32_t indexOffset);
 
         void AddObject(std::vector<ImportedMeshDataUpload>& meshDataList, IObjectUploadListener* const listener);
-        void ProcessPendingObjects();
         void RemoveObject(ObjectID id);
         //
         bool BeginFrame();
@@ -105,8 +104,6 @@ namespace renderer
         void Present() const;
 
 
-        bool CreateDescriptorSet(HashID objectHash, ObjectID objectId, eLayoutType layoutType, DescriptorSet** outDescriptorSet) const;
-        void ReleaseDescriptorSet(DescriptorSet* const descriptorSet) const;
         void UploadPushConstant(const PushConstantBlock& dataBlock, eShader shaderType) const;
         void BindDescriptorSet(const DescriptorSet* const descriptorSet);
         void BindPipeline(HashID hash) const;
@@ -127,6 +124,9 @@ namespace renderer
         bool createVmaAllocator();
         void setSurfaceExtent();
         bool recreateSwapchain();
+        bool createDescriptorSet(HashID objectHash, ObjectID objectId, eLayoutType layoutType, DescriptorSet** outDescriptorSet) const;
+        void releaseDescriptorSet(DescriptorSet* const descriptorSet) const;
+        void processPendingObjects();
         void removePendingResources();
         void removePendingObjects(uint32_t nowInFlightIndex);
     private:
