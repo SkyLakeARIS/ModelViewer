@@ -341,17 +341,15 @@ void Application::updateScene()
     const XMINT2 resolution = mVkRenderer->GetSwapchainExtent();
     mCamera->ChangeResolution(resolution);
     mCamera->Update();
-    renderer::PerFrameUniformBlock perFrameUniformBlock{};
-    perFrameUniformBlock.MatViewProj = XMMatrixTranspose(mCamera->GetViewProjectionMatrix());
-    perFrameUniformBlock.MatLightViewProj = XMMatrixTranspose(mLight->GetViewProjMatrix());
-    perFrameUniformBlock.CameraPosition = mCamera->GetCameraPositionFloat();
-    perFrameUniformBlock.vLightColor = mLight->GetColor();
-    perFrameUniformBlock.vLightDir= mLight->GetDirection();
+    renderer::SceneUpdateInfo sceneUpdateInfo{};
+    sceneUpdateInfo.MatViewProj = mCamera->GetViewProjectionMatrix();
+    sceneUpdateInfo.MatLightViewProj = mLight->GetViewProjMatrix();
+    sceneUpdateInfo.CameraPosition = mCamera->GetCameraPositionFloat();
+    sceneUpdateInfo.vLightColor = mLight->GetColor();
+    sceneUpdateInfo.vLightDir= mLight->GetDirection();
+    sceneUpdateInfo.MatOrthographic = mCamera->GetOrthographicMatrix();
 
-    const XMMATRIX uiProjMat = mCamera->GetOrthographicMatrix();
-    perFrameUniformBlock.MatOrthographic = XMMatrixTranspose(uiProjMat);
-
-    mVkRenderer->UpdateScene(perFrameUniformBlock);
+    mVkRenderer->UpdateScene(sceneUpdateInfo);
     const XMFLOAT3 cameraPosition = mCamera->GetCameraPositionFloat();
     const XMMATRIX cameraViewMatrix = mCamera->GetViewMatrix();
     const XMFLOAT3 lightPosition = mLight->GetPosition();

@@ -411,10 +411,18 @@ namespace renderer
         return true;
     }
 
-    void Renderer::UpdateScene(const PerFrameUniformBlock& uniformBlock)
+    void Renderer::UpdateScene(const SceneUpdateInfo& sceneUpdateInfo)
     {
+        PerFrameUniformBlock perFrameUniformBlock{};
+        perFrameUniformBlock.MatViewProj = XMMatrixTranspose(sceneUpdateInfo.MatViewProj);
+        perFrameUniformBlock.MatLightViewProj = XMMatrixTranspose(sceneUpdateInfo.MatLightViewProj);
+        perFrameUniformBlock.CameraPosition = sceneUpdateInfo.CameraPosition;
+        perFrameUniformBlock.vLightColor = sceneUpdateInfo.vLightColor;
+        perFrameUniformBlock.vLightDir = sceneUpdateInfo.vLightDir;
+        perFrameUniformBlock.MatOrthographic = XMMatrixTranspose(sceneUpdateInfo.MatOrthographic);
+
         mFrameContext->UpdateSetBindings();
-        mFrameContext->UpdateCommonUniform(&uniformBlock, 1, sizeof(PerFrameUniformBlock));
+        mFrameContext->UpdateCommonUniform(&perFrameUniformBlock, 1, sizeof(PerFrameUniformBlock));
     }
 
     void Renderer::RenderScene()

@@ -2,7 +2,6 @@
 #include <map>
 #include <queue>
 #include "GfxPrerequisites.h"
-#include "./Resources/RenderTypes.h"
 #include "Importer/ImportedModelData.h"
 
 namespace renderer
@@ -14,6 +13,16 @@ namespace renderer
     class FrameContext;
     class DescriptorSet;
     class Image;
+
+    struct SceneUpdateInfo
+    {
+        XMMATRIX MatViewProj;
+        XMMATRIX MatLightViewProj;
+        XMFLOAT4 vLightColor;
+        XMFLOAT4 vLightDir;
+        XMFLOAT3 CameraPosition;
+        XMMATRIX MatOrthographic;
+    };
 
     struct MeshDataUploadResult
     {
@@ -36,6 +45,18 @@ namespace renderer
     class Renderer final
     {
     private:
+        struct PerFrameUniformBlock
+        {
+            XMMATRIX MatViewProj;
+            XMMATRIX MatLightViewProj;
+            XMFLOAT4 vLightColor;
+            XMFLOAT4 vLightDir;
+            XMFLOAT3 CameraPosition;
+            float Reserve;
+            XMFLOAT4 Reserve2;
+            XMMATRIX MatOrthographic;
+        };
+
         // MEMO: Pool-Buffer = 1:1, 더블버퍼링
         static constexpr uint8_t sMaxFrameInFlightCount = 2;
     public:
@@ -61,7 +82,7 @@ namespace renderer
         bool initializeWithVulkan(HWND handleWindow, HINSTANCE handleInstance, int16_t width, int16_t height, const char* const appName);
         bool initializeManagers();
         bool initializeImGuiWithVulkan(HWND handleWindow);
-        void UpdateScene(const PerFrameUniformBlock& uniformBlock);
+        void UpdateScene(const SceneUpdateInfo& sceneUpdateInfo);
         void RenderScene();
         void DrawIndexed(uint32_t indexCount, uint32_t vertexOffset, uint32_t indexOffset);
 
