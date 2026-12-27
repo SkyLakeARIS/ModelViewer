@@ -33,6 +33,16 @@ namespace scene
         }
     }
 
+    void Billboard::SubmitCommands(std::vector<renderer::RenderPacket>& outRenderPackets)
+    {
+        for (const auto& subMesh : mMesh.SubMeshes)
+        {
+            const renderer::PushConstantBlock pushConstantBlock{ mWorldMatrix, subMesh.Material.PhongFactors };
+            renderer::RenderPacket packet(mID, subMesh.SubMeshHash, pushConstantBlock, 0.0f, subMesh.VertexRange, subMesh.IndexRange, renderer::eShader::Texture, renderer::eRenderPass::Main, subMesh.bTransparency);
+            outRenderPackets.push_back(packet);
+        }
+    }
+
     void Billboard::Update(const UpdateParam& updateInfo)
     {
         mPosition = *updateInfo.LightPosition;

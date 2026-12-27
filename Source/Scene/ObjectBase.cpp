@@ -18,6 +18,10 @@ namespace scene
     {
     }
 
+    void ObjectBase::SubmitCommands(std::vector<renderer::RenderPacket>& outRenderPackets)
+    {
+    }
+
     void ObjectBase::SetMesh(renderer::Mesh& mesh)
     {
         mMesh = std::move(mesh);

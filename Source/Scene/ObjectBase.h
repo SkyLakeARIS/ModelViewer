@@ -1,4 +1,5 @@
 #pragma once
+#include "../Renderer/RenderPacket.h"
 #include "../Renderer/Resources/Mesh.h"
 
 namespace renderer
@@ -42,6 +43,7 @@ namespace scene
         virtual void Update(const UpdateParam& updateInfo) = 0;
         // TODO: RenderPacket 생성 후 연결
         virtual void SubmitCommands(renderer::Renderer& renderer, bool bShadowPass);
+        virtual void SubmitCommands(std::vector<renderer::RenderPacket>& outRenderPackets);
 
         void SetMesh(renderer::Mesh& mesh);
         void SetDescriptorSets(renderer::eShader shaderType, std::vector<renderer::DescriptorSet*>& descriptorSets);

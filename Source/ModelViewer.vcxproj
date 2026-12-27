@@ -193,6 +193,7 @@
     <ClInclude Include="Core\InputPrerequisites.h" />
     <ClInclude Include="Core\MathPrerequisites.h" />
     <ClInclude Include="Renderer\Loader.h" />
+    <ClInclude Include="Renderer\RenderPacket.h" />
     <ClInclude Include="Renderer\Shader\DescriptorAllocator.h" />
     <ClInclude Include="Renderer\Shader\DescriptorLayout.h" />
     <ClInclude Include="Renderer\Shader\DescriptorSet.h" />

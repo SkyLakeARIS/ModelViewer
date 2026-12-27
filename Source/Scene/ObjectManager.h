@@ -38,6 +38,7 @@ namespace scene
 
         void UpdateObjects(const UpdateParam& updateInfo) const;
         void SubmitCommands(renderer::Renderer& renderer, bool bShadowPass) const;
+        void SubmitCommands(std::vector<renderer::RenderPacket>& outRenderPackets) const;
 
         void CreateObject(eObjectType type, renderer::ImportedModelContainer& importedMeshes, ObjectID& outId);
         void AddObject(ObjectID objectID, std::vector<renderer::MeshDataUploadResult>& uploadResults);

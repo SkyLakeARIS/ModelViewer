@@ -22,6 +22,7 @@ namespace renderer
         // For Orbit Camera
         XMFLOAT3 MinBound;
         XMFLOAT3 MaxBound;
+        bool bTransparency;
         // for debugging
         int8_t SubMeshName[util::MAX_NAME_LENGTH];
         // MEMO: RenderPass별 PipelineHash

@@ -2,6 +2,7 @@
 #include <map>
 #include <queue>
 #include "GfxPrerequisites.h"
+#include "RenderPacket.h"
 #include "Importer/ImportedModelData.h"
 
 namespace renderer
@@ -28,6 +29,7 @@ namespace renderer
     {
         BufferRange VertexRange;
         BufferRange IndexRange;
+        bool bTransparency;
         std::unordered_map<eRenderPass, HashID> Pipelines;
         std::vector<std::pair<eTextureType, HashID>> TexHashes;
         std::vector<std::pair<eShader, DescriptorSet*>> DescriptorSets;
@@ -45,6 +47,24 @@ namespace renderer
     class Renderer final
     {
     private:
+        struct RenderCommand
+        {
+            // MEMO: 오름차순 정렬
+            HashId64 SortKey; // PipelineHash(32bit)-Distance(32bit)
+            renderer::PushConstantBlock PushConstantData;
+            renderer::BufferRange VertexRange;
+            renderer::BufferRange IndexRange;
+            DescriptorSet* DescriptorSet;
+            VkPipeline Pipeline;
+            eRenderPass RenderPass;
+        };
+
+        struct RenderCommandCache
+        {
+            eRenderPass RenderPass = eRenderPass::PassCount;
+            VkPipeline Pipeline = nullptr;
+        };
+
         struct PerFrameUniformBlock
         {
             XMMATRIX MatViewProj;
@@ -100,6 +120,8 @@ namespace renderer
         void BeginUiPass();
         void EndUiPass();
 
+        void SubmitPackets(std::vector<RenderPacket>& packets);
+        void Render();
         void SubmitCommands() const;
         void Present() const;
 
@@ -110,6 +132,8 @@ namespace renderer
 
         uint32_t GetNowInFlightIndex() const;
         XMINT2 GetSwapchainExtent() const;
+
+        friend bool CompareBySortKeyIncr(const Renderer::RenderCommand& left, const Renderer::RenderCommand& right);
     private:
         bool createInstance(const char* const appName);
         bool createSurface(HWND handleWindow, HINSTANCE handleInstance);
@@ -173,5 +197,8 @@ namespace renderer
         std::map<ObjectID, std::vector<SubMeshHandles>> mSubMeshHandlesByObject; // ObjectID-Handles
         std::queue<PendingAddObjectEntry> mPendingObjects;
         std::deque<std::pair<uint32_t, ObjectID>> mPendingRemoveObjects; // inFlight-ObjectID
+        //
+        std::vector<RenderCommand> mRenderCommands;
+        RenderCommandCache mCommandCache;
     };
 }

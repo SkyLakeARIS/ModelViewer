@@ -337,15 +337,27 @@ namespace renderer
             HashID BitWidth;
         };
 
+        // MEMO: 오름차순 정렬
+        constexpr HashID RenderPassPriority[] =
+        {
+            1, // Main(GPass)
+            0, // Shadow
+            3, // UI
+            2, // Deferred
+        };
+        static_assert(std::size(RenderPassPriority) == static_cast<uint64_t>(eRenderPass::PassCount), "RenderPassPriority와 eRenderPass의 갯수가 서로 맞아야 합니다.");
+
+        const bool bTransparency = hashComponents.BlendState == eBlendState::AlphaBlend;
         const PipelineStateBitField PipelineBitLayout[] =
         {
+            {static_cast<HashID>(RenderPassPriority[static_cast<EnumInt>(hashComponents.RenderPass)]), GetBitCount(eRenderPass::PassCount)},
+            {static_cast<HashID>(bTransparency), sizeof(bool)},
+            {static_cast<HashID>(hashComponents.BlendState), GetBitCount(eBlendState::StateCount)},
             {static_cast<HashID>(hashComponents.Shader), GetBitCount(eShader::ShaderCount)},
             {static_cast<HashID>(hashComponents.VertexFormat), GetBitCount(eVertexFormat::FormatCount)},
             {static_cast<HashID>(hashComponents.PrimitiveTopology), GetBitCount(ePrimitiveTopology::TopologyCount)},
             {static_cast<HashID>(hashComponents.RasterType), GetBitCount(eRasterType::RasterCount)},
-            {static_cast<HashID>(hashComponents.BlendState), GetBitCount(eBlendState::StateCount)},
             {static_cast<HashID>(hashComponents.DepthStencilState), GetBitCount(eDepthStencilState::StateCount)},
-            {static_cast<HashID>(hashComponents.RenderPass), GetBitCount(eRenderPass::PassCount)},
         };
 
 

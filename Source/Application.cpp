@@ -161,7 +161,6 @@ void Application::Run()
             continue;
         }
 
-        mVkRenderer->BeginRender();
 
         processInput(deltaTime);
         updateScene();
@@ -169,9 +168,7 @@ void Application::Run()
 
         renderScene();
 
-        mVkRenderer->EndRender();
 
-        mVkRenderer->SubmitCommands();
         mVkRenderer->Present();
 
         mVkRenderer->EndFrame();
@@ -371,24 +368,22 @@ void Application::updateScene()
 
 void Application::renderScene()
 {
-    mVkRenderer->RenderScene();
-    mVkRenderer->BeginShadowPass();
-    mObjectManager->SubmitCommands(*mVkRenderer, true);
-    mVkRenderer->EndShadowPass();
+    std::vector<renderer::RenderPacket> renderPackets;
+    mObjectManager->SubmitCommands(renderPackets);
+    mVkRenderer->SubmitPackets(renderPackets);
+    ImGui_ImplVulkan_NewFrame();
+    ImGui_ImplWin32_NewFrame();
+    ImGui::NewFrame();
 
-    mVkRenderer->BeginMainPass();
-    mObjectManager->SubmitCommands(*mVkRenderer, false);
-    mVkRenderer->EndMainPass();
-
-    mVkRenderer->BeginUiPass();
-    ImGui::Begin("FpsCounter", nullptr,ImGuiWindowFlags_AlwaysAutoResize);
+    ImGui::Begin("FpsCounter", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
     ImGui::Text("FPS(%hd)", mAppFPS);
     ImGui::End();
     
     ImGui::Begin("Resolutions", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
     ImGui::Combo("Resolutions", &mResolutionIndex, sResolutionStrings, std::size(sResolutionStrings), 2);
     ImGui::End();
-    mVkRenderer->EndUiPass();
+    ImGui::Render();
+    mVkRenderer->Render();
 }
 
 void Application::addObject(const int8_t* const filePath, scene::eObjectType objectType)

@@ -81,6 +81,14 @@ namespace scene
         }
     }
 
+    void ObjectManager::SubmitCommands(std::vector<renderer::RenderPacket>& outRenderPackets) const
+    {
+        for (const auto& object : mObjects)
+        {
+            object->SubmitCommands(outRenderPackets);
+        }
+    }
+
     void ObjectManager::createObject(ObjectBase** const outObject, eObjectType type)
     {
         if(mFreeObjects.empty() == false && mFreeObjects[type].empty() == false)
@@ -164,6 +172,7 @@ namespace scene
         std::map<renderer::eShader, std::vector<renderer::DescriptorSet*>> descriptorSetsByShader;
         for(auto& uploadResult : uploadResults)
         {
+            subMeshIt->bTransparency = uploadResult.bTransparency;
             subMeshIt->VertexRange = uploadResult.VertexRange;
             subMeshIt->IndexRange = uploadResult.IndexRange;
             for(const auto& texPair : uploadResult.TexHashes)

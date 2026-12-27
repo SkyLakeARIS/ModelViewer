@@ -20,6 +20,26 @@
 
 namespace renderer
 {
+    bool CompareByCameraDistanceIncr(const RenderPacket& left, const RenderPacket& right)
+    {
+        if (left.bTransparency != right.bTransparency)
+        {
+            return static_cast<int32_t>(left.bTransparency) < static_cast<int32_t>(right.bTransparency);
+        }
+
+        if (left.bTransparency)
+        {
+            return -left.Distance < -right.Distance;
+        }
+
+        return false;
+    }
+
+    bool CompareBySortKeyIncr(const Renderer::RenderCommand& left, const Renderer::RenderCommand& right)
+    {
+        return left.SortKey < right.SortKey;
+    }
+
     void ImGuiErrorCallback(const VkResult err)
     {
         if (err < 0)
@@ -51,7 +71,9 @@ namespace renderer
         , mCommandPoolTransfer(nullptr)
         , mDescriptorPoolImGUI(nullptr)
         , mVmaAllocator(nullptr)
+        , mCommandCache()
     {
+        mRenderCommands.reserve(64);
     }
 
     Renderer::~Renderer()
@@ -523,6 +545,8 @@ namespace renderer
 
                     renderInfoData.Pipelines.insert({ states.RenderPass, passPipelineHash });
                     subMeshHandles.PipelineHashes.insert({ states.RenderPass, passPipelineHash });
+                    // TODO: 추후 실수 방지를 위해서 투명 메시 체커 함수를 만들고 하나로 관리하기
+                    renderInfoData.bTransparency = states.BlendState == eBlendState::AlphaBlend;
                 }
 
                 uploadResults.push_back(std::move(renderInfoData));
@@ -727,10 +751,6 @@ namespace renderer
 
     void Renderer::BeginUiPass()
     {
-        ImGui_ImplVulkan_NewFrame();
-        ImGui_ImplWin32_NewFrame();
-        ImGui::NewFrame();
-
         const VkCommandBuffer cmdBuffer = mFrameContext->GetCommandBufferInFlight();
         Uploader::TransitionImageLayout(cmdBuffer, mImages[mCurImageIndex], VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_GENERAL, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT, VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_IMAGE_ASPECT_COLOR_BIT);
 
@@ -755,10 +775,164 @@ namespace renderer
 
     void Renderer::EndUiPass()
     {
-        ImGui::Render();
         VkCommandBuffer cmdBuffer = mFrameContext->GetCommandBufferInFlight();
         ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), cmdBuffer);
         vkCmdEndRendering(cmdBuffer);
+    }
+
+    void Renderer::SubmitPackets(std::vector<RenderPacket>& packets)
+    {
+        std::sort(packets.begin(), packets.end(), CompareByCameraDistanceIncr);
+        mRenderCommands.clear();
+        uint32_t zOrder = 0;
+        for(const auto& packet : packets)
+        {
+            RenderCommand command;
+            command.PushConstantData.WorldMatrix = XMMatrixTranspose(packet.PushConstantData.WorldMatrix);
+            (void)memcpy(&command.PushConstantData.MaterialFactors, &packet.PushConstantData.MaterialFactors, sizeof(PhongFactors));
+            command.VertexRange = packet.VertexRange;
+            command.IndexRange = packet.IndexRange;
+            command.RenderPass = packet.RenderPass;
+
+            const auto& handlesIt = mSubMeshHandlesByObject.find(packet.ObjectID);
+            ASSERT(handlesIt != mSubMeshHandlesByObject.end(), "존재하지 않는 리소스(물체)에 대한 드로우콜이 감지되었습니다., objID(%u)", packet.ObjectID);
+
+            HashID pipelineHash = 0;
+            for(const auto& subMeshHandles : handlesIt->second)
+            {
+                if(subMeshHandles.SubMeshHash == packet.SubMeshHash)
+                {
+                    if (packet.Shader != eShader::Shadow)
+                    {
+                        const auto& descriptorSetIt = subMeshHandles.DescriptorSets.find(packet.Shader);
+                        ASSERT(descriptorSetIt != subMeshHandles.DescriptorSets.end(), "셰이더에 대해 DescriptorSet가 존재하지 않습니다., objID(%u), shaderType(%u)", packet.ObjectID, static_cast<EnumInt>(packet.Shader));
+                        command.DescriptorSet = descriptorSetIt->second;
+                    }
+                    else
+                    {
+                        command.DescriptorSet = nullptr;
+                    }
+                    const auto& pipelineIt= subMeshHandles.PipelineHashes.find(packet.RenderPass);
+                    ASSERT(pipelineIt != subMeshHandles.PipelineHashes.end(), "렌더패스에 대해 Pipeline가 존재하지 않습니다., objID(%u), RenderPass(%u)", packet.ObjectID, static_cast<EnumInt>(packet.RenderPass));
+                    command.Pipeline = mResourceManager->TryGetPipeline(pipelineIt->second);
+                    pipelineHash = pipelineIt->second;
+                    break;
+                }
+            }
+
+            // MEMO: 오름차 순 정렬
+            command.SortKey = (static_cast<HashId64>(pipelineHash) << 32) | static_cast<HashId64>(zOrder);
+            zOrder = packet.bTransparency ? zOrder + 1 : zOrder;
+            mRenderCommands.push_back(command);
+        }
+        std::sort(mRenderCommands.begin(), mRenderCommands.end(), CompareBySortKeyIncr);
+    }
+
+    void Renderer::Render()
+    {
+        BeginRender();
+        if (mRenderCommands.empty() == false)
+        {
+            const uint32_t nowInFlightIndex = mFrameContext->GetNowInFlightIndex();
+            const VkCommandBuffer cmdBuffer = mFrameContext->GetCommandBufferInFlight();
+
+            const VkDescriptorSet commonDescriptorSet = mFrameContext->GetCommandDescriptorSetInFlight();
+            vkCmdBindDescriptorSets(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, DescriptorLayout::GetPipelineLayout(eLayoutType::Common), 0, 1, &commonDescriptorSet, 0, nullptr);
+
+            const VkDeviceSize offset = 0;
+            const Buffer* intergBuffer = mResourceManager->GetBuffer();
+            const VkBuffer bufferVk = intergBuffer->GetBuffer();
+            vkCmdBindVertexBuffers(cmdBuffer, 0, 1, &bufferVk, &offset);
+            const VkIndexType indexType = VK_INDEX_TYPE_UINT32;
+            vkCmdBindIndexBuffer(cmdBuffer, bufferVk, 0, indexType);
+
+            for (const auto& command : mRenderCommands)
+            {
+                if (command.RenderPass != mCommandCache.RenderPass)
+                {
+                    if (mCommandCache.RenderPass == eRenderPass::Shadow)
+                    {
+                        EndShadowPass();
+                    }
+                    else if (mCommandCache.RenderPass == eRenderPass::Main)
+                    {
+                        EndMainPass();
+                    }
+
+                    if (command.RenderPass == eRenderPass::Shadow)
+                    {
+                        BeginShadowPass();
+                    }
+                    else if (command.RenderPass == eRenderPass::Main)
+                    {
+                        BeginMainPass();
+                    }
+
+                    mCommandCache.RenderPass = command.RenderPass;
+                }
+
+                if (command.Pipeline != mCommandCache.Pipeline)
+                {
+                    vkCmdBindPipeline(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, command.Pipeline);
+                    mCommandCache.Pipeline = command.Pipeline;
+                }
+
+                eLayoutType meshDescriptorLayoutType = eLayoutType::LayoutCount;
+                if (command.DescriptorSet)
+                {
+                    meshDescriptorLayoutType = command.DescriptorSet->GetLayoutType();
+                    const VkDescriptorSet meshDescriptorSet = command.DescriptorSet->GetDescriptorSet(nowInFlightIndex);
+
+                    vkCmdBindDescriptorSets(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, DescriptorLayout::GetPipelineLayout(meshDescriptorLayoutType), 1, 1, &meshDescriptorSet, 0, nullptr);
+
+                }
+                else
+                {
+                    meshDescriptorLayoutType = command.RenderPass == eRenderPass::Shadow ? DescriptorLayout::GetLayoutTypeByShaderType(eShader::Shadow) : eLayoutType::LayoutCount;
+                }
+                ASSERT(meshDescriptorLayoutType != eLayoutType::LayoutCount, "올바르지 않은 드로우 콜입니다. Pass(%u)", static_cast<EnumInt>(command.RenderPass));
+
+                VkPushConstantsInfo pushConstantsInfo{};
+                pushConstantsInfo.sType = VK_STRUCTURE_TYPE_PUSH_CONSTANTS_INFO;
+                pushConstantsInfo.offset = 0;
+                pushConstantsInfo.size = sizeof(PushConstantBlock);
+                pushConstantsInfo.layout = DescriptorLayout::GetPipelineLayout(meshDescriptorLayoutType);
+                pushConstantsInfo.pValues = &command.PushConstantData;
+                pushConstantsInfo.stageFlags = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
+                vkCmdPushConstants2(cmdBuffer, &pushConstantsInfo);
+
+                if (command.IndexRange.Count)
+                {
+                    vkCmdDrawIndexed(cmdBuffer, command.IndexRange.Count, 1, command.IndexRange.StartIndex, command.VertexRange.StartIndex, 0);
+                }
+                else
+                {
+                    vkCmdDraw(cmdBuffer, command.VertexRange.Count, 1, command.VertexRange.StartIndex, 0);
+                }
+            }
+
+            if (mCommandCache.RenderPass == eRenderPass::Shadow)
+            {
+                EndShadowPass();
+            }
+            else if (mCommandCache.RenderPass == eRenderPass::Main)
+            {
+                EndMainPass();
+            }
+            mCommandCache = {};
+        }
+        else
+        {
+            BeginMainPass();
+            EndMainPass();
+        }
+
+        // imgui UI pass 처리
+        BeginUiPass();
+        EndUiPass();
+
+        EndRender();
+        SubmitCommands();
     }
 
     void Renderer::SubmitCommands() const
