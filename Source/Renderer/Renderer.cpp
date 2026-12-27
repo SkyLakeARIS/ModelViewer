@@ -464,12 +464,6 @@ namespace renderer
         vkCmdBindDescriptorSets(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, DescriptorLayout::GetPipelineLayout(eLayoutType::Common), 0, 1, &descriptorSet, 0, nullptr);
     }
 
-    void Renderer::DrawIndexed(uint32_t indexCount, uint32_t vertexOffset, uint32_t indexOffset)
-    {
-        const VkCommandBuffer cmdBuffer = mFrameContext->GetCommandBufferInFlight();
-        vkCmdDrawIndexed(cmdBuffer, indexCount, 1, indexOffset, vertexOffset, 0);
-    }
-
     void Renderer::AddObject(std::vector<ImportedMeshDataUpload>& meshDataList, IObjectUploadListener* const listener)
     {
         PendingAddObjectEntry pendingAddObjectEntry{};
@@ -1009,39 +1003,6 @@ namespace renderer
 
         mFrameContext->ReleaseUniformData(descriptorSet->GetOwnerObjectID());
         mDescriptorAllocator->ReleaseSet(descriptorSet);
-    }
-
-    void Renderer::UploadPushConstant(const PushConstantBlock& dataBlock, eShader shaderType) const
-    {
-        VkCommandBuffer cmdBuf = mFrameContext->GetCommandBufferInFlight();
-        VkPushConstantsInfo pushConstantsInfo{};
-        pushConstantsInfo.sType = VK_STRUCTURE_TYPE_PUSH_CONSTANTS_INFO;
-        pushConstantsInfo.offset = 0;
-        pushConstantsInfo.size = sizeof(PushConstantBlock);
-        const eLayoutType layoutType = DescriptorLayout::GetLayoutTypeByShaderType(shaderType);
-        pushConstantsInfo.layout = DescriptorLayout::GetPipelineLayout(layoutType);
-        pushConstantsInfo.pValues = &dataBlock;
-        pushConstantsInfo.stageFlags = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
-        vkCmdPushConstants2(cmdBuf, &pushConstantsInfo);
-    }
-
-    void Renderer::BindDescriptorSet(const DescriptorSet* const descriptorSet)
-    {
-        const VkCommandBuffer cmdBuffer = mFrameContext->GetCommandBufferInFlight();
-        const uint32_t nowInFlightIndex = mFrameContext->GetNowInFlightIndex();
-
-        const eLayoutType layoutType = descriptorSet->GetLayoutType();
-        const uint32_t setBindingSlot = 1;
-        const VkDescriptorSet descSet = descriptorSet->GetDescriptorSet(nowInFlightIndex);
-        vkCmdBindDescriptorSets(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, DescriptorLayout::GetPipelineLayout(layoutType), setBindingSlot, 1, &descSet, 0, nullptr);
-    }
-
-    void Renderer::BindPipeline(HashID hash) const
-    {
-        const VkCommandBuffer cmdBuffer = mFrameContext->GetCommandBufferInFlight();
-
-        const VkPipeline pipeline = mResourceManager->TryGetPipeline(hash);
-        vkCmdBindPipeline(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
     }
 
     uint32_t Renderer::GetNowInFlightIndex() const

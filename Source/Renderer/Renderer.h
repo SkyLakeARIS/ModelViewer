@@ -104,7 +104,6 @@ namespace renderer
         bool initializeImGuiWithVulkan(HWND handleWindow);
         void UpdateScene(const SceneUpdateInfo& sceneUpdateInfo);
         void RenderScene();
-        void DrawIndexed(uint32_t indexCount, uint32_t vertexOffset, uint32_t indexOffset);
 
         void AddObject(std::vector<ImportedMeshDataUpload>& meshDataList, IObjectUploadListener* const listener);
         void RemoveObject(ObjectID id);
@@ -116,10 +115,6 @@ namespace renderer
         void Render();
         void Present() const;
 
-
-        void UploadPushConstant(const PushConstantBlock& dataBlock, eShader shaderType) const;
-        void BindDescriptorSet(const DescriptorSet* const descriptorSet);
-        void BindPipeline(HashID hash) const;
 
         uint32_t GetNowInFlightIndex() const;
         XMINT2 GetSwapchainExtent() const;

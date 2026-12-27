@@ -2,12 +2,6 @@
 #include "../Renderer/RenderPacket.h"
 #include "../Renderer/Resources/Mesh.h"
 
-namespace renderer
-{
-    class Renderer;
-    class DescriptorSet;
-}
-
 namespace scene
 {
     class ObjectManager;
@@ -38,15 +32,12 @@ namespace scene
     class ObjectBase
     {
     public:
-        virtual ~ObjectBase();
+        virtual ~ObjectBase() = default;
 
         virtual void Update(const UpdateParam& updateInfo) = 0;
-        // TODO: RenderPacket 생성 후 연결
-        virtual void SubmitCommands(renderer::Renderer& renderer, bool bShadowPass);
         virtual void SubmitCommands(std::vector<renderer::RenderPacket>& outRenderPackets);
 
         void SetMesh(renderer::Mesh& mesh);
-        void SetDescriptorSets(renderer::eShader shaderType, std::vector<renderer::DescriptorSet*>& descriptorSets);
 
         void ResetObject(ObjectIdKey, ObjectID objectID);
         const renderer::Mesh& GetMesh() const;
@@ -56,15 +47,12 @@ namespace scene
         ObjectID GetID() const;
         const XMMATRIX& GetWorldMatrix() const;
         eObjectType GetObjectType() const;
-        const std::unordered_map<renderer::eShader, std::vector<renderer::DescriptorSet*>>& GetDescriptorSets() const;
     protected:
         ObjectBase(eObjectType type, ObjectID id);
     protected:
         eObjectType mType;
         ObjectID mID;
         renderer::Mesh mMesh;
-        // TODO: 정비 후 SubMesh로 이동
-        std::unordered_map<renderer::eShader, std::vector<renderer::DescriptorSet*>> mDescriptorSets;
         XMMATRIX mWorldMatrix;
         XMFLOAT3 mPosition;
     };

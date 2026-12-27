@@ -4,20 +4,6 @@
 namespace scene
 {
 
-    ObjectBase::~ObjectBase()
-    {
-        for(auto& descriptorIt : mDescriptorSets)
-        {
-            descriptorIt.second.clear();
-            std::vector<renderer::DescriptorSet*>().swap(descriptorIt.second);
-        }
-        mDescriptorSets.clear();
-    }
-
-    void ObjectBase::SubmitCommands(renderer::Renderer& renderer, bool bShadowPass)
-    {
-    }
-
     void ObjectBase::SubmitCommands(std::vector<renderer::RenderPacket>& outRenderPackets)
     {
     }
@@ -25,19 +11,6 @@ namespace scene
     void ObjectBase::SetMesh(renderer::Mesh& mesh)
     {
         mMesh = std::move(mesh);
-    }
-
-    void ObjectBase::SetDescriptorSets(renderer::eShader shaderType, std::vector<renderer::DescriptorSet*>& descriptorSets)
-    {
-        auto descriptorSetIt = mDescriptorSets.find(shaderType);
-        if (descriptorSetIt == mDescriptorSets.end())
-        {
-            mDescriptorSets.insert({ shaderType, std::move(descriptorSets) });
-        }
-        else
-        {
-            descriptorSetIt->second.insert(descriptorSetIt->second.end(), descriptorSets.begin(), descriptorSets.end());
-        }
     }
 
     void ObjectBase::ResetObject(ObjectIdKey, ObjectID objectID)
@@ -89,11 +62,6 @@ namespace scene
     eObjectType ObjectBase::GetObjectType() const
     {
         return mType;
-    }
-
-    const std::unordered_map<renderer::eShader, std::vector<renderer::DescriptorSet*>>& ObjectBase::GetDescriptorSets() const
-    {
-        return mDescriptorSets;
     }
 
     ObjectBase::ObjectBase(eObjectType type, ObjectID id)

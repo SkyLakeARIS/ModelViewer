@@ -73,14 +73,6 @@ namespace scene
         }
     }
 
-    void ObjectManager::SubmitCommands(renderer::Renderer& renderer, bool bShadowPass) const
-    {
-        for (const auto& object : mObjects)
-        {
-            object->SubmitCommands(renderer, bShadowPass);
-        }
-    }
-
     void ObjectManager::SubmitCommands(std::vector<renderer::RenderPacket>& outRenderPackets) const
     {
         for (const auto& object : mObjects)
@@ -190,7 +182,6 @@ namespace scene
 
         for(auto& descriptorSetIt : descriptorSetsByShader)
         {
-            objectIt->second.Object->SetDescriptorSets(descriptorSetIt.first, descriptorSetIt.second);
         }
         objectIt->second.Object->SetMesh(objectIt->second.Mesh);
         mObjects.push_back(objectIt->second.Object);
