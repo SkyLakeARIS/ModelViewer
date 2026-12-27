@@ -616,7 +616,7 @@ namespace renderer
         mFrameContext->CountFrame();
     }
 
-    void Renderer::BeginRender()
+    void Renderer::beginRender()
     {
         const VkCommandBuffer cmdBuffer = mFrameContext->GetCommandBufferInFlight();
 
@@ -632,7 +632,7 @@ namespace renderer
 
     }
 
-    void Renderer::EndRender()
+    void Renderer::endRender()
     {
         const VkCommandBuffer cmdBuffer = mFrameContext->GetCommandBufferInFlight();
 
@@ -640,7 +640,7 @@ namespace renderer
         vkEndCommandBuffer(cmdBuffer);
     }
 
-    void Renderer::BeginShadowPass()
+    void Renderer::beginShadowPass()
     {
         const VkCommandBuffer cmdBuffer = mFrameContext->GetCommandBufferInFlight();
         const VkImage shadowImage = mFrameContext->GetShadowImageInFlight();
@@ -681,7 +681,7 @@ namespace renderer
         vkCmdSetScissor(cmdBuffer, 0, 1, &scissor);
     }
 
-    void Renderer::EndShadowPass()
+    void Renderer::endShadowPass()
     {
         const VkCommandBuffer cmdBuffer = mFrameContext->GetCommandBufferInFlight();
         const VkImage shadowImage = mFrameContext->GetShadowImageInFlight();
@@ -691,7 +691,7 @@ namespace renderer
         Uploader::TransitionImageLayout(cmdBuffer, shadowImage, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT | VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_READ_BIT, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT, VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT, VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, VK_IMAGE_ASPECT_DEPTH_BIT);
     }
 
-    void Renderer::BeginMainPass()
+    void Renderer::beginMainPass()
     {
         const VkCommandBuffer cmdBuffer = mFrameContext->GetCommandBufferInFlight();
 
@@ -743,13 +743,13 @@ namespace renderer
         vkCmdSetScissor(cmdBuffer, 0, 1, &scissor);
     }
 
-    void Renderer::EndMainPass()
+    void Renderer::endMainPass()
     {
         const VkCommandBuffer cmdBuffer = mFrameContext->GetCommandBufferInFlight();
         vkCmdEndRendering(cmdBuffer);
     }
 
-    void Renderer::BeginUiPass()
+    void Renderer::beginUiPass()
     {
         const VkCommandBuffer cmdBuffer = mFrameContext->GetCommandBufferInFlight();
         Uploader::TransitionImageLayout(cmdBuffer, mImages[mCurImageIndex], VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_GENERAL, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT, VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_IMAGE_ASPECT_COLOR_BIT);
@@ -773,7 +773,7 @@ namespace renderer
         vkCmdBeginRendering(cmdBuffer, &renderingInfo);
     }
 
-    void Renderer::EndUiPass()
+    void Renderer::endUiPass()
     {
         VkCommandBuffer cmdBuffer = mFrameContext->GetCommandBufferInFlight();
         ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), cmdBuffer);
@@ -830,7 +830,7 @@ namespace renderer
 
     void Renderer::Render()
     {
-        BeginRender();
+        beginRender();
         if (mRenderCommands.empty() == false)
         {
             const uint32_t nowInFlightIndex = mFrameContext->GetNowInFlightIndex();
@@ -852,20 +852,20 @@ namespace renderer
                 {
                     if (mCommandCache.RenderPass == eRenderPass::Shadow)
                     {
-                        EndShadowPass();
+                        endShadowPass();
                     }
                     else if (mCommandCache.RenderPass == eRenderPass::Main)
                     {
-                        EndMainPass();
+                        endMainPass();
                     }
 
                     if (command.RenderPass == eRenderPass::Shadow)
                     {
-                        BeginShadowPass();
+                        beginShadowPass();
                     }
                     else if (command.RenderPass == eRenderPass::Main)
                     {
-                        BeginMainPass();
+                        beginMainPass();
                     }
 
                     mCommandCache.RenderPass = command.RenderPass;
@@ -913,29 +913,29 @@ namespace renderer
 
             if (mCommandCache.RenderPass == eRenderPass::Shadow)
             {
-                EndShadowPass();
+                endShadowPass();
             }
             else if (mCommandCache.RenderPass == eRenderPass::Main)
             {
-                EndMainPass();
+                endMainPass();
             }
             mCommandCache = {};
         }
         else
         {
-            BeginMainPass();
-            EndMainPass();
+            beginMainPass();
+            endMainPass();
         }
 
         // imgui UI pass 처리
-        BeginUiPass();
-        EndUiPass();
+        beginUiPass();
+        endUiPass();
 
-        EndRender();
-        SubmitCommands();
+        endRender();
+        submitCommands();
     }
 
-    void Renderer::SubmitCommands() const
+    void Renderer::submitCommands() const
     {
         const VkCommandBuffer cmdBuffer = mFrameContext->GetCommandBufferInFlight();
 

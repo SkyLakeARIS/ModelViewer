@@ -111,18 +111,9 @@ namespace renderer
         //
         bool BeginFrame();
         void EndFrame();
-        void BeginRender();
-        void EndRender();
-        void BeginShadowPass();
-        void EndShadowPass();
-        void BeginMainPass();
-        void EndMainPass();
-        void BeginUiPass();
-        void EndUiPass();
 
         void SubmitPackets(std::vector<RenderPacket>& packets);
         void Render();
-        void SubmitCommands() const;
         void Present() const;
 
 
@@ -153,6 +144,17 @@ namespace renderer
         void processPendingObjects();
         void removePendingResources();
         void removePendingObjects(uint32_t nowInFlightIndex);
+
+        void submitCommands() const;
+
+        void beginRender();
+        void endRender();
+        void beginShadowPass();
+        void endShadowPass();
+        void beginMainPass();
+        void endMainPass();
+        void beginUiPass();
+        void endUiPass();
     private:
         int16_t mWindowHeight;
         int16_t mWindowWidth;
